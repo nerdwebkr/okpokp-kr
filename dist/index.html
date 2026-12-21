@@ -20,7 +20,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Noto Sans KR",sans-serif;overflow:hidden;word-break:keep-all}
-html:has(#land:not(.out)) body{background:#fff} /* 2026-12-22 사용자 "모래시계 배경 하얀색으로" → 불러오는 순간이나 휴대폰 주소창 주변에도 베이지가 안 비치게 */
+html:has(#globe.show) body{background:#000}html:has(#land:not(.out)) body{background:#fff} /* 2026-12-22 사용자 "모래시계 배경 하얀색으로" → 불러오는 순간이나 휴대폰 주소창 주변에도 베이지가 안 비치게 */
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:3px solid #a8534a;outline-offset:3px}
 h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
@@ -32,17 +32,17 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 </head>
 <body class="notext"> <!-- 2026-12-20 사용자 "텍스트만 없애고 그림만" → class="notext"를 지우면 글씨가 돌아옴 -->
 
-<!-- ============ 1. 랜딩: 모래시계 ============ -->
+<!-- ============ 1. 모래시계: 우주에서 공을 누르면 나옴 ============ -->
 <style>
-#land{position:fixed;inset:0;z-index:30;background:#fff;color:var(--chalk);display:grid;place-items:center;transition:opacity .9s}
-#land.out{opacity:0;pointer-events:none}
+#land{position:fixed;inset:0;z-index:30;background:#fff;color:var(--chalk);display:grid;place-items:center;transition:opacity .35s}
+#land.out{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility .9s}
 #glass{display:grid;justify-items:center;gap:2px}
 #hg{display:block}
 #now{height:24px;display:grid;place-items:center;font-size:10px;line-height:1;filter:url(#hand2)} /* 2026-12-20 사용자 "숫자도 모래시계보다 작게" */
 #skip{position:absolute;inset:0;opacity:0;cursor:default}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hand" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4.5"/></filter><filter id="hand2"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.2"/></filter></svg>
-<section id="land" aria-label="불러오는 중">
+<section id="land" class="out" aria-label="불러오는 중">
   <div id="glass">
     <canvas id="hg" aria-hidden="true"></canvas>
     <div id="now" role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100"></div>
@@ -50,7 +50,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
   <button id="skip" aria-label="바로 들어가기"></button>
 </section>
 
-<!-- ============ 1-2. 지구본: 누르면 펼쳐지면서 강의실로 ============ -->
+<!-- ============ 1-2. 첫 화면 우주: 공을 누르면 모래시계 → 펼쳐지면서 강의실로 ============ -->
 <style>
 #globe{position:fixed;inset:0;z-index:20;background:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s,visibility .35s}
 #globe.show{opacity:1;visibility:visible;pointer-events:auto;transition:none}
@@ -74,7 +74,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #enter::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:var(--glow,.5);box-shadow:0 0 calc(var(--r,200px)*.05) #fff9,0 0 calc(var(--r,200px)*.2) #ffeccb70,0 0 calc(var(--r,200px)*.5) #cfe0ff40}
 
 </style>
-<section id="globe" aria-label="태양계에서 목성 자리에 떠 있는 강의실 공">
+<section id="globe" class="show" aria-label="태양계에서 목성 자리에 떠 있는 강의실 공">
   <div id="space" aria-hidden="true"><div id="solar">
     <div class="planet" style="left:0.000000%;top:0.000000%;width:16.583333%;height:100.000000%"><img src="solar-system-hq.png" alt="태양" style="left:0.000000%;top:0.000000%;width:603.015075%;height:100.000000%" decoding="async" draggable="false"></div>
     <div class="planet" style="left:16.928333%;top:48.663102%;width:2.976667%;height:6.773619%"><img src="solar-system-hq.png" alt="수성" style="left:-429.787234%;top:-540.000000%;width:2553.191489%;height:1122.000000%" decoding="async" draggable="false"></div>
@@ -300,8 +300,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
 <script src="content.js?v=20261222-07"></script>
-<script src="hourglass.js?v=20261221-09"></script>
-<script src="globe.js?v=20261222-04"></script>
-<script src="room.js?v=20261222-04"></script>
+<script src="hourglass.js?v=20261222-01"></script>
+<script src="globe.js?v=20261222-05"></script>
+<script src="room.js?v=20261222-05"></script>
 </body>
 </html>

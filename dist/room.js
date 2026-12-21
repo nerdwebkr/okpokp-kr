@@ -130,17 +130,24 @@ function tv(play) {                                                // 지금 고
   $("play").querySelector("h3").textContent = v.title;
 }
 // ---- 주소 끝 #이름 하나 = 화면 하나 (뒤로가기가 닫기가 됨)
-let back = null, entered = false;                             // entered = 이번에 열고 나서 모래시계를 지나왔는지
+let back = null, entered = false, booted = false;                  // entered = 이번에 열고 나서 모래시계를 지나왔는지, booted = 첫 화면을 정했는지
 window.letIn = () => { entered = true; };
 function route() {
-  // 2026-12-20 사용자 "모래시계로 시작해야 하는데" → 주소에 #room이 남아 있어도 처음엔 항상 모래시계부터
-  if (!entered && !["", "#start"].includes(location.hash)) location.replace("#start");
-  const h = entered ? location.hash.slice(1) : ""; clearTimeout(wait); showGuide(false);
+  // 2026-12-22 사용자 "스타트를 우주로 하고 공을 누르면 모래시계가 뜬 다음 넘어가는 거로" → 순서: #globe 우주 → #start 모래시계 → (공이 펼쳐짐) → #room 강의실
+  // 주소에 #room이 남아 있어도 처음엔 항상 우주부터
+  let h = location.hash.slice(1); const fresh = !booted; booted = true;
+  if (!entered && h && h !== "globe" && (fresh || h !== "start")) { location.replace("#globe"); return; }
+  if (!(h === "start" || h === "room" || h === "video" || DOCS[h])) h = "globe";
+  if (h === "globe" && !globeOK) { location.replace("#start"); return; }   // 3D를 못 쓰는 기기는 모래시계부터
+  clearTimeout(wait); showGuide(false);
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
-  if (!h || !(h === "globe" || h === "room" || h === "video" || DOCS[h])) { where = "land"; guide = true; goal = null; speed = 0; yaw = 0; turn(); hideGlobe(); camera(false); view.inert = true; startHourglass(); return; } // 주소가 비었으면 모래시계
-  if (h === "globe") { stopHourglass(); where = "globe"; guide = true; goal = null; speed = 0; yaw = 0; turn(); camera(false); view.inert = true; showGlobe(); return; } // 지구본
+  if (h === "globe" || h === "start") {
+    where = h === "globe" ? "globe" : globeOK ? "start" : "land"; guide = true; goal = null; speed = 0; yaw = 0; turn(); camera(false); view.inert = true;
+    if (h === "globe") { stopHourglass(); showGlobe(); } else { if (globeOK) restGlobe(); startHourglass(); }
+    return;
+  }
   hideGlobe();
-  const first = where === "land"; stopHourglass(); view.inert = h !== "room"; const wasOpen = where !== "room" && where !== "globe" && !first;
+  const first = where === "land"; stopHourglass(); view.inert = h !== "room"; const wasOpen = where === "popup";
   if (h === "room") {
     where = guide ? "guide" : "room"; world.style.transitionDuration = first ? "1.9s" : ""; camera(true);
     const open = () => { if (guide) { aim(); place(); showGuide(true); } (wasOpen && back ? back : guide ? $("enterRoom") : view).focus({ preventScroll: true }); };
@@ -155,10 +162,10 @@ function route() {
 }
 const close = () => location.replace("#room");                     // 닫기 = 교실로
 $("proj").onclick = () => { if (!dragged) location.hash = "video"; };
-$("again").onclick = () => { location.hash = "start"; };                 // 교실 이름이 아닌 주소면 모래시계부터
+$("again").onclick = () => { location.hash = "globe"; };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = close);
 for (const id of ["tvBox", "docBox"]) $(id).onclick = e => { if (e.target.id === id) close(); }; // 바깥 누르면 닫기
 addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !["", "#room"].includes(location.hash)) close(); });
 addEventListener("hashchange", route); addEventListener("resize", () => { size(); if (where === "guide") { aim(); place(); } });
-where = "land"; size(); route();
+where = "globe"; size(); route();
 }

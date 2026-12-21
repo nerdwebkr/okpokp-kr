@@ -72,15 +72,18 @@ if (gl) {
   gl.uniform1i(U.img, 0); gl.uniform1i(U.caps, 1);
   const cap = new Image(); cap.onload = () => {                                      // 천장·바닥 그림을 올림
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, cap);
-    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); im.src = big;
-  }; cap.src = "caps.webp?v=20261221-24";
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); got();
+  };
+  let left = 2; const got = () => { if (--left) return; ready = true; if (raf) box.classList.add("ready"); };  // 그림 두 장이 다 오면 공을 보여 줌
+  cap.fetchPriority = "high"; cap.src = "caps.webp?v=20261221-24";
   const im = new Image(); im.onload = () => {                                        // 강의실 한 바퀴 그림을 올림
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
     gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const sharp = gl.getExtension("EXT_texture_filter_anisotropic"); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)); // 비스듬한 곳도 덜 뭉개지게
-    ready = true; if (raf) box.classList.add("ready");
+    got();
   }; const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261222-01" : "globe.webp?v=20261222-01"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
+  im.fetchPriority = "high"; im.src = big;                                           // 2026-12-22 우주가 첫 화면이라 공 그림을 제일 먼저 받음
 }
 
 // 2026-12-21 사용자 "이전과 현재의 중간 정도로" → 초기 91.5와 148 사이인 반지름 120으로 조정.
@@ -132,7 +135,7 @@ function draw() {                                                               
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 }
 function step(ms) {                                                                  // 시간 흐르기
-  if (open) { open = Math.min(1, open + ms / 2600); if (open === 1) { draw(); stop(); location.hash = "room"; return false; } }
+  if (open) { open = Math.min(1, open + ms / 2600); if (open === 1) { draw(); stop(); location.replace("#room"); return false; } }
   if (!open) { if (!drag) beat += ms; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180)); }  // 손으로 굴리는 동안엔 뜨는 걸 멈춤
   if (!open && !drag) {                                                               // 놓으면 던진 쪽으로 구르다가 옆으로 천천히 계속 돎
     roll(push[0] * ms, push[1] * ms); const slow = calm ? 0 : (push[0] < 0 ? -.0003 : .0003), fade = Math.exp(-ms / 450);
@@ -142,10 +145,14 @@ function step(ms) {                                                             
 }
 function loop(now) { const ms = Math.min(50, now - (last || now - 16)); last = now; raf = 1; if (step(ms)) { draw(); raf = requestAnimationFrame(loop); } }
 function stop() { cancelAnimationFrame(raf); raf = 0; last = 0; }
-function enter() {                                                                   // 공을 누르면 펼치기 시작
-  if (open) return; if (!ready || calm) { location.hash = "room"; return; }
-  from = [yaw - Math.round(yaw / TAU) * TAU, pitch]; open = .0001; box.classList.add("open");  // 눈높이로 돌아오면서 앞면이 오게
-}
+function enter() { if (!open) location.hash = "start"; }                             // 공을 누르면 모래시계부터
+window.openGlobe = () => {                                                           // 모래시계가 끝나면 펼치기 시작
+  clearTimeout(nap); if (open) return; if (!ready || calm) { location.replace("#room"); return; }   // replace = 뒤로 가기 했을 때 모래시계가 또 나오지 않게
+  from = [yaw - Math.round(yaw / TAU) * TAU, pitch]; open = .0001; box.classList.add("ready", "open");  // 눈높이로 돌아오면서 앞면이 오게
+  if (!raf) raf = requestAnimationFrame(loop);
+};
+let nap;
+window.restGlobe = () => { if (!box.classList.contains("show")) showGlobe(); nap = setTimeout(stop, 400); }; // 모래시계에 가려진 동안엔 공 그리기를 쉼
 hit.addEventListener("pointerdown", e => { moved = false; hold = push; push = [0, 0]; drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; hit.setPointerCapture(e.pointerId); });
 hit.addEventListener("pointermove", e => {                                           // 손으로 어느 쪽으로든 굴리기
   if (!drag || open) return; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) moved = true; if (!moved) return;
@@ -159,8 +166,8 @@ hit.addEventListener("focus", () => { if (hit.matches(":focus-visible")) over = 
 hit.onclick = () => { if (!moved) enter(); moved = false; };
 addEventListener("resize", () => { if (box.classList.contains("show")) { fit(); draw(); } });
 
-window.showGlobe = () => { stop(); box.classList.remove("open"); open = 0; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); raf = requestAnimationFrame(loop); }; // 지구본 보이기
-window.hideGlobe = () => { stop(); box.classList.remove("show"); };                  // 지구본 치우기
+window.showGlobe = () => { clearTimeout(nap); stop(); box.classList.remove("open"); open = 0; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); raf = requestAnimationFrame(loop); }; // 지구본 보이기
+window.hideGlobe = () => { clearTimeout(nap); stop(); box.classList.remove("show"); };                  // 지구본 치우기
 window.globeOK = works;                                                              // 3D를 못 쓰는 기기면 바로 강의실로
 window.globeTest = { set(o, x, y = 0) { stop(); beat = near = 0; yaw = -x; pitch = 0; roll(0, y); open = o; from = [yaw, pitch]; box.classList.toggle("open", o > 0); draw(); }, get pose() { return [yaw, pitch]; } };
 }

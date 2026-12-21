@@ -1,4 +1,4 @@
-// 모래시계 랜딩: 모래알 100개 = 100%. 한 알이 좁은 목을 지날 때마다 1%씩 올라감
+// 모래시계 (우주에서 공을 누르면 나옴): 모래알 100개 = 100%. 한 알이 좁은 목을 지날 때마다 1%씩 올라감
 {
 const $ = id => document.getElementById(id);                     // 화면 요소 찾는 짧은 이름
 const tex = (el, t) => {                                          // 수식을 예쁘게 그리는 함수
@@ -101,14 +101,17 @@ function loop(now) {                                              // 화면이 �
   const ms = Math.min(34, now - (last || now - 16)); last = now; step(ms); draw(now);
   raf = state === "end" ? 0 : requestAnimationFrame(loop);
 }
-function finish() { letIn(); location.hash = globeOK ? "globe" : "room"; } // 끝나면 지구본(#globe)으로
+// 2026-12-22 사용자 "스타트를 우주로 하고 공을 누르면 모래시계가 뜬 다음 넘어가는 거로" → 끝나면 공이 펼쳐지면서 강의실로
+function finish() { letIn(); stopHourglass(); openGlobe(); }
+let born = 0;                                                     // 모래시계가 뜬 시각
 window.startHourglass = () => {                                   // 처음부터 시작
+  born = performance.now();
   cancelAnimationFrame(raf); land.classList.remove("out"); setup();
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) { draw(0); tick(100); setTimeout(() => { if (!land.classList.contains("out")) finish(); }, 1500); return; } // 움직임 줄이기 설정이면 멈춘 그림만
   raf = requestAnimationFrame(loop);
 };
 window.stopHourglass = () => { cancelAnimationFrame(raf); raf = 0; land.classList.add("out"); }; // 랜딩 치우기
 window.hgTest = { step, draw, get count() { return count; }, get state() { return state; } };
-$("skip").onclick = finish;                                       // 화면 아무 데나 누르면 바로 넘어감
+$("skip").onclick = () => { if (performance.now() - born > 500) finish(); }; // 화면 아무 데나 누르면 바로 넘어감 (공을 두 번 눌렀을 때 건너뛰지 않게 처음 0.5초는 무시)
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!land.classList.contains("out")) startHourglass(); }, 250); }); // 창 크기가 바뀌면 다시 맞춤
 }
