@@ -6,6 +6,7 @@ const gl = cv.getContext("webgl", { alpha: true, antialias: true, powerPreferenc
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;                  // 움직임 줄이기 설정
 const TAU = Math.PI * 2;                                                             // 한 바퀴
 let raf = 0, last = 0, yaw = 0, pitch = 0, push = [0, 0], rest = 0, open = 0, from = [0, 0], ready = false, R = 200, cx = 0, cy = 0, drag = null, moved = false, hold = [0, 0], U = {}, count = 0, works = false;
+let beat = 0, near = 0, over = false;                                                  // beat = 둥둥 뜨는 시간, near = 마우스를 올린 정도(0~1)
 
 if (gl) {
   const fine = !!gl.getExtension("OES_standard_derivatives");                       // 이음매를 매끈하게 하는 기능이 있는지
@@ -22,7 +23,7 @@ if (gl) {
   // 1) wrap: 네 벽을 모서리 없이 쭉 이어서 라벨처럼 공 겉면에 두름 (벽 높이를 어디서나 똑같이 맞춤 → 움푹한 곳이 없음)
   // 2) bulge: 보는 쪽 한가운데를 조금 더 크게 해서 앞으로 튀어나와 보이게 함
   // 펼치면서(plain 0→1) 둘 다 원래 강의실 모양으로 되돌림
-  const fs = `${fine ? "#extension GL_OES_standard_derivatives : enable\n" : ""}precision highp float; uniform sampler2D img, caps; uniform float plain; uniform mat3 rot; varying vec2 at;
+  const fs = `${fine ? "#extension GL_OES_standard_derivatives : enable\n" : ""}precision highp float; uniform sampler2D img, caps; uniform float plain, glow, sweep; uniform mat3 rot; varying vec2 at;
     const float PI=3.14159265, HW=2.7, A0=.60, HIGH=4.2, MID=.7, ROUND=.05, SHADE=.31, POWER=.87, SHINE=.18;                 // SHADE = 가장자리 어둡기, POWER = 명암 세기(0이면 없음), SHINE = 반짝임                      // A0 = 앞벽이 차지하는 각도(좌우 약 34도씩), HIGH가 작을수록 벽이 높음, MID가 작을수록 더 볼록
     vec2 bulge(vec2 p){ float c=clamp(p.x,-PI/2.,PI/2.); vec3 d=vec3(sin(c)*cos(p.y),sin(p.y),cos(c)*cos(p.y));
       float l=max(length(d.xy),1e-4), g=atan(l,d.z)*(MID+(1.-MID)*l*l); vec3 e=vec3(d.xy/l*sin(g),cos(g));
@@ -53,6 +54,9 @@ if (gl) {
       c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),on*.10); // 행성 화면에서만 채도를 약간 정돈
       float spec=max(dot(n,normalize(vec3(-.56,.15,.82))),0.);
       c=c*mix(vec3(1.),tone,on*POWER)+vec3(1.,.94,.80)*on*SHINE*(.24*pow(spec,45.)+.10*pow(spec,8.));
+      // 2026-12-22 사용자 "구가 반짝이면서 둥둥뜨는" → 가장자리가 은은하게 밝아졌다 어두워지고, 가끔 빛 한 줄기가 스쳐 감 (펼치면 on=0이라 사라짐)
+      float band=(dot(n.xy,vec2(.86,-.51))-sweep)/.13;
+      c+=on*(vec3(1.,.96,.88)*glow*.30*pow(edge,2.2)+vec3(1.,.97,.90)*.20*exp(-band*band));
       gl_FragColor=vec4(c,1.); }`;
   const pr = gl.createProgram();
   for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(pr, s); }
@@ -63,7 +67,7 @@ if (gl) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  for (const u of ["k", "rot", "img", "caps", "size", "flat_", "plain", "mid", "view"]) U[u] = gl.getUniformLocation(pr, u);
+  for (const u of ["k", "rot", "img", "caps", "size", "flat_", "plain", "mid", "view", "glow", "sweep"]) U[u] = gl.getUniformLocation(pr, u);
   gl.enable(gl.DEPTH_TEST); count = I.length;
   gl.uniform1i(U.img, 0); gl.uniform1i(U.caps, 1);
   const cap = new Image(); cap.onload = () => {                                      // 천장·바닥 그림을 올림
@@ -100,7 +104,7 @@ function fit() {                                                                
   fitSolar(w,h);
   cv.width = Math.round(w * d); cv.height = Math.round(h * d); if (gl) gl.viewport(0, 0, cv.width, cv.height);
   Object.assign(floor.style, { width: R * 2.1 + "px", height: R * .34 + "px", left: cx - R * 1.05 + "px", top: cy + R * .93 + "px" }); // 바닥에 닿은 그늘
-  Object.assign(hit.style, { width: R * 2 + "px", height: R * 2 + "px", left: cx - R + "px", top: cy - R + "px" });
+  Object.assign(hit.style, { width: R * 2 + "px", height: R * 2 + "px", left: cx - R + "px", top: cy - R + "px" }); hit.style.setProperty("--r", R + "px");
 }
 // 2026-12-20 사용자 "평면 화면 기준으로 각도가 틀어지지 않게"
 // 공의 자세를 두 숫자로만 기억함: yaw = 좌우로 돈 각도(끝없이), pitch = 위아래로 기운 각도(꼭대기·바닥까지만). 옆으로 비틀리는 각도는 아예 없음
@@ -109,17 +113,27 @@ const table = (y, p) => { const c = Math.cos(y), s = Math.sin(y), C = Math.cos(p
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (6 * t - 15) + 10); };  // 부드럽게 시작하고 멈춤
 const mix = (a, b, t) => a + (b - a) * t;
 
+// 2026-12-22 사용자 "click ! 빼고 우리 구가 반짝이면서 둥둥뜨는 호버되는 걸로"
+// 휴대폰엔 마우스가 없으므로 늘 떠다니고 반짝임. 마우스를 올리면(near) 더 밝아지고 살짝 커짐
+const BOB = .075, BEAT = 3800, GLINT = 5200;                                         // 뜨는 높이(반지름의 몇 배), 한 번 오르내리는 시간, 빛줄기가 지나가는 간격(1000 = 1초)
+function float(un) {                                                                 // 지금 뜬 높이, 밝기, 크기를 정함. 펼칠수록(un) 제자리로
+  const wave = calm ? 0 : Math.sin(beat / BEAT * TAU), up = R * BOB * wave * (1 - un), big = 1 + .03 * near * (1 - un);
+  const glow = Math.min(1, .5 + .28 * wave + .4 * near), sweep = calm ? -9 : (beat % GLINT) / 1500 * 3.2 - 1.6;
+  hit.style.transform = `translateY(${-up}px) scale(${big})`; hit.style.setProperty("--glow", glow.toFixed(3));
+  return { up, size: R * big, glow, sweep };
+}
 function draw() {                                                                    // 지금 상태 그리기
   if (!ready) return;
-  const un = ease(open / .55), go = ease((open - .45) / .5), end = roomEye();         // un = 펼쳐진 정도, go = 다가간 정도
+  const un = ease(open / .55), go = ease((open - .45) / .5), end = roomEye(), f = float(un); // un = 펼쳐진 정도, go = 다가간 정도
   gl.uniform1f(U.k, Math.max(.002, 1 - un)); gl.uniformMatrix3fv(U.rot, false, open ? table(from[0] * (1 - un), from[1] * (1 - un)) : table(yaw, pitch));
-  gl.uniform1f(U.plain, un); gl.uniform1f(U.flat_, ease((open - .6) / .35)); gl.uniform1f(U.size, R * Math.pow(end.F / R, go));
-  gl.uniform2f(U.mid, mix(cx, end.x, go), innerHeight - mix(cy, end.y, go)); gl.uniform2f(U.view, innerWidth, innerHeight);
+  gl.uniform1f(U.plain, un); gl.uniform1f(U.flat_, ease((open - .6) / .35)); gl.uniform1f(U.size, f.size * Math.pow(end.F / f.size, go));
+  gl.uniform2f(U.mid, mix(cx, end.x, go), innerHeight - mix(cy - f.up, end.y, go)); gl.uniform1f(U.glow, f.glow); gl.uniform1f(U.sweep, f.sweep); gl.uniform2f(U.view, innerWidth, innerHeight);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 }
 function step(ms) {                                                                  // 시간 흐르기
   if (open) { open = Math.min(1, open + ms / 2600); if (open === 1) { draw(); stop(); location.hash = "room"; return false; } }
-  else if (!drag) {                                                                  // 놓으면 던진 쪽으로 구르다가 옆으로 천천히 계속 돎
+  if (!open) { if (!drag) beat += ms; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180)); }  // 손으로 굴리는 동안엔 뜨는 걸 멈춤
+  if (!open && !drag) {                                                               // 놓으면 던진 쪽으로 구르다가 옆으로 천천히 계속 돎
     roll(push[0] * ms, push[1] * ms); const slow = calm ? 0 : (push[0] < 0 ? -.0003 : .0003), fade = Math.exp(-ms / 450);
     push = [slow + (push[0] - slow) * fade, push[1] * fade]; rest += ms; if (rest > 700) pitch *= Math.exp(-ms / 700);   // 놓고 0.7초 뒤엔 눈높이로 천천히 돌아옴
   }
@@ -138,11 +152,14 @@ hit.addEventListener("pointermove", e => {                                      
   roll(a, b); push = [push[0] * .6 + a / dt * .4, push[1] * .6 + b / dt * .4]; drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
 });
 for (const t of ["pointerup", "pointercancel"]) hit.addEventListener(t, () => { if (drag && !moved) push = hold; drag = null; rest = 0; });
+hit.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") over = true; });  // 손가락은 눌렀을 때만 닿으므로 마우스만
+hit.addEventListener("pointerleave", () => { over = false; });
+hit.addEventListener("focus", () => { if (hit.matches(":focus-visible")) over = true; }); hit.addEventListener("blur", () => { over = false; }); // 키보드로 골랐을 때도
 hit.onclick = () => { if (!moved) enter(); moved = false; };
 addEventListener("resize", () => { if (box.classList.contains("show")) { fit(); draw(); } });
 
-window.showGlobe = () => { stop(); box.classList.remove("open"); open = 0; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); raf = requestAnimationFrame(loop); }; // 지구본 보이기
+window.showGlobe = () => { stop(); box.classList.remove("open"); open = 0; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); raf = requestAnimationFrame(loop); }; // 지구본 보이기
 window.hideGlobe = () => { stop(); box.classList.remove("show"); };                  // 지구본 치우기
 window.globeOK = works;                                                              // 3D를 못 쓰는 기기면 바로 강의실로
-window.globeTest = { set(o, x, y = 0) { stop(); yaw = -x; pitch = 0; roll(0, y); open = o; from = [yaw, pitch]; box.classList.toggle("open", o > 0); draw(); }, get pose() { return [yaw, pitch]; } };
+window.globeTest = { set(o, x, y = 0) { stop(); beat = near = 0; yaw = -x; pitch = 0; roll(0, y); open = o; from = [yaw, pitch]; box.classList.toggle("open", o > 0); draw(); }, get pose() { return [yaw, pitch]; } };
 }

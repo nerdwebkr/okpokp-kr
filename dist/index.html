@@ -68,13 +68,9 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #enter{z-index:3;border-radius:50%;border:1px solid transparent;opacity:0;touch-action:none;cursor:pointer} /* 자연스러운 행성의 외곽만 보이고 인위적인 흰 테두리는 숨김 */
 .ready #enter{opacity:1;transition:opacity .4s}
 #globe.open #enter{opacity:0;transition:opacity .2s}
-/* 2026-12-21 사용자 "오케이박의 수학교실 포함 행성 이름 다 빼자. 우리 구 위에 클릭하세요 아래화살표기호 이렇게 반짝반짝" */
-/* 2026-12-21 사용자 "화살표를 한글 문구 옆에 두고 클릭하세요 대신 click ! 으로 해줘" */
-#enter .enter-cue{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);display:flex;flex-direction:row;align-items:center;gap:5px;white-space:nowrap;color:#fff;font:400 clamp(12px,1.2vw,16px)/1.4 "IBM Plex Sans KR","Noto Sans KR",sans-serif;animation:cue-glow 1.8s ease-in-out infinite;text-shadow:0 0 8px #fff5;user-select:none;-webkit-user-select:none}
-#enter .enter-cue-arrow{font-size:1.35em;line-height:1.2}
-@keyframes cue-glow{0%,100%{opacity:.5;transform:translate(-50%,-3px);text-shadow:0 0 4px #fff3}50%{opacity:1;transform:translate(-50%,0);text-shadow:0 0 10px #fff9}}
-@media (hover:hover){#enter:hover .enter-cue{animation:none;opacity:1;text-shadow:0 0 12px #fffa}}
-#enter:focus-visible .enter-cue{animation:none;opacity:1}
+/* 2026-12-21 사용자 "오케이박의 수학교실 포함 행성 이름 다 빼자" */
+/* 2026-12-22 사용자 "click ! 빼고 우리 구가 반짝이면서 둥둥뜨는 호버되는 걸로" → 글씨 대신 구 둘레의 은은한 빛. 움직임과 밝기(--glow)는 globe.js float()가 정함 */
+#enter::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:var(--glow,.5);box-shadow:0 0 calc(var(--r,200px)*.05) #fff9,0 0 calc(var(--r,200px)*.2) #ffeccb70,0 0 calc(var(--r,200px)*.5) #cfe0ff40}
 
 </style>
 <section id="globe" aria-label="태양계에서 목성 자리에 떠 있는 강의실 공">
@@ -90,7 +86,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
   </div></div>
   <div id="floor" aria-hidden="true"></div>
   <canvas id="ball" aria-hidden="true"></canvas>
-  <button id="enter" aria-label="오케이박의 수학교실 들어가기"><span class="enter-cue" aria-hidden="true">click !<span class="enter-cue-arrow">↓</span></span></button>
+  <button id="enter" aria-label="오케이박의 수학교실 들어가기"></button>
 </section>
 
 <!-- ============ 2. 메인: 교실 ============ -->
@@ -278,7 +274,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 <script src="formulas.js"></script>
 <script src="content.js?v=20261222-04"></script>
 <script src="hourglass.js?v=20261221-09"></script>
-<script src="globe.js?v=20261222-01"></script>
+<script src="globe.js?v=20261222-02"></script>
 <script src="room.js?v=20261221-24"></script>
 </body>
 </html>
