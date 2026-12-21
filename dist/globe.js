@@ -70,20 +70,19 @@ if (gl) {
   for (const u of ["k", "rot", "img", "caps", "size", "flat_", "plain", "mid", "view", "glow", "sweep"]) U[u] = gl.getUniformLocation(pr, u);
   gl.enable(gl.DEPTH_TEST); count = I.length;
   gl.uniform1i(U.img, 0); gl.uniform1i(U.caps, 1);
-  const cap = new Image(); cap.onload = () => {                                      // 천장·바닥 그림을 올림
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, cap);
-    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); got();
-  };
-  let left = 2; const got = () => { if (--left) return; ready = true; if (raf) box.classList.add("ready"); };  // 그림 두 장이 다 오면 공을 보여 줌
-  cap.fetchPriority = "high"; cap.src = "caps.webp?v=20261221-24";
-  const im = new Image(); im.onload = () => {                                        // 강의실 한 바퀴 그림을 올림
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
-    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const put = (unit, img) => {                                                       // 그림을 그래픽카드에 올림 (unit 0 = 강의실 한 바퀴, 1 = 천장·바닥)
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (unit) return;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const sharp = gl.getExtension("EXT_texture_filter_anisotropic"); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)); // 비스듬한 곳도 덜 뭉개지게
-    got();
-  }; const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261222-01" : "globe.webp?v=20261222-01"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
-  im.fetchPriority = "high"; im.src = big;                                           // 2026-12-22 우주가 첫 화면이라 공 그림을 제일 먼저 받음
+  };
+  const load = (src, first) => { const im = new Image(); im.fetchPriority = first ? "high" : "auto"; im.src = src; return im.decode().then(() => im); };
+  const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261222-01" : "globe.webp?v=20261222-01"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
+  // 2026-12-22 사용자 "행성 바로 뜨게 할 방법 없어?" → 작은 그림(globe-s, 73KB)으로 공을 먼저 띄우고, 8K 그림이 오면 그 자리에서 바꿈. 화질은 최종적으로 이전과 같음
+  Promise.all([load("globe-s.webp?v=20261222-01", true), load("caps.webp?v=20261221-24", true)]).then(([s, c]) => {
+    put(1, c); put(0, s); ready = true; if (raf) box.classList.add("ready");
+    return load(big).then(im => { const small = gl.getParameter(gl.TEXTURE_BINDING_2D); put(0, im); gl.deleteTexture(small); if (!raf && box.classList.contains("show")) draw(); });
+  }).catch(e => console.error("공 그림을 못 받음", e));
 }
 
 // 2026-12-21 사용자 "이전과 현재의 중간 정도로" → 초기 91.5와 148 사이인 반지름 120으로 조정.
