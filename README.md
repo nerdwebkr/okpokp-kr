@@ -41,6 +41,7 @@ Python 실행 스크립트 없이 VS Code Live Server 확장이 이미 있다면
 - `CLAUDE.md`: 현재 버전 기준 인수인계. 구조, 결정, 주의사항, 남은 일.
 - `AGENTS.md`: Codex 등 다른 개발 도구 안내.
 - `dist/`: 사이트 자체. index.html, JS 5개, 모든 렌더링 이미지.
+- `supabase/schema.sql`: 나중을 위한 DB 기록. 지금 사이트는 쓰지 않음.
 - `art/`: Python 그림 재생성 코드, 사진/캐릭터 소스와 2240×1260 앞벽 합성본.
 - `run_local.py`, `start-windows.bat`, `start-mac-linux.sh`: 로컬 검토 편의용.
 - `docs/CLAUDE-original-20261220.md`: 첫 인수인계 참고 자료. 현재 내용은 루트 CLAUDE.md 우선.

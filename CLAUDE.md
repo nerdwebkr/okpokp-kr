@@ -33,7 +33,7 @@ python -m http.server 3000 --directory dist
 | 목적 | 파일/위치 |
 |---|---|
 | 페이지 구조·CSS | dist/index.html |
-| 영상 제목/주소/길이, 게시판 내용 | dist/content.js의 VIDEOS, DOCS |
+| 영상 제목/주소/길이, 게시판 내용과 종이 | dist/content.js의 VIDEOS, BOARD, DOCS |
 | 모래시계 수식 | dist/formulas.js |
 | 모래시계 크기·속도·회전 | dist/hourglass.js의 setup(), gap(), step() |
 | 태양계 배치/구체 | dist/index.html의 #solar/#space, dist/globe.js |
@@ -103,3 +103,11 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 
 ## 9. 도메인/개발 인수인계 (2026-12-22)
 사용자 결정: 친구가 가비아에서 등록한 도메인에 연결할 예정. VS Code의 Claude Code에서 이어 작업한다. [배포 연결 가이드](docs/DEPLOY-CLOUDFLARE.md)를 읽는다. Cloudflare Pages는 추천 구성이지 확정된 배포 업체는 아니다. 공개 배포, GitHub로 원본 사진 전송, DNS 및 네임서버 변경은 별도 사용자의 승인 전에는 실행하지 않는다. 원본 사진이나 개인정보는 공개·공유 권리 확인 후에만 업로드한다.
+
+## 10. 게시판 4종, 배포 (2026-12-22)
+- 사용자 결정: 게시판 종이는 수강후기, 1년 커리큘럼, 강사 소개 및 교육철학, 수업방식 4장. 이전 시간표·공지·이달의 학생·상담 안내는 뺐다(git 첫 커밋에 남아 있음).
+- 사용자 결정: 내용은 DB 없이 dist/content.js의 BOARD에 직접 적는다. 진짜 내용으로 바꾸면 REAL의 해당 값을 true로 해서 예시 문구를 뺀다. content.js를 고치면 index.html의 쿼리 버전도 올린다.
+- 저장소가 공개라서 후기·사진은 동의받은 것만 넣는다. 비밀 키를 넣지 않는다.
+- Supabase 프로젝트와 테이블(supabase/schema.sql)은 만들어 두었지만 사이트에서 쓰지 않는다. 나중에 상담 신청처럼 방문자가 남기는 내용에 쓸 후보.
+- 배포: GitHub nerdwebkr/okpokp-kr의 main에 올리면 Cloudflare Workers가 dist/를 https://okpokp.kr 에 자동 배포한다. 그래서 푸시도 사용자가 요청할 때만 한다.
+- 구체 텍스처는 globe.py 전체 재생성 대신 게시판 영역만 같은 투영식으로 교체했다. art/frontshot.png도 같은 영역만 갱신했다.

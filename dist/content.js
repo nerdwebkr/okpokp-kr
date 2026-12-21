@@ -24,53 +24,75 @@ const VIDEOS = {
   ],
 };
 
-// 2) 게시판 문서: at = 게시판 안 위치 [왼쪽%, 위%, 너비%, 높이%], c = 종이색, p = 압정색, r = 기울기
-const SAMPLE = "내용은 자리를 보여 주려고 넣은 예시예요.";
+// 2) 게시판 내용. 2026-12-22 사용자 결정: 수강후기, 1년 커리큘럼, 강사 소개 및 교육철학, 수업방식 4개로 구성
+// 2026-12-22 사용자 결정: DB 테이블 대신 여기에 직접 적기 (루멕과 같은 방식). 사진은 dist 폴더에 넣고 photo_path에 파일 이름 적기
+// ⚠ 후기, 학생 이름과 사진은 본인(학생이면 보호자도) 동의를 받은 다음에만 넣기. 지어낸 후기는 넣지 않기. 저장소가 공개라 지워도 기록에 남음
+const BOARD = {
+  reviews: [
+    { role: "학생", author: "이름", body: "학생 후기가 들어갈 자리예요.", photo_path: "" },
+    { role: "학부모", author: "이름", body: "학부모 후기가 들어갈 자리예요.", photo_path: "" },
+  ],
+  curriculums: [
+    { month: 3, subject: "공통수학1", progress: "다항식", goal: "나머지정리와 인수분해를 스스로 쓰기", exam: "" },
+    { month: 4, subject: "공통수학1", progress: "방정식과 부등식 1", goal: "이차방정식과 그래프를 함께 보기", exam: "중간" },
+    { month: 5, subject: "공통수학1", progress: "방정식과 부등식 2", goal: "여러 가지 부등식 풀기", exam: "" },
+    { month: 6, subject: "공통수학1", progress: "경우의 수", goal: "빠짐없이 세는 기준 세우기", exam: "기말" },
+    { month: 7, subject: "공통수학1", progress: "행렬", goal: "행렬의 뜻과 연산 익히기", exam: "" },
+    { month: 8, subject: "공통수학2", progress: "도형의 방정식 1", goal: "점과 직선을 식으로 나타내기", exam: "" },
+    { month: 9, subject: "공통수학2", progress: "도형의 방정식 2", goal: "원과 도형의 이동 이해하기", exam: "" },
+    { month: 10, subject: "공통수학2", progress: "집합과 명제", goal: "조건을 정확히 읽고 증명하기", exam: "중간" },
+    { month: 11, subject: "공통수학2", progress: "함수와 그래프 1", goal: "합성함수와 역함수 다루기", exam: "" },
+    { month: 12, subject: "공통수학2", progress: "함수와 그래프 2", goal: "유리함수와 무리함수 그리기", exam: "기말" },
+    { month: 1, subject: "대수 예습", progress: "지수와 로그", goal: "지수와 로그를 자유롭게 바꾸기", exam: "" },
+    { month: 2, subject: "대수 예습", progress: "삼각함수와 수열", goal: "그래프와 규칙으로 이해하기", exam: "" },
+  ],
+  teacher_profile: [
+    { name: "강사 이름", headline: "어떤 수업을 하는 사람인지 한 문장", photo_path: "", career: "확인된 이력만 한 줄에 하나씩", philosophy: "교육 가치관이 들어갈 자리예요." },
+  ],
+  teaching_methods: [
+    { title: "수업 진행", body: "한 번의 수업이 어떤 순서로 흘러가는지" },
+    { title: "교재", body: "어떤 교재를 어떻게 쓰는지" },
+    { title: "숙제", body: "숙제의 양과 확인하는 방법" },
+    { title: "오답 관리", body: "틀린 문제를 다시 푸는 방법" },
+  ],
+};
+const REAL = { reviews: false, curriculums: false, teacher_profile: false, teaching_methods: false }; // 진짜 내용으로 바꾼 것만 true → 예시 안내 문구가 빠짐
+const note = (t, s) => REAL[t] ? s : (s + " 내용은 자리를 보여 주려고 넣은 예시예요.").trim();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`).replace(/\n/g, "<br>"); // 글자를 안전하게 화면에 넣기 (줄바꿈은 유지)
+const inSchoolYear = m => (m + 9) % 12;                             // 3월이 0번째, 다음 해 2월이 11번째
+
+// 3) 게시판 종이: at = 게시판 안 위치 [왼쪽%, 위%, 너비%, 높이%], c = 종이색, p = 압정색, r = 기울기
 const DOCS = {
+  reviews: {
+    side: "L", at: [5, 5, 43, 41], c: "#e3bebb", p: "#a8534a", r: -0.8, title: "수강후기", get sub() { return note("reviews", "학생과 학부모가 남긴 이야기."); },
+    mini: `<svg viewBox="0 0 60 60"><path d="M5 5h50v32H30L18 49V37H5z" fill="#f5f2e8" stroke="#1f1b17" stroke-width="2.6" stroke-linejoin="round"/><path d="m30 10 3.300 6.700 7.400 1.100-5.300 5.200 1.200 7.300L30 26.900l-6.600 3.400 1.200-7.300-5.300-5.200 7.400-1.100z" fill="#c2a04e"/><path d="M27 48h28M27 56h20" stroke="#1f1b17" stroke-width="2.600"/></svg>`,
+    html: () => `<div class="cols" style="margin-top:0">${BOARD.reviews.map(r => `<figure class="review">${r.photo_path ? `<img src="${esc(r.photo_path)}" alt="${esc(r.author)} 후기 사진" loading="lazy">` : ""}<blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.role)} ${esc(r.author)}</figcaption></figure>`).join("")}</div>`,
+  },
   curriculum: {
-    side: "L", at: [5, 5, 43, 27], c: "#f5f2e8", p: "#a8534a", r: -0.8, title: "1년 커리큘럼", sub: "고1 기준, 3월부터 다음 해 2월까지. " + SAMPLE,
-    mini: `<svg viewBox="0 0 100 34" preserveAspectRatio="none"><path d="M0 4h40" stroke="#46614f" stroke-width="7"/><path d="M40 14h42" stroke="#5f7f93" stroke-width="7"/><path d="M82 24h18M34 30h12" stroke="#d19a9a" stroke-width="7"/></svg>`,
+    side: "L", at: [52, 5, 43, 41], c: "#f5f2e8", p: "#5f7f93", r: 1.4, title: "1년 커리큘럼", get sub() { return note("curriculums", "3월부터 다음 해 2월까지."); },
+    mini: `<svg viewBox="0 0 60 60"><path d="M4 10h26" stroke="#46614f" stroke-width="9"/><path d="M30 24h26" stroke="#5f7f93" stroke-width="9"/><path d="M12 38h10M40 38h10" stroke="#d19a9a" stroke-width="9"/><path d="M34 52h22" stroke="#c2a04e" stroke-width="9"/></svg>`,
     html: () => {
-      const months = [3,4,5,6,7,8,9,10,11,12,1,2].map(m => `<span>${m}<i>월</i></span>`).join("");           // 맨 윗줄 달 이름
-      const bars = [[1,5,"#46614f","공통수학1"],[6,5,"#5f7f93","공통수학2"],[2,1,"#e3bebb","중간","#1f1b17"],[4,1,"#e3bebb","기말","#1f1b17"],[8,1,"#e3bebb","중간","#1f1b17"],[10,1,"#e3bebb","기말","#1f1b17"],[11,2,"#c2a04e","대수 예습","#1f1b17"]] // [시작칸, 칸수, 색, 이름, 글자색]
-        .map(([a,n,c,t,k]) => `<div class="${n === 1 ? "t" : ""}" style="--a:${a};--n:${n};--c:${c};${k ? `--t:${k};` : ""}${n === 1 ? "padding-inline:0;text-align:center" : ""}">${t}</div>`).join("");
-      return `<div class="gantt">${months}${bars}</div><div class="cols">
-        <div><h3>1학기, 3~7월</h3><p>다항식, 방정식과 부등식, 경우의 수, 행렬</p></div>
-        <div><h3>2학기, 8~12월</h3><p>도형의 방정식, 집합과 명제, 함수와 그래프</p></div>
-        <div><h3>겨울방학, 1~2월</h3><p>지수와 로그, 삼각함수, 수열 예습</p></div></div>`;
+      const rows = [...BOARD.curriculums].sort((a, b) => inSchoolYear(a.month) - inSchoolYear(b.month)), bars = [];
+      for (const m of rows) {                                       // 같은 과목이 이어지는 달은 막대 하나로 합치기
+        const at = inSchoolYear(m.month) + 1, last = bars.at(-1);
+        if (last && last.t === m.subject && last.a + last.n === at) last.n++; else if (m.subject) bars.push({ a: at, n: 1, t: m.subject });
+      }
+      const color = [["#46614f"], ["#5f7f93"], ["#c2a04e", "#1f1b17"]];                 // [막대색, 글자색(없으면 흰색)]
+      const bar = (b, [c, k]) => `<div class="${b.n === 1 ? "t" : ""}" style="--a:${b.a};--n:${b.n};--c:${c};${k ? `--t:${k};` : ""}${b.n === 1 ? "padding-inline:0;text-align:center" : ""}">${esc(b.t)}</div>`;
+      const months = Array.from({ length: 12 }, (_, i) => `<span>${(i + 2) % 12 + 1}<i>월</i></span>`).join("");           // 맨 윗줄 달 이름
+      return `<div class="gantt">${months}${bars.map((b, i) => bar(b, color[i % 3])).join("")}${rows.filter(m => m.exam).map(m => bar({ a: inSchoolYear(m.month) + 1, n: 1, t: m.exam }, ["#e3bebb", "#1f1b17"])).join("")}</div>
+        <table style="margin-top:24px"><thead><tr><th>월</th><th>진도</th><th>학습 목표</th></tr></thead><tbody>${rows.map(m => `<tr><td style="white-space:nowrap">${m.month}월</td><td>${esc(m.progress)}</td><td>${esc(m.goal)}</td></tr>`).join("")}</tbody></table>`;
     },
   },
-  timetable: {
-    side: "L", at: [52, 5, 43, 27], c: "#e3d09a", p: "#5f7f93", r: 1.4, title: "시간표", sub: SAMPLE,
-    mini: `<svg viewBox="0 0 60 44"><path d="M2 4h56M2 16h56M2 28h56M2 40h56M2 4v36M21 4v36M40 4v36M58 4v36" stroke="#1f1b17" stroke-width="2"/><path d="M23 6h15v8H23zM4 18h15v8H4zM42 30h14v8H42z" fill="#46614f"/></svg>`,
-    html: () => `<table><thead><tr><th>반</th><th>요일</th><th>시간</th><th>정원</th></tr></thead><tbody>${
-      [["고1 기본","월·수","18:00~20:00","8명"],["고1 심화","화·목","18:00~20:00","8명"],["고2 대수","월·수","20:10~22:00","8명"],["고2 미적분Ⅰ","화·목","20:10~22:00","8명"],["질문 교실","토","13:00~17:00","자유"]]
-        .map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`,
-  },
-  notice: {
-    side: "L", at: [5, 36, 43, 27], c: "#f5f2e8", p: "#c2a04e", r: -1.6, title: "공지사항", sub: SAMPLE,
-    mini: `<svg viewBox="0 0 60 44"><path d="M2 6h50M2 15h56M2 24h44M2 33h52" stroke="#1f1b17" stroke-width="2.4"/></svg>`,
-    html: () => `<ul class="rows">${[["1월 4일","겨울방학 특강 시작","대수 예습반은 월·수 오전 10시에 모여요."],["12월 28일","교재 안내","첫 수업 전까지 교재를 준비해 주세요."],["12월 25일","휴강","성탄절에는 수업이 없어요. 보강은 토요일 질문 교실에서 해요."]]
-      .map(([d,t,b]) => `<li><time>${d}</time><div><h3>${t}</h3><p>${b}</p></div></li>`).join("")}</ul>`,
-  },
-  student: {
-    side: "L", at: [52, 36, 43, 27], c: "#e3bebb", p: "#d19a9a", r: 0.9, title: "이달의 학생", sub: "12월. 이름과 이유는 예시예요.",
-    mini: `<svg viewBox="0 0 100 34"><path d="m17 2 4.600 9.400 10.400 1.500-7.500 7.300 1.800 10.300L17 25.600 7.700 30.500 9.500 20.200 2 12.900l10.400-1.500z" fill="#c2a04e"/><path d="M42 9h50M42 18h42M42 27h30" stroke="#1f1b17" stroke-width="2.600"/></svg>`,
-    // ⚠ 실제 학생 이름·사진·성적은 본인과 보호자 동의를 받은 다음에만 넣기
-    html: () => `<div class="star"><svg viewBox="0 0 90 100" stroke="#1f1b17" stroke-width="3.5" stroke-linejoin="round"><path d="M28 58 18 98l14-7 10 9 6-34z" fill="#a8534a"/><path d="M62 58l10 40-14-7-10 9-6-34z" fill="#d19a9a"/><circle cx="45" cy="38" r="34" fill="#c2a04e"/><circle cx="45" cy="38" r="26" fill="#f5f2e8"/><path d="m45 20 5.300 11.200 12.200 1.700-8.900 8.500 2.200 12.200L45 47.800l-10.800 5.800 2.200-12.200-8.900-8.500 12.200-1.700z" fill="#c2a04e"/></svg><strong>김ㅇㅇ</strong><p>한 달 동안 질문을 가장 많이 한 학생</p></div>
-      <ul class="rows">${[["끈기상","이ㅇㅇ","어려운 문제 하나를 사흘 동안 붙잡고 끝까지 풀었어요."],["풀이상","박ㅇㅇ","정답보다 깔끔한 풀이를 친구들에게 보여 줬어요."],["성장상","최ㅇㅇ","매일 10문제 풀기를 하루도 빠지지 않았어요."]]
-      .map(([d,t,b]) => `<li><time>${d}</time><div><h3>${t}</h3><p>${b}</p></div></li>`).join("")}</ul>`,
-  },
   teacher: {
-    side: "L", at: [5, 67, 43, 27], c: "#f5f2e8", p: "#46614f", r: -1.3, title: "강사 소개", sub: "친구에게 받아서 채울 칸이에요.",
-    mini: `<svg viewBox="0 0 60 44"><circle cx="16" cy="13" r="8" fill="#1f1b17"/><path d="M2 40q2-17 14-17t14 17z" fill="#46614f"/><path d="M36 10h20M36 20h20M36 30h14" stroke="#1f1b17" stroke-width="2.400"/></svg>`,
-    html: () => `<ul class="rows">${[["이름","강사 이름"],["한 줄 소개","어떤 수업을 하는 사람인지 한 문장"],["경력·학력","확인된 사실만 적기"],["가르치는 방식","수업 순서, 숙제, 피드백 방법"],["유튜브 채널","채널 주소"]]
-      .map(([a,b]) => `<li><time>${a}</time><span><span class="blank">${b}</span></span></li>`).join("")}</ul>`,
+    side: "L", at: [5, 52, 43, 41], c: "#b9c8d1", p: "#46614f", r: 1.1, title: "강사 소개 및 교육철학", get sub() { return note("teacher_profile", ""); },
+    mini: `<svg viewBox="0 0 60 60"><circle cx="30" cy="16" r="11" fill="#1f1b17"/><path d="M9 46q3-18 21-18t21 18z" fill="#46614f"/><path d="M12 55h36" stroke="#1f1b17" stroke-width="2.800"/></svg>`,
+    html: () => BOARD.teacher_profile.map(t => `<div class="person"><img src="${esc(t.photo_path || "teacher.webp")}" alt="${esc(t.name)} 사진"><div><h3>${esc(t.name)}</h3><p>${esc(t.headline)}</p></div></div>
+      <ul class="rows"><li><time>이력</time><p>${esc(t.career)}</p></li><li><time>교육철학</time><p>${esc(t.philosophy)}</p></li></ul>`).join(""),
   },
-  contact: {
-    side: "L", at: [52, 67, 43, 27], c: "#b9c8d1", p: "#a8534a", r: 1.5, title: "상담 안내", sub: "순서는 예시고, 연락처는 정해지면 넣을 칸이에요.",
-    mini: `<svg viewBox="0 0 60 44"><path d="M4 4h40q5 0 5 5v14q0 5-5 5H22l-9 9v-9H9q-5 0-5-5z" fill="#5f7f93"/><path d="M13 12h26M13 20h18" stroke="#fff" stroke-width="2.400"/></svg>`,
-    html: () => `<div class="cols" style="margin:0 0 8px">${[["먼저 연락하기","학년과 지금 고민을 짧게 남겨 주세요."],["30분 진단","문제 몇 개를 같이 풀며 막히는 곳을 찾아요."],["반 정하기","시간표를 보고 맞는 반을 골라요."]].map(([t,b]) => `<div><h3>${t}</h3><p>${b}</p></div>`).join("")}</div>
-      <ul class="rows">${[["전화","전화번호"],["카카오톡","채널 주소"],["위치","수업 장소"]].map(([a,b]) => `<li><time>${a}</time><span><span class="blank">${b}</span></span></li>`).join("")}</ul>`,
+  method: {
+    side: "L", at: [52, 52, 43, 41], c: "#e3d09a", p: "#c2a04e", r: -1.3, title: "수업방식", get sub() { return note("teaching_methods", ""); },
+    mini: `<svg viewBox="0 0 60 60" fill="none" stroke="#1f1b17" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h13v13H6zM6 24h13v13H6zM6 42h13v13H6z" fill="#f5f2e8"/><path d="m8 12 4 4 9-11M8 30l4 4 9-11" stroke="#a8534a" stroke-width="3.400"/><path d="M28 13h26M28 31h26M28 49h18"/></svg>`,
+    html: () => `<ul class="rows">${BOARD.teaching_methods.map(m => `<li><time>${esc(m.title)}</time><p>${esc(m.body)}</p></li>`).join("")}</ul>`,
   },
 };
