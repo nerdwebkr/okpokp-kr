@@ -58,13 +58,16 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #globe>*{position:absolute}
 /* 2026-12-21 사용자 "태양계 행성들은 사라지고 우리 구만 남았는데?" → 구체와 행성을 별도 레이어로 분리. */
 #globe::before{content:"";position:absolute;inset:0;background:#000;z-index:0;pointer-events:none;opacity:1}
-#globe.open::before{opacity:0;transition:opacity 1.65s ease-in .7s}
+#globe.open::before{opacity:0;transition:opacity 1.4s ease-in .6s}
 #space{inset:0;z-index:2;overflow:hidden;pointer-events:none;background:transparent;opacity:1;transition:none}
-#solar{--s:min(100vw/1200,100vh/561);position:absolute;left:calc(50vw - 600*var(--s));top:calc(50vh - 280.5*var(--s));width:calc(1200*var(--s));height:calc(561*var(--s));background:url(solar-system-s.webp) 0 0/100% 100%} /* 원본 행성 그림이 오기 전에 먼저 보이는 작은 그림 */
+#solar{--s:min(100vw/1200,100vh/561);position:absolute;left:calc(50vw - 600*var(--s));top:calc(50vh - 280.5*var(--s));width:calc(1200*var(--s));height:calc(561*var(--s))}
 @media(max-aspect-ratio:1/1){#solar{--s:min(100vw/780,100vh/561)}} /* globe.js fitSolar()와 같은 계산: 스크립트가 오기 전에도 제자리 */
-#solar>.planet{position:absolute;overflow:hidden;pointer-events:none}
+#solar>.planet{position:absolute;overflow:hidden;pointer-events:none;background-image:url(solar-system-s.webp);opacity:0} /* 배경 = 원본이 오기 전에 먼저 보이는 작은 그림 */
+/* 2026-12-22 사용자 "행성을 하나하나 오브젝트로 잡아서 태양부터 빠르게 나열" → --i = 나오는 차례 (5번은 우리 공, globe.js appear) */
+#solar.on>.planet{opacity:1;animation:arrive .45s cubic-bezier(.2,.9,.3,1.12) calc(var(--i)*110ms) backwards}#solar>.planet:first-child{transform-origin:0 50%}
+@keyframes arrive{from{opacity:0;transform:scale(.4)}}
 #solar>.planet img{position:absolute;display:block;max-width:none;max-height:none;pointer-events:none}
-#globe.open #space{opacity:0;transition:opacity .9s ease-out}
+#globe.open #space{opacity:0;transition:opacity .75s ease-out}
 #floor{display:none} /* 우주에 떠 있으므로 바닥 그림자를 없앰 */
 #ball{inset:0;width:100%;height:100%;opacity:0;z-index:1}
 .ready #ball{opacity:1;transition:opacity .4s}
@@ -78,15 +81,16 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 </style>
 <section id="globe" class="show" aria-label="태양계에서 목성 자리에 떠 있는 강의실 공">
   <div id="space" aria-hidden="true"><div id="solar">
-    <div class="planet" style="left:0.000000%;top:0.000000%;width:16.583333%;height:100.000000%"><img fetchpriority="low" src="solar-system-hq.webp" alt="태양" style="left:0.000000%;top:0.000000%;width:603.015075%;height:100.000000%" decoding="async" draggable="false"></div>
-    <div class="planet" style="left:16.928333%;top:48.663102%;width:2.976667%;height:6.773619%"><img fetchpriority="low" src="solar-system-hq.webp" alt="수성" style="left:-429.787234%;top:-540.000000%;width:2553.191489%;height:1122.000000%" decoding="async" draggable="false"></div>
-    <div class="planet" style="left:20.690833%;top:46.575758%;width:5.118333%;height:10.948307%"><img fetchpriority="low" src="solar-system-hq.webp" alt="금성" style="left:-312.048193%;top:-307.228916%;width:1445.783133%;height:675.903614%" decoding="async" draggable="false"></div>
-    <div class="planet" style="left:26.326667%;top:46.509804%;width:5.180000%;height:11.080214%"><img fetchpriority="low" src="solar-system-hq.webp" alt="지구" style="left:-414.285714%;top:-303.571429%;width:1428.571429%;height:667.857143%" decoding="async" draggable="false"></div>
-    <div class="planet" style="left:32.287500%;top:47.433155%;width:4.258333%;height:9.233512%"><img fetchpriority="low" src="solar-system-hq.webp" alt="화성" style="left:-606.849315%;top:-348.648649%;width:1643.835616%;height:758.108108%" decoding="async" draggable="false"></div>
-    <div class="planet" style="left:63.833333%;top:41.555258%;width:13.000000%;height:20.989305%"><img fetchpriority="low" src="solar-system-hq.webp" alt="토성" style="left:-348.076923%;top:-133.757962%;width:576.923077%;height:357.324841%" decoding="async" draggable="false"></div>
-    <div class="planet" style="left:79.983750%;top:44.775401%;width:6.865833%;height:14.549020%"><img fetchpriority="low" src="solar-system-hq.webp" alt="천왕성" style="left:-878.504673%;top:-229.245283%;width:1121.495327%;height:529.245283%" decoding="async" draggable="false"></div>
-    <div class="planet" style="left:89.528333%;top:45.306595%;width:6.110000%;height:13.486631%"><img fetchpriority="low" src="solar-system-hq.webp" alt="해왕성" style="left:-1130.851064%;top:-256.701031%;width:1276.595745%;height:578.350515%" decoding="async" draggable="false"></div>
+    <div class="planet" style="left:0.000000%;top:0.000000%;width:16.583333%;height:100.000000%;--i:0;background-size:603.0151% 100%;background-position:0% 0"><img fetchpriority="low" src="solar-system-hq.webp" alt="태양" style="left:0.000000%;top:0.000000%;width:603.015075%;height:100.000000%" decoding="async" draggable="false"></div>
+    <div class="planet" style="left:16.928333%;top:48.663102%;width:2.976667%;height:6.773619%;--i:1;background-size:3359.4621% 1476.3157%;background-position:17.4477% 52.1989%"><img fetchpriority="low" src="solar-system-hq.webp" alt="수성" style="left:-429.787234%;top:-540.000000%;width:2553.191489%;height:1122.000000%" decoding="async" draggable="false"></div>
+    <div class="planet" style="left:20.690833%;top:46.575758%;width:5.118333%;height:10.948307%;--i:2;background-size:1953.7611% 913.3832%;background-position:21.807% 52.3019%"><img fetchpriority="low" src="solar-system-hq.webp" alt="금성" style="left:-312.048193%;top:-307.228916%;width:1445.783133%;height:675.903614%" decoding="async" draggable="false"></div>
+    <div class="planet" style="left:26.326667%;top:46.509804%;width:5.180000%;height:11.080214%;--i:3;background-size:1930.5019% 902.5096%;background-position:27.7649% 52.3053%"><img fetchpriority="low" src="solar-system-hq.webp" alt="지구" style="left:-414.285714%;top:-303.571429%;width:1428.571429%;height:667.857143%" decoding="async" draggable="false"></div>
+    <div class="planet" style="left:32.287500%;top:47.433155%;width:4.258333%;height:9.233512%;--i:4;background-size:2348.3368% 1083.0115%;background-position:33.7236% 52.2584%"><img fetchpriority="low" src="solar-system-hq.webp" alt="화성" style="left:-606.849315%;top:-348.648649%;width:1643.835616%;height:758.108108%" decoding="async" draggable="false"></div>
+    <div class="planet" style="left:63.833333%;top:41.555258%;width:13.000000%;height:20.989305%;--i:6;background-size:769.2308% 476.4331%;background-position:73.3716% 52.5945%"><img fetchpriority="low" src="solar-system-hq.webp" alt="토성" style="left:-348.076923%;top:-133.757962%;width:576.923077%;height:357.324841%" decoding="async" draggable="false"></div>
+    <div class="planet" style="left:79.983750%;top:44.775401%;width:6.865833%;height:14.549020%;--i:7;background-size:1456.4875% 687.3315%;background-position:85.8801% 52.3989%"><img fetchpriority="low" src="solar-system-hq.webp" alt="천왕성" style="left:-878.504673%;top:-229.245283%;width:1121.495327%;height:529.245283%" decoding="async" draggable="false"></div>
+    <div class="planet" style="left:89.528333%;top:45.306595%;width:6.110000%;height:13.486631%;--i:8;background-size:1636.6612% 741.475%;background-position:95.3545% 52.3695%"><img fetchpriority="low" src="solar-system-hq.webp" alt="해왕성" style="left:-1130.851064%;top:-256.701031%;width:1276.595745%;height:578.350515%" decoding="async" draggable="false"></div>
   </div></div>
+  <script>{ const i = new Image(); i.onload = i.onerror = () => { document.getElementById("solar").classList.add("on"); window.sunAt = performance.now(); }; i.src = "solar-system-s.webp"; }</script> <!-- 행성 그림이 오자마자 태양부터 -->
   <div id="floor" aria-hidden="true"></div>
   <canvas id="ball" aria-hidden="true"></canvas>
   <button id="enter" aria-label="오케이박의 수학교실 들어가기"></button>
@@ -302,8 +306,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
 <script src="content.js?v=20261222-08"></script>
-<script src="hourglass.js?v=20261222-01"></script>
-<script src="globe.js?v=20261222-06"></script>
+<script src="hourglass.js?v=20261222-02"></script>
+<script src="globe.js?v=20261222-07"></script>
 <script src="room.js?v=20261222-05"></script>
 </body>
 </html>

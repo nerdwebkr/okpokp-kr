@@ -115,5 +115,6 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 - 사용자 결정: 강의실의 기존 인물·캐릭터 사진은 그대로 둔다.
 - 탭 아이콘: 사용자가 준 얼굴 사진을 동그랗게 자른 dist/favicon.ico, icon-192.png, apple-touch-icon.png(아이폰용은 네모).
 - 강의실 안내 창(2026-12-22 사용자 결정): 모래시계나 구체에서 강의실로 들어올 때마다 **매번** 교실을 살짝 어둡게 하고 게시판 종이 4장과 프로젝터가 무엇인지 알려 준다. 종이나 설명을 누르면 콘텐츠가 열리고, 닫으면 안내 창으로 돌아온다. X(또는 Esc)를 눌러야 밝은 교실로 들어온다. 바깥을 눌러도 안 닫힌다. 설명 글은 content.js의 tell과 VIDEO_TELL, 동작과 자리는 room.js의 guide/aim()/place(), 모양은 index.html의 #guide. 폰은 게시판이 화면 밖이라 aim()이 살짝 왼쪽으로 돌린다.
+- 첫 화면은 태양부터 해왕성까지 0.11초 간격으로 차례로 나타난다(2026-12-22 사용자 결정). 차례는 index.html .planet의 --i, 우리 공은 5번(globe.js appear). 모래시계는 2.5초(hourglass.js FAST), 펼침은 2.2초(globe.js step의 2200).
 - 첫 화면을 바로 띄우려고 작은 그림(globe-s.webp, solar-system-s.webp)을 먼저 보여 주고 원본이 오면 바꾼다. globe.webp나 행성 원본을 바꾸면 art/firstlook.py를 다시 실행하고 쿼리 버전을 올린다.
 - 구체 텍스처는 globe.py 전체 재생성 대신 게시판 영역만 같은 투영식으로 교체했다. art/frontshot.png도 같은 영역만 갱신했다.

@@ -10,7 +10,7 @@ hq.save(D + "solar-system-hq.webp", lossless=True, quality=100, method=6)       
 W, H = 1200, 561
 s = Image.new("RGBA", (W, H))
 num = r"left:(-?[\d.]+)%;top:(-?[\d.]+)%;width:([\d.]+)%;height:([\d.]+)%"
-spots = re.findall(r'<div class="planet" style="' + num + r'"><img[^>]*style="' + num, open(D + "index.html", encoding="utf8").read())
+spots = re.findall(r'<div class="planet" style="' + num + r'[^"]*"><img[^>]*style="' + num, open(D + "index.html", encoding="utf8").read())
 assert len(spots) == 8, len(spots)
 for v in spots:
     l, t, w, h, il, it, iw, ih = [float(x) / 100 for x in v]

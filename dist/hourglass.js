@@ -97,8 +97,9 @@ function draw(now) {                                             // 모래시계
   ctx.drawImage(photo,-w/2,-h/2,w,h);
 }
 
+const FAST = 1.58;                                                // 2026-12-22 사용자 "모래시계 2.5초로" → 빠르기 배수 (키우면 더 빨리 끝남)
 function loop(now) {                                              // 화면이 새로 그려질 때마다 반복
-  const ms = Math.min(34, now - (last || now - 16)); last = now; step(ms); draw(now);
+  const ms = Math.min(34, now - (last || now - 16)); last = now; step(ms * FAST); draw(now);
   raf = state === "end" ? 0 : requestAnimationFrame(loop);
 }
 // 2026-12-22 사용자 "스타트를 우주로 하고 공을 누르면 모래시계가 뜬 다음 넘어가는 거로" → 끝나면 공이 펼쳐지면서 강의실로
