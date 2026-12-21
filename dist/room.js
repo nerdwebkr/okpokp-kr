@@ -109,8 +109,9 @@ function route() {
   const first = where === "land"; stopHourglass(); view.inert = h !== "room"; const wasOpen = where !== "room" && where !== "globe" && !first;
   if (h === "room") { where = "room"; world.style.transitionDuration = first ? "1.9s" : ""; camera(true); if (wasOpen && back) back.focus({ preventScroll: true }); return; }
   world.style.transitionDuration = ""; back = document.activeElement === document.body ? null : document.activeElement;
-  if (h === "video") { tv(); wait = setTimeout(() => { where = "board"; camera(true); wait = setTimeout(() => { $("tvBox").classList.add("show"); $("tvBox").querySelector(".close").focus(); }, 800); }, 650); } // 빛 켜짐 → 다가감 → 화면
-  else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; where = d.side; camera(true); wait = setTimeout(() => { $("docBox").classList.add("show"); $("docBox").querySelector(".close").focus(); }, 480); }
+  // 2026-12-22 사용자 "확대되는 딜레이가 너무 길어" → 기다리는 시간을 줄임: 영상 0.65+0.8초 → 0.25+0.3초, 종이 0.48초 → 0.25초 (1000 = 1초)
+  if (h === "video") { tv(); wait = setTimeout(() => { where = "board"; camera(true); wait = setTimeout(() => { $("tvBox").classList.add("show"); $("tvBox").querySelector(".close").focus(); }, 300); }, 250); } // 빛 켜짐 → 다가감 → 화면
+  else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; where = d.side; camera(true); wait = setTimeout(() => { $("docBox").classList.add("show"); $("docBox").querySelector(".close").focus(); }, 250); }
 }
 const close = () => location.replace("#room");                     // 닫기 = 교실로
 $("proj").onclick = () => { if (!dragged) location.hash = "video"; };

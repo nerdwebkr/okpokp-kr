@@ -114,9 +114,9 @@ const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (6 
 const mix = (a, b, t) => a + (b - a) * t;
 
 // 2026-12-22 사용자 "click ! 빼고 우리 구가 반짝이면서 둥둥뜨는 호버되는 걸로"
-// 2026-12-22 사용자 "3초로 바꿔줘" → 한 번 오르내리는 시간 BEAT 3초
+// 2026-12-22 사용자 "3초로" → 다시 "2초로 바꿔줘" → 한 번 오르내리는 시간 BEAT 2초
 // 휴대폰엔 마우스가 없으므로 늘 떠다니고 반짝임. 마우스를 올리면(near) 더 밝아지고 살짝 커짐
-const BOB = .075, BEAT = 3000, GLINT = 5200;                                         // 뜨는 높이(반지름의 몇 배), 한 번 오르내리는 시간, 빛줄기가 지나가는 간격(1000 = 1초)
+const BOB = .075, BEAT = 2000, GLINT = 5200;                                         // 뜨는 높이(반지름의 몇 배), 한 번 오르내리는 시간, 빛줄기가 지나가는 간격(1000 = 1초)
 function float(un) {                                                                 // 지금 뜬 높이, 밝기, 크기를 정함. 펼칠수록(un) 제자리로
   const wave = calm ? 0 : Math.sin(beat / BEAT * TAU), up = R * BOB * wave * (1 - un), big = 1 + .03 * near * (1 - un);
   const glow = Math.min(1, .5 + .28 * wave + .4 * near), sweep = calm ? -9 : (beat % GLINT) / 1500 * 3.2 - 1.6;
