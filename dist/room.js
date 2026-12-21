@@ -51,6 +51,7 @@ function turn() {                                                    // yaw만�
   cube.style.setProperty("--yaw", yaw + "deg");
   for (const f of faces) f.el.style.visibility = Math.abs(gapTo(f.a)) - f.h < 36.5 ? "visible" : "hidden";
   const k = Math.abs(gapTo(0)) < 12 ? "C" : gapTo(0) > 0 ? "L" : "R"; document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.x === k));
+  if (where === "guide") place();                                    // 안내 창 설명도 같이 따라 움직임
 }
 function roll(now) {                                                 // 매 장면마다: 목표로 돌거나, 관성으로 미끄러지기
   const ms = Math.min(40, now - (tick0 || now - 16)); tick0 = now;
@@ -79,6 +80,40 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => lookAt({
 // 지구본이 다 펼쳐졌을 때 강의실 화면과 딱 맞도록, 눈높이 위치와 크기를 알려 줌
 window.roomEye = () => { const m = new DOMMatrix(world.style.transform); return { x: m.e + W / 2 * m.a, y: m.f + Ht * .507143 * m.a, F: W * .714286 * m.a }; };
 
+// ---- 안내 창: 교실을 살짝 어둡게 하고 버튼마다 무엇인지 알려 줌
+// 2026-12-22 사용자 "매번 띄우는 걸로" → 모래시계나 지구본에서 들어올 때마다 guide = true, X를 눌러야 false
+let guide = true, wait;
+const tips = [...Object.entries(DOCS).map(([id, d]) => ({ id, ...d, icon: `<i style="background:${d.c}">${d.mini}</i>` })), { id: "video", title: "영상 수업", tell: VIDEO_TELL, icon: `<i style="background:#f7f4ea url(projector.webp) center/88% auto no-repeat"></i>` }].map(t => {
+  const b = document.createElement("button"); b.className = "tip"; b.innerHTML = `${t.icon}<span><b>${t.title}</b><small>${t.tell}</small></span>`; b.onclick = () => { location.hash = t.id; }; $("tips").append(b); return b;
+});
+const roomy = () => vw / 2 + (POS.left[0] / 100 - .5) * W >= 236;     // 게시판 왼쪽에 설명 놓을 자리가 있는지 (폰은 없음)
+function aim() {                                                     // 폰: 게시판이 화면 밖에 있으니 왼쪽 끝에 보일 만큼만 살짝 돌기
+  const F = .714286, deg = x => Math.atan(x / F) * 57.2958; lookAt(roomy() ? 0 : Math.min(0, deg(POS.left[0] / 100 - .5) - deg((16 - vw / 2) / W)));
+}
+function place() {                                                   // 밝게 남길 자리를 뚫고, 설명을 그 옆에 놓기
+  const box = (id, k) => { const r = $(id).getBoundingClientRect(); return { l: r.left - k, r: r.right + k, t: r.top - k, b: r.bottom + k, y: (r.top + r.bottom) / 2 }; };
+  const B = box("pinL", 8), P = box("proj", 10), hole = r => `M${r.l} ${r.t}H${r.r}V${r.b}H${r.l}Z`, wires = [];
+  const set = (i, x, w) => { tips[i].style.width = Math.round(w) + "px"; tips[i].x = x; return tips[i].offsetHeight; };
+  const move = (i, y) => { tips[i].style.transform = `translate(${Math.round(tips[i].x)}px,${Math.round(y)}px)`; };
+  const wire = (x1, y1, x2, y2) => wires.push(`M${x1} ${y1}Q${(x1 + x2) / 2} ${y1} ${x2} ${y2}`);
+  if (roomy()) {                                                     // PC: 왼쪽 종이는 왼쪽에, 오른쪽 종이는 오른쪽에
+    const lw = Math.min(330, B.l - 52), rw = Math.min(330, vw - B.r - 52), ph = set(4, P.r + 40, Math.min(330, vw - P.r - 128)), py = Math.max(12, P.y - ph / 2);
+    move(4, py); wire(P.r, P.y, P.r + 36, py + ph / 2);
+    for (const [col, x, w, from, to] of [[0, B.l - 40 - lw, lw, B.l, B.l - 36], [1, B.r + 40, rw, B.r, B.r + 36]]) {
+      const h = [set(col, x, w), set(col + 2, x, w)], top = Math.max(col ? py + ph + 10 : 12, Math.min(B.y - 7 - h[0], vh - 12 - h[0] - h[1] - 14)), y = [top, top + h[0] + 14];
+      for (const k of [0, 1]) { move(col + k * 2, y[k]); const p = $("pinL").children[col + k * 2].getBoundingClientRect(); wire(from, (p.top + p.bottom) / 2, to, y[k] + h[k] / 2); }
+    }
+  } else {                                                           // 폰: 게시판 오른쪽에 네 개를 세로로. 그림이 같아서 짝을 알 수 있음
+    const pw = Math.min(280, P.l - 40), ph = set(4, P.l - 28 - pw, pw), py = Math.max(12, P.y - ph / 2); move(4, py); wire(P.l, P.y, P.l - 24, py + ph / 2);
+    const n = vh < 480 ? 2 : 1, x = B.r + 12, w = Math.min(300, (vw - x - 10 - 8 * (n - 1)) / n);   // n = 몇 줄로 나눌지 (눕힌 폰은 높이가 모자라서 두 줄)
+    const h = [0, 1, 2, 3].map(i => set(i, x + i % n * (w + 8), w)), rows = n === 1 ? h : [Math.max(h[0], h[1]), Math.max(h[2], h[3])], all = rows.reduce((a, b) => a + b, 8 * (rows.length - 1));
+    let y = Math.max(Math.max(P.b, py + ph) + 12, Math.min(B.y - all / 2, vh - 12 - all)); rows.forEach((k, j) => { for (let c = 0; c < n; c++) move(j * n + c, y); y += k + 8; });
+  }
+  $("shadow").setAttribute("d", `M0 0H${vw}V${vh}H0Z${hole(B)}${hole(P)}`); $("wires").setAttribute("d", wires.join(""));
+}
+function showGuide(on) { $("guide").classList.toggle("show", on); view.classList.toggle("guiding", on); }
+$("enterRoom").onclick = () => { guide = false; where = "room"; showGuide(false); };  // X = 비로소 교실로
+
 // ---- 영상 화면
 let cat = Object.keys(VIDEOS)[0], cur = 0;
 const shot = (v, size) => `<img src="https://i.ytimg.com/vi/${v.youtube}/${size}${v.frame || "default"}.jpg" alt="" decoding="sync" draggable="false">`; // 유튜브 썸네일 (hq = 목록용, maxres = 큰 화면용)
@@ -100,13 +135,17 @@ window.letIn = () => { entered = true; };
 function route() {
   // 2026-12-20 사용자 "모래시계로 시작해야 하는데" → 주소에 #room이 남아 있어도 처음엔 항상 모래시계부터
   if (!entered && !["", "#start"].includes(location.hash)) location.replace("#start");
-  const h = entered ? location.hash.slice(1) : "";
+  const h = entered ? location.hash.slice(1) : ""; clearTimeout(wait); showGuide(false);
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
-  if (!h || !(h === "globe" || h === "room" || h === "video" || DOCS[h])) { where = "land"; goal = null; speed = 0; yaw = 0; turn(); hideGlobe(); camera(false); view.inert = true; startHourglass(); return; } // 주소가 비었으면 모래시계
-  if (h === "globe") { stopHourglass(); where = "globe"; goal = null; speed = 0; yaw = 0; turn(); camera(false); view.inert = true; showGlobe(); return; } // 지구본
+  if (!h || !(h === "globe" || h === "room" || h === "video" || DOCS[h])) { where = "land"; guide = true; goal = null; speed = 0; yaw = 0; turn(); hideGlobe(); camera(false); view.inert = true; startHourglass(); return; } // 주소가 비었으면 모래시계
+  if (h === "globe") { stopHourglass(); where = "globe"; guide = true; goal = null; speed = 0; yaw = 0; turn(); camera(false); view.inert = true; showGlobe(); return; } // 지구본
   hideGlobe();
   const first = where === "land"; stopHourglass(); view.inert = h !== "room"; const wasOpen = where !== "room" && where !== "globe" && !first;
-  if (h === "room") { where = "room"; world.style.transitionDuration = first ? "1.9s" : ""; camera(true); if (wasOpen && back) back.focus({ preventScroll: true }); return; }
+  if (h === "room") {
+    where = guide ? "guide" : "room"; world.style.transitionDuration = first ? "1.9s" : ""; camera(true);
+    const open = () => { if (guide) { aim(); place(); showGuide(true); } (wasOpen && back ? back : guide ? $("enterRoom") : view).focus({ preventScroll: true }); };
+    if (first && guide && !still.matches) wait = setTimeout(open, 1900); else open(); return;   // 모래시계에서 바로 오면 다가가는 게 끝난 뒤에
+  }
   world.style.transitionDuration = ""; back = document.activeElement === document.body ? null : document.activeElement;
   // 2026-12-22 사용자 "확대하지 말고 그 자리에서 창을 띄우자" → 다가가거나 돌아보지 않고, 보던 화면 위에 바로 창을 띄움
   where = "popup"; camera(true); const box = $(h === "video" ? "tvBox" : "docBox");
@@ -119,7 +158,7 @@ $("proj").onclick = () => { if (!dragged) location.hash = "video"; };
 $("again").onclick = () => { location.hash = "start"; };                 // 교실 이름이 아닌 주소면 모래시계부터
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = close);
 for (const id of ["tvBox", "docBox"]) $(id).onclick = e => { if (e.target.id === id) close(); }; // 바깥 누르면 닫기
-addEventListener("keydown", e => { if (e.key === "Escape" && !["", "#room"].includes(location.hash)) close(); });
-addEventListener("hashchange", route); addEventListener("resize", size);
+addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !["", "#room"].includes(location.hash)) close(); });
+addEventListener("hashchange", route); addEventListener("resize", () => { size(); if (where === "guide") { aim(); place(); } });
 where = "land"; size(); route();
 }

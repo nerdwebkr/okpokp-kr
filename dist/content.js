@@ -139,17 +139,20 @@ const BOARD = {
 };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`).replace(/\n/g, "<br>"); // 글자를 안전하게 화면에 넣기 (줄바꿈은 유지)
 
+// 강의실 안내 창에 나오는 설명 한 줄: 종이는 아래 DOCS의 tell, 프로젝터는 여기
+const VIDEO_TELL = "과목별 강의 영상을 바로 볼 수 있어요";
+
 // 3) 게시판 종이: at = 게시판 안 위치 [왼쪽%, 위%, 너비%, 높이%], c = 종이색, p = 압정색, r = 기울기
 const DOCS = {
   reviews: {
-    side: "L", at: [5, 5, 43, 41], c: "#e3bebb", p: "#a8534a", r: -0.8, title: "수강후기", sub: "재미로 시작해, 성적으로 증명하다",
+    side: "L", at: [5, 5, 43, 41], c: "#e3bebb", p: "#a8534a", r: -0.8, title: "수강후기", tell: "학생들의 성적 변화와 실제 수업 후기예요", sub: "재미로 시작해, 성적으로 증명하다",
     mini: `<svg viewBox="0 0 60 60"><path d="M5 5h50v32H30L18 49V37H5z" fill="#f5f2e8" stroke="#1f1b17" stroke-width="2.6" stroke-linejoin="round"/><path d="m30 10 3.300 6.700 7.400 1.100-5.300 5.200 1.200 7.300L30 26.900l-6.600 3.400 1.200-7.300-5.300-5.200 7.400-1.100z" fill="#c2a04e"/><path d="M27 48h28M27 56h20" stroke="#1f1b17" stroke-width="2.600"/></svg>`,
     html: () => `<div class="cols results" style="margin-top:0">${BOARD.results.map(r => `<div><p>${esc(r.who)}</p><h3>${esc(r.what)}</h3><p>${esc(r.more)}</p></div>`).join("")}</div>
       <div class="cols">${BOARD.reviews.map(r => `<figure class="review">${r.photo_path ? `<img src="${esc(r.photo_path)}" alt="${esc(r.author)} 후기 사진" loading="lazy">` : ""}<blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.author)}</figcaption></figure>`).join("")}</div>
       <p class="sample" style="margin-top:18px">강사 제공 수강생 성과 및 실제 후기 발췌. 개인별 성적은 다를 수 있습니다.</p>`,
   },
   curriculum: {
-    side: "L", at: [52, 5, 43, 41], c: "#f5f2e8", p: "#5f7f93", r: 1.4, title: "1년 커리큘럼", sub: "2027 수학 정복 로드맵",
+    side: "L", at: [52, 5, 43, 41], c: "#f5f2e8", p: "#5f7f93", r: 1.4, title: "1년 커리큘럼", tell: "학년별로 1년 동안 배우는 순서와 수업 요일이에요", sub: "2027 수학 정복 로드맵",
     mini: `<svg viewBox="0 0 60 60"><path d="M4 10h26" stroke="#46614f" stroke-width="9"/><path d="M30 24h26" stroke="#5f7f93" stroke-width="9"/><path d="M12 38h10M40 38h10" stroke="#d19a9a" stroke-width="9"/><path d="M34 52h22" stroke="#c2a04e" stroke-width="9"/></svg>`,
     html: () => {
       const color = [["#46614f"], ["#5f7f93"], ["#c2a04e", "#1f1b17"]];                 // [막대색, 글자색(없으면 흰색)]
@@ -162,14 +165,14 @@ const DOCS = {
     },
   },
   teacher: {
-    side: "L", at: [5, 52, 43, 41], c: "#b9c8d1", p: "#46614f", r: 1.1, title: "강사 소개 및 교육철학", sub: "수학은 사실 재미난 과목이다",
+    side: "L", at: [5, 52, 43, 41], c: "#b9c8d1", p: "#46614f", r: 1.1, title: "강사 소개 및 교육철학", tell: "선생님 소개와 상담 연락처가 있어요", sub: "수학은 사실 재미난 과목이다",
     mini: `<svg viewBox="0 0 60 60"><circle cx="30" cy="16" r="11" fill="#1f1b17"/><path d="M9 46q3-18 21-18t21 18z" fill="#46614f"/><path d="M12 55h36" stroke="#1f1b17" stroke-width="2.800"/></svg>`,
     html: () => { const t = BOARD.teacher, c = BOARD.contact; return `<div class="person"><img src="${esc(t.photo_path)}" alt="${esc(t.name)} 선생님 사진"><div><h3>${esc(t.name)}</h3><p>${esc(t.headline)}</p></div></div>
       <div class="letter"><p>학부모님께 드리는 편지</p><h3>${esc(t.letter_title)}</h3>${t.letter.map(p => p[0] === "*" ? `<p><strong>${esc(p.slice(1))}</strong></p>` : `<p>${esc(p)}</p>`).join("")}</div>
       <h3>수업 및 상담 문의</h3><ul class="rows"><li><time>전화</time><p><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></p></li><li><time>학원</time><p>${esc(c.academy)}</p></li><li><time>위치</time><p>${esc(c.address)}</p></li><li><time>유튜브</time><p><a href="${CHANNEL}" target="_blank" rel="noopener">${esc(c.youtube)}</a></p></li></ul>`; },
   },
   method: {
-    side: "L", at: [52, 52, 43, 41], c: "#e3d09a", p: "#c2a04e", r: -1.3, title: "수업방식", sub: "재미로 시작한 수학, 꾸준한 관리로 성적 향상까지",
+    side: "L", at: [52, 52, 43, 41], c: "#e3d09a", p: "#c2a04e", r: -1.3, title: "수업방식", tell: "수업하고 관리하는 방법을 알려드려요", sub: "재미로 시작한 수학, 꾸준한 관리로 성적 향상까지",
     mini: `<svg viewBox="0 0 60 60" fill="none" stroke="#1f1b17" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h13v13H6zM6 24h13v13H6zM6 42h13v13H6z" fill="#f5f2e8"/><path d="m8 12 4 4 9-11M8 30l4 4 9-11" stroke="#a8534a" stroke-width="3.400"/><path d="M28 13h26M28 31h26M28 49h18"/></svg>`,
     html: () => `<ul class="rows">${BOARD.methods.map(m => `<li class="wide"><h3>${esc(m.title)}</h3><p>${esc(m.body)}</p></li>`).join("")}</ul>`,
   },

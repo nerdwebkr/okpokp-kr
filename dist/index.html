@@ -188,6 +188,30 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
   <nav id="nav" aria-label="교실 둘러보기"><button data-x="L">왼쪽 게시판</button><button data-x="C">칠판</button></nav>
 </main>
 
+<!-- ============ 2-2. 강의실 안내 창 ============ -->
+<!-- 2026-12-22 사용자 "교실을 살짝 어둡게 하면서 각 콘텐츠 버튼의 역할을 먼저 띄우고, X를 눌러야 교실로 들어오게. 매번 띄우기" → 자리 계산은 room.js place() -->
+<style>
+#guide{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+#guide.show{opacity:1;visibility:visible}
+#guide>svg{position:absolute;inset:0;width:100%;height:100%}
+#shadow{fill:rgba(31,27,23,.5);fill-rule:evenodd}.show #shadow{pointer-events:fill} /* 뚫린 자리(게시판, 프로젝터)는 그대로 눌림 */
+#wires{fill:none;stroke:var(--paper);stroke-width:3;stroke-linecap:round}
+.tip{position:absolute;left:0;top:0;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;text-align:left;padding:11px 14px 11px 12px;background:var(--paper);border:3px solid var(--ink);line-height:1.35;transition:background .15s}
+.tip:hover{background:#dcc78f}.show .tip,.show #enterRoom{pointer-events:auto}
+.tip i{width:40px;height:40px;padding:4px;border:2px solid var(--ink)}.tip i svg{display:block;width:100%;height:100%}
+.tip b{display:block;font-size:17px;font-weight:600}.tip small{display:block;font-size:14px;color:#4a4338;text-wrap:balance}
+#enterRoom{position:absolute;right:16px;top:14px;width:60px;height:60px}
+#enterRoom svg{width:100%;height:100%;display:block;fill:none;stroke-linecap:round;transition:transform .15s}#enterRoom:hover svg{transform:scale(1.12)}
+.guiding .turn{visibility:hidden}
+@media(max-width:760px){.turn{top:68%} /* 화살표가 게시판 종이를 가리지 않게 아래로 */
+  .tip{grid-template-columns:32px 1fr;gap:9px;padding:8px 9px}.tip i{width:32px;height:32px;padding:3px}.tip b{font-size:16px}.tip small{font-size:13px}#enterRoom{right:8px;top:8px;width:52px;height:52px}}
+</style>
+<section id="guide" role="dialog" aria-label="강의실 안내">
+  <svg aria-hidden="true"><path id="shadow"/><path id="wires"/></svg>
+  <div id="tips"></div>
+  <button id="enterRoom" aria-label="안내 닫고 교실로 들어가기"><svg viewBox="0 0 64 64" aria-hidden="true"><path stroke="#1f1b17" stroke-width="13" d="M15 14Q31 34 50 50M50 13Q32 31 14 51"/><path stroke="#eae6dd" stroke-width="6" d="M15 14Q31 34 50 50M50 13Q32 31 14 51"/></svg></button>
+</section>
+
 <!-- ============ 3. 영상 창 ============ -->
 <style>
 #tvBox{background:rgba(31,27,23,.45)} /* 2026-12-22 확대 없이 보던 화면 위에 뜨는 창 */
@@ -275,9 +299,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
-<script src="content.js?v=20261222-05"></script>
+<script src="content.js?v=20261222-06"></script>
 <script src="hourglass.js?v=20261221-09"></script>
 <script src="globe.js?v=20261222-04"></script>
-<script src="room.js?v=20261222-03"></script>
+<script src="room.js?v=20261222-04"></script>
 </body>
 </html>

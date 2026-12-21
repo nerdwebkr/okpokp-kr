@@ -7,7 +7,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 2240, "height": 1260})                 # 그림 원본과 같은 크기여야 함
     pg.goto(os.environ.get("CLASSROOM_URL", "http://localhost:3000"), wait_until="domcontentloaded")
     pg.wait_for_timeout(1000); pg.mouse.click(50, 50)                         # 모래시계 건너뛰기
-    pg.wait_for_timeout(1500); pg.evaluate("location.hash='room'")            # 강의실로
+    pg.wait_for_timeout(1500); pg.evaluate("document.getElementById('guide').style.display='none'; location.hash='room'")            # 강의실로
     pg.wait_for_timeout(3000)
     # 2026-12-21: 화면을 확대해도 공의 원본 투영은 눈높이·배율 1을 유지한다.
     pg.evaluate('document.getElementById("world").classList.remove("move"); document.getElementById("world").style.transform="translate(0px,0px) scale(1)"')
