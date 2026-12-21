@@ -28,7 +28,7 @@ python -m http.server 3000 --directory dist
 
 브라우저에서 http://localhost:3000 열기. 직접 file://로 열지 말 것.
 사이트는 빌드가 필요 없는 HTML + CSS + JavaScript. 외부 3D 라이브러리, Node.js, DB, API 서버 없음.
-외부 리소스: KaTeX 0.16.9(cdnjs), Nanum Pen Script 및 IBM Plex Sans KR(Google Fonts).
+외부 리소스: KaTeX 0.16.9(cdnjs), IBM Plex Sans KR(Google Fonts). 2026-12-22 사용자 결정으로 모든 콘텐츠 글꼴을 영상 창 제목과 같은 IBM Plex Sans KR(제목 600)로 통일했고, 손글씨체(Nanum Pen Script)는 뺐다. 숨겨둔 교실 글씨(notext)를 다시 켜면 게시판 종이 제목이 종이보다 길어 넘치니 그때 줄여야 한다.
 
 ## 4. 코드/파일 지도
 | 목적 | 파일/위치 |
