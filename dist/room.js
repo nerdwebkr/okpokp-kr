@@ -26,7 +26,7 @@ const now0 = new Date(); $("day").innerHTML = `${now0.getMonth() + 1}월 ${now0.
 const clock = () => { const d = new Date(), m = d.getMinutes(), h = d.getHours() % 12 + m / 60; $("clock").innerHTML = Array.from({ length: 12 }, (_, i) => `<line y1="-41" y2="${i % 3 ? -36 : -31}" stroke-width="0" transform="rotate(${i * 30})"/>`).join("") + `<line y1="5" y2="-19" stroke-width="8" transform="rotate(${h * 30})"/><line y1="7" y2="-29" stroke-width="5.5" transform="rotate(${m * 6})"/>`; };
 clock(); setInterval(clock, 20000);
 
-// ---- 카메라: 그림 전체를 옮기고 키워서 "다가가는" 느낌을 냄
+// ---- 카메라: 모래시계에서 강의실로 들어올 때 그림 전체를 옮기고 키움
 let W, Ht, vw, vh, where = "room";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function size() {                                                  // 화면을 빈틈없이 덮는 그림 크기 구하기
@@ -38,8 +38,6 @@ function camera(move) {                                            // where 값�
   world.classList.toggle("move", move);
   if (!move) world.style.transitionDuration = "";                    // 느린 움직임을 꺼서 바로 따라오게
   let cx = .5, cy = .44, s = 1; const at = (p, k) => { cx = (p[0] + p[2] / 2) / 100; cy = (p[1] + p[3] / 2) / 100; s = k; };
-  if (where === "board") at(POS.board, Math.max(1.25, Math.min(vw * .92 / (W * bw / 100), vh * .84 / (Ht * bh / 100))));
-  if (where === "L") at(POS.left, Math.max(1.5, Math.min(2.3, vh * .8 / (Ht * .22))));
   if (where === "land") at(POS.board, Math.max(vw / (W * bw / 100), vh / (Ht * bh / 100)));
   const foot = document.body.classList.contains("narrow") ? FOOT : 0, x = clamp(vw / 2 - cx * W * s, vw - W * s, 0), y = clamp((vh - foot) / 2 - cy * Ht * s, vh - foot - Ht * s, 0);
   world.style.transform = `translate(${x}px,${y}px) scale(${s})`;
@@ -83,35 +81,37 @@ window.roomEye = () => { const m = new DOMMatrix(world.style.transform); return 
 
 // ---- 영상 화면
 let cat = Object.keys(VIDEOS)[0], cur = 0;
-function tv(started) {                                             // 지금 고른 카테고리와 영상 보여 주기
+function tv(play) {                                                // 지금 고른 카테고리와 영상 보여 주기 (play = 바로 재생)
   $("cats").innerHTML = Object.keys(VIDEOS).map(k => `<button role="tab" aria-selected="${k === cat}">${k}</button>`).join("");
   [...$("cats").children].forEach(b => b.onclick = () => { cat = b.textContent; cur = 0; tv(); });
   const L = VIDEOS[cat], v = L[cur];
   $("list").innerHTML = L.map((x, i) => `<button aria-current="${i === cur}"><span></span><span>${x.title}<small>${x.len}</small></span></button>`).join("");
-  [...$("list").children].forEach((b, i) => { tex(b.firstChild, String.raw`\textstyle ` + L[i].tex); const f = b.firstChild.firstChild; if (f && f.style) f.style.fontSize = L[i].tex.length > 34 ? ".66em" : L[i].tex.length > 18 ? ".74em" : "1em"; b.onclick = () => { cur = i; tv(); }; });
-  // 새 사이트로 옮기면 여기를 유튜브 재생창(iframe)으로 바꿈. 이 미리보기에서는 막혀 있어서 새 창 링크로 열림
-  $("play").innerHTML = (v.youtube ? `<a id="screen" href="https://www.youtube.com/watch?v=${v.youtube}" target="_blank" rel="noopener" aria-label="유튜브에서 재생"><span class="f"></span><u></u></a>` : `<button id="screen" aria-label="재생"><span class="f"></span>${started ? "<em>유튜브 영상이 나올 자리예요. 영상 주소를 받으면 연결돼요.</em>" : ""}<u></u></button>`) + `<div><h3></h3><p>${cat}, ${v.len}</p></div>`;
-  tex($("play").querySelector(".f"), String.raw`\displaystyle ` + v.tex); $("play").querySelector("h3").textContent = v.title;
-  if (!v.youtube) $("screen").onclick = () => tv(true);
+  [...$("list").children].forEach((b, i) => { tex(b.firstChild, String.raw`\textstyle ` + L[i].tex); const f = b.firstChild.firstChild; if (f && f.style) f.style.fontSize = L[i].tex.length > 34 ? ".66em" : L[i].tex.length > 18 ? ".74em" : "1em"; b.onclick = () => { cur = i; tv(true); }; });
+  // 2026-12-22 사용자 "유튜브 영상 사이트에서 바로 볼 수 있게, 링크 연동이 아니라" → 새 창 링크 대신 이 자리에서 재생
+  const film = `<div id="screen"><iframe src="https://www.youtube-nocookie.com/embed/${v.youtube}?autoplay=1&rel=0&playsinline=1&hl=ko" title="유튜브 영상" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  $("play").innerHTML = (play && v.youtube ? film : `<button id="screen" aria-label="재생"><span class="f"></span>${play ? "<em>영상 주소를 받으면 연결돼요.</em>" : ""}<u></u></button>`) + `<div><h3></h3><p>${cat}, ${v.len}</p></div>`;
+  const f = $("play").querySelector(".f"); if (f) { tex(f, String.raw`\displaystyle ` + v.tex); $("screen").onclick = () => tv(true); }
+  $("play").querySelector("h3").textContent = v.title;
 }
 // ---- 주소 끝 #이름 하나 = 화면 하나 (뒤로가기가 닫기가 됨)
-let back = null, wait, entered = false;                             // entered = 이번에 열고 나서 모래시계를 지나왔는지
+let back = null, entered = false;                             // entered = 이번에 열고 나서 모래시계를 지나왔는지
 window.letIn = () => { entered = true; };
 function route() {
   // 2026-12-20 사용자 "모래시계로 시작해야 하는데" → 주소에 #room이 남아 있어도 처음엔 항상 모래시계부터
   if (!entered && !["", "#start"].includes(location.hash)) location.replace("#start");
-  const h = entered ? location.hash.slice(1) : ""; clearTimeout(wait);
-  $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); world.classList.toggle("on", h === "video");
+  const h = entered ? location.hash.slice(1) : "";
+  $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (!h || !(h === "globe" || h === "room" || h === "video" || DOCS[h])) { where = "land"; goal = null; speed = 0; yaw = 0; turn(); hideGlobe(); camera(false); view.inert = true; startHourglass(); return; } // 주소가 비었으면 모래시계
   if (h === "globe") { stopHourglass(); where = "globe"; goal = null; speed = 0; yaw = 0; turn(); camera(false); view.inert = true; showGlobe(); return; } // 지구본
   hideGlobe();
-  if (h !== "room") lookAt(0);                                        // 영상·문서는 앞벽에 있으니 앞으로 돌면서 열기
   const first = where === "land"; stopHourglass(); view.inert = h !== "room"; const wasOpen = where !== "room" && where !== "globe" && !first;
   if (h === "room") { where = "room"; world.style.transitionDuration = first ? "1.9s" : ""; camera(true); if (wasOpen && back) back.focus({ preventScroll: true }); return; }
   world.style.transitionDuration = ""; back = document.activeElement === document.body ? null : document.activeElement;
-  // 2026-12-22 사용자 "확대되는 딜레이가 너무 길어" → 기다리는 시간을 줄임: 영상 0.65+0.8초 → 0.25+0.3초, 종이 0.48초 → 0.25초 (1000 = 1초)
-  if (h === "video") { tv(); wait = setTimeout(() => { where = "board"; camera(true); wait = setTimeout(() => { $("tvBox").classList.add("show"); $("tvBox").querySelector(".close").focus(); }, 300); }, 250); } // 빛 켜짐 → 다가감 → 화면
-  else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; where = d.side; camera(true); wait = setTimeout(() => { $("docBox").classList.add("show"); $("docBox").querySelector(".close").focus(); }, 250); }
+  // 2026-12-22 사용자 "확대하지 말고 그 자리에서 창을 띄우자" → 다가가거나 돌아보지 않고, 보던 화면 위에 바로 창을 띄움
+  where = "popup"; camera(true); const box = $(h === "video" ? "tvBox" : "docBox");
+  if (h === "video") tv();
+  else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; }
+  box.classList.add("show"); box.querySelector(".close").focus();
 }
 const close = () => location.replace("#room");                     // 닫기 = 교실로
 $("proj").onclick = () => { if (!dragged) location.hash = "video"; };

@@ -93,7 +93,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 <style>
 #view{position:fixed;inset:0;overflow:hidden;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;--u:10px}
-#world.move{transition:transform .55s cubic-bezier(.35,.05,.2,1)} /* 2026-12-22 사용자 "확대되는 딜레이가 너무 길어" → 1.15초에서 0.55초로 */
+#world.move{transition:transform .55s cubic-bezier(.35,.05,.2,1)}
 /* 360도: 네 벽 그림(.face)을 상자처럼 세워 놓고, 상자 한가운데에서 --yaw(보는 각도)를 바꿔 둘러봄. --F = 눈에서 벽까지 거리 */
 #world{--F:calc(var(--u)*71.4286)}
 #world,#cube,.face{pointer-events:none} /* 누르는 건 버튼만, 끄는 건 #view가 받음 */
@@ -187,13 +187,14 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
   <nav id="nav" aria-label="교실 둘러보기"><button data-x="L">왼쪽 게시판</button><button data-x="C">칠판</button></nav>
 </main>
 
-<!-- ============ 3. 칠판에 비친 영상 화면 ============ -->
+<!-- ============ 3. 영상 창 ============ -->
 <style>
+#tvBox{background:rgba(31,27,23,.45)} /* 2026-12-22 확대 없이 보던 화면 위에 뜨는 창 */
 .shade{position:fixed;inset:0;z-index:10;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .25s;visibility:hidden}
 .shade.show{opacity:1;pointer-events:auto;visibility:visible}
 .close{min-width:60px;min-height:44px;padding:0 16px;background:var(--ink);color:var(--paper);font:24px/1 "Nanum Pen Script",cursive;flex:none}
 .close:hover{background:var(--red)}
-#tv{width:min(94vw,1320px);height:min(calc(100vh - 48px),max(580px,36vw));display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(270px,31%);gap:14px 24px;padding:18px 22px 20px}
+#tv{width:min(94vw,1320px);height:min(calc(100vh - 48px),clamp(560px,170px + 34.4vw,665px));display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(270px,31%);gap:14px 24px;padding:18px 22px 20px}
 #tv header{grid-column:1/-1;display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
 #tv h2{font:400 40px/1 "Nanum Pen Script",cursive}
 #cats{display:flex;gap:6px;flex:1;flex-wrap:wrap}
@@ -202,6 +203,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #cats button[aria-selected=true]{background:var(--ink);color:var(--paper)}
 #play{display:flex;flex-direction:column;gap:10px;min-height:0}
 #screen{flex:1;min-height:0;position:relative;border:4px solid var(--ink);background:var(--board);color:var(--chalk);display:grid;place-items:center;overflow:hidden;width:100%}
+#screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000} /* 2026-12-22 사이트 안에서 바로 재생 */
 #screen .f{filter:url(#hand)}
 #screen .f{font-size:clamp(24px,3.6vw,54px)}
 #screen u{position:absolute;right:18px;bottom:16px;width:64px;height:64px;border-radius:50%;background:var(--gold);border:4px solid var(--ink)}
@@ -275,6 +277,6 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 <script src="content.js?v=20261222-04"></script>
 <script src="hourglass.js?v=20261221-09"></script>
 <script src="globe.js?v=20261222-04"></script>
-<script src="room.js?v=20261222-01"></script>
+<script src="room.js?v=20261222-02"></script>
 </body>
 </html>
