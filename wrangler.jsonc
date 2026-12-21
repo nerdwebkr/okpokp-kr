@@ -1,0 +1,10 @@
+{
+  // Cloudflare 배포 설정. dist 폴더만 공개한다.
+  // 2026-12-22 사용자 "주소 꺼주고" → workers.dev 주소를 끄고 okpokp.kr만 사용
+  // okpokp.kr, www.okpokp.kr 연결은 Cloudflare 대시보드의 Domains에서 관리
+  "name": "okpokp-kr",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "workers_dev": false,
+  "preview_urls": false
+}
