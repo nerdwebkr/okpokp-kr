@@ -81,16 +81,17 @@ window.roomEye = () => { const m = new DOMMatrix(world.style.transform); return 
 
 // ---- 영상 화면
 let cat = Object.keys(VIDEOS)[0], cur = 0;
+const shot = (v, size) => `<img src="https://i.ytimg.com/vi/${v.youtube}/${size}${v.frame || "default"}.jpg" alt="" decoding="sync" draggable="false">`; // 유튜브 썸네일 (hq = 목록용, maxres = 큰 화면용)
 function tv(play) {                                                // 지금 고른 카테고리와 영상 보여 주기 (play = 바로 재생)
   $("cats").innerHTML = Object.keys(VIDEOS).map(k => `<button role="tab" aria-selected="${k === cat}">${k}</button>`).join("");
   [...$("cats").children].forEach(b => b.onclick = () => { cat = b.textContent; cur = 0; tv(); });
   const L = VIDEOS[cat], v = L[cur];
-  $("list").innerHTML = L.map((x, i) => `<button aria-current="${i === cur}"><span></span><span>${x.title}<small>${x.len}</small></span></button>`).join("");
-  [...$("list").children].forEach((b, i) => { tex(b.firstChild, String.raw`\textstyle ` + L[i].tex); const f = b.firstChild.firstChild; if (f && f.style) f.style.fontSize = L[i].tex.length > 34 ? ".66em" : L[i].tex.length > 18 ? ".74em" : "1em"; b.onclick = () => { cur = i; tv(true); }; });
+  $("list").innerHTML = L.map((x, i) => `<button aria-current="${i === cur}"><span>${shot(x, "hq")}</span><span>${x.title}<small>${x.len}</small></span></button>`).join("");
+  [...$("list").children].forEach((b, i) => { b.onclick = () => { cur = i; tv(true); }; });
   // 2026-12-22 사용자 "유튜브 영상 사이트에서 바로 볼 수 있게, 링크 연동이 아니라" → 새 창 링크 대신 이 자리에서 재생
   const film = `<div id="screen"><iframe src="https://www.youtube-nocookie.com/embed/${v.youtube}?autoplay=1&rel=0&playsinline=1&hl=ko" title="유튜브 영상" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
-  $("play").innerHTML = (play && v.youtube ? film : `<button id="screen" aria-label="재생"><span class="f"></span>${play ? "<em>영상 주소를 받으면 연결돼요.</em>" : ""}<u></u></button>`) + `<div><h3></h3><p>${cat}, ${v.len}</p></div>`;
-  const f = $("play").querySelector(".f"); if (f) { tex(f, String.raw`\displaystyle ` + v.tex); $("screen").onclick = () => tv(true); }
+  $("play").innerHTML = (play ? film : `<button id="screen" aria-label="재생">${shot(v, "maxres")}<u></u></button>`) + `<div><h3></h3><p>${cat}, ${v.len}</p></div>`;
+  if (!play) $("screen").onclick = () => tv(true);
   $("play").querySelector("h3").textContent = v.title;
 }
 // ---- 주소 끝 #이름 하나 = 화면 하나 (뒤로가기가 닫기가 됨)
