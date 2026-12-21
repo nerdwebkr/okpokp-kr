@@ -1,26 +1,69 @@
 // ★ 내용은 이 파일만 고치면 돼. (루멕의 objs.ts 같은 역할)
 
 // 1) 영상: youtube 칸에 영상 주소 끝의 ID만 넣으면 연결됨. 예) https://youtu.be/abc123 → "abc123"
+// 2026-12-22 사용자가 준 채널(@okpmath_)의 실제 영상. 제목은 앞의 과목 이름만 떼고 그대로, 수식은 썸네일용
+const CHANNEL = "https://www.youtube.com/@okpmath_";
 const VIDEOS = {
-  "개념 정리": [
-    { title: "이차함수, 그래프로 한 번에 이해하기", len: "14:20", tex: String.raw`y=a(x-p)^2+q`, youtube: "" },
-    { title: "미분이 기울기인 진짜 이유", len: "11:05", tex: String.raw`f'(a)=\lim_{h\to0}\frac{f(a+h)-f(a)}{h}`, youtube: "" },
-    { title: "로그는 왜 만들었을까", len: "09:48", tex: String.raw`\log_a b=c \iff a^c=b`, youtube: "" },
-    { title: "순열과 조합, 헷갈리지 않는 기준", len: "12:31", tex: String.raw`{}_nC_r=\frac{{}_nP_r}{r!}`, youtube: "" },
+  // 2026-12-22 tex가 19자 이상이면 썸네일 글씨가 작아진다(room.js tv). 아래 두 식의 띄어쓰기는 그래서 넣은 것이니 지우지 말 것
+  "공통수학1": [
+    { title: "항등식과 나머지정리", len: "32:30", tex: String.raw`f(x) = (x-a)Q(x) + R`, youtube: "PAX0uL4hZno" },
+    { title: "인수분해", len: "40:06", tex: String.raw`a^2-b^2 = (a+b)(a-b)`, youtube: "4puqo86f4h8" },
+    { title: "복소수", len: "1:03:56", tex: String.raw`i^2=-1`, youtube: "j3EwNjONqqw" },
+    { title: "이차방정식의 근과 계수의 관계", len: "44:59", tex: String.raw`\alpha+\beta=-\frac{b}{a}`, youtube: "0zIU3x8tmss" },
+    { title: "이차함수", len: "34:48", tex: String.raw`y=a(x-p)^2+q`, youtube: "4_64bp8IIlI" },
+    { title: "삼차·사차방정식", len: "40:11", tex: String.raw`x^3-1=0`, youtube: "4fbWMDzmWLM" },
+    { title: "이차부등식", len: "34:35", tex: String.raw`ax^2+bx+c>0`, youtube: "JW3yN1jjAIU" },
+    { title: "경우의 수, 순열", len: "38:06", tex: String.raw`{}_nP_r=\frac{n!}{(n-r)!}`, youtube: "3LyKt8UodJE" },
   ],
-  "문제 풀이": [
-    { title: "절댓값 함수, 그림부터 그리는 풀이", len: "08:12", tex: String.raw`y=|x^2-4|`, youtube: "" },
-    { title: "넓이 문제를 적분 한 줄로 줄이기", len: "10:40", tex: String.raw`S=\int_a^b|f(x)-g(x)|\,dx`, youtube: "" },
-    { title: "경우의 수, 빠짐없이 세는 순서", len: "13:27", tex: String.raw`\binom{n}{r}=\binom{n-1}{r-1}+\binom{n-1}{r}`, youtube: "" },
+  "공통수학2": [
+    { title: "내분점", len: "1:06:31", tex: String.raw`\frac{mx_2+nx_1}{m+n}`, youtube: "QzkPnMvQRyQ" },
+    { title: "원의 방정식", len: "1:08:08", tex: String.raw`(x-a)^2+(y-b)^2=r^2`, youtube: "aB535_hv_Nw" },
+    { title: "도형의 이동", len: "45:49", tex: String.raw`f(x-a,\,y-b)=0`, youtube: "fFbMFLdNac8" },
+    { title: "집합의 연산", len: "1:11:08", tex: String.raw`(A\cup B)^c=A^c\cap B^c`, youtube: "b4zm9mMai5c" },
+    { title: "명제", len: "35:26", tex: String.raw`p\Rightarrow q`, youtube: "ePA-fjal2-I" },
+    { title: "함수", len: "44:46", tex: String.raw`f:X\to Y`, youtube: "2O8udTuN47g" },
+    { title: "유리함수", len: "44:55", tex: String.raw`y=\frac{k}{x-p}+q`, youtube: "fzOW5tXWIzY" },
   ],
-  "1분 공식": [
-    { title: "근의 공식 유도하기", len: "00:58", tex: String.raw`x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`, youtube: "" },
-    { title: "등차수열의 합, 가우스처럼", len: "00:52", tex: String.raw`S_n=\frac{n(a_1+a_n)}{2}`, youtube: "" },
-    { title: "코사인법칙 외우지 않는 법", len: "01:00", tex: String.raw`a^2=b^2+c^2-2bc\cos A`, youtube: "" },
+  "대수": [
+    { title: "거듭제곱과 거듭제곱근", len: "56:44", tex: String.raw`\sqrt[n]{a^m}=a^{\frac{m}{n}}`, youtube: "ej8hkwtQmoU" },
+    { title: "지수의 확장", len: "1:18:20", tex: String.raw`a^{x+y}=a^xa^y`, youtube: "7L91vASJSrI" },
+    { title: "로그", len: "1:33:58", tex: String.raw`\log_a b=c \iff a^c=b`, youtube: "AdKwbBk-suU" },
+    { title: "삼각함수의 그래프", len: "24:03", tex: String.raw`y=\sin x`, youtube: "EZ7d_CWul-0" },
+    { title: "사인법칙, 코사인법칙", len: "50:49", tex: String.raw`\frac{a}{\sin A}=2R`, youtube: "rVGwd3eC-PI" },
+    { title: "등비수열", len: "25:47", tex: String.raw`a_n=ar^{n-1}`, youtube: "Kas7fHU__7Q" },
+    { title: "수열의 합", len: "36:32", tex: String.raw`\sum_{k=1}^n k=\frac{n(n+1)}{2}`, youtube: "RQtH3oewFz8" },
   ],
-  "공부법": [
-    { title: "오답 노트, 이렇게 쓰면 다시 안 틀려", len: "07:33", tex: String.raw`\times\;\to\;\bigcirc`, youtube: "" },
-    { title: "시험 4주 전부터 하는 일", len: "09:10", tex: String.raw`D-28`, youtube: "" },
+  "미적분1·기하": [
+    { title: "함수의 극한", len: "1:24:19", tex: String.raw`\lim_{x\to a}f(x)=L`, youtube: "-fjfIdpXHlw" },
+    { title: "함수의 연속", len: "43:26", tex: String.raw`\lim_{x\to a}f(x)=f(a)`, youtube: "_azSEhQFUCs" },
+    { title: "포물선, 타원의 방정식", len: "2:11:48", tex: String.raw`y^2=4px`, youtube: "RTwPTzq6y1Y" },
+    { title: "벡터의 연산", len: "1:57:16", tex: String.raw`\vec{a}+\vec{b}`, youtube: "xG4pZRbC52I" },
+    { title: "벡터의 내적", len: "1:10:25", tex: String.raw`\vec{a}\cdot\vec{b}=|\vec{a}||\vec{b}|\cos\theta`, youtube: "rOk822b6qnQ" },
+  ],
+  "확률과 통계": [
+    { title: "중복조합", len: "1:35:28", tex: String.raw`{}_nH_r={}_{n+r-1}C_r`, youtube: "cIjkQJ0JGME" },
+    { title: "이항정리", len: "1:46:05", tex: String.raw`(a+b)^n=\sum_{r=0}^n{}_nC_r\,a^{n-r}b^r`, youtube: "0vYAhul0Qvg" },
+    { title: "확률", len: "1:19:54", tex: String.raw`P(A)=\frac{n(A)}{n(S)}`, youtube: "6OA7kYEjsU0" },
+    { title: "조건부확률", len: "2:01:23", tex: String.raw`P(B|A)=\frac{P(A\cap B)}{P(A)}`, youtube: "8tJCab6d864" },
+    { title: "기댓값, 분산, 표준편차", len: "1:48:51", tex: String.raw`E(X)=\sum x_i p_i`, youtube: "taQ2yBp3Gj4" },
+    { title: "이항분포", len: "1:03:58", tex: String.raw`X\sim B(n,p)`, youtube: "zZNL4ZGFHDI" },
+    { title: "통계적 추정", len: "1:11:28", tex: String.raw`\bar{X}\sim N\left(m,\frac{\sigma^2}{n}\right)`, youtube: "DEcFfC2gPdQ" },
+  ],
+  "중2": [
+    { title: "일차함수와 그래프", len: "43:30", tex: String.raw`y=ax+b`, youtube: "ftThdc_5SB4" },
+    { title: "이등변삼각형, 외심", len: "1:02:12", tex: String.raw`\overline{OA}=\overline{OB}=\overline{OC}`, youtube: "yD2jI7ViuKw" },
+    { title: "피타고라스 정리", len: "41:07", tex: String.raw`a^2+b^2=c^2`, youtube: "KCVR_6CWSsU" },
+    { title: "경우의 수", len: "38:23", tex: String.raw`m\times n`, youtube: "r05W9fJULD4" },
+  ],
+  "기출 풀이": [
+    { title: "해송고1 25년도 2학기 기말고사", len: "1:13:59", tex: String.raw`\text{2학기 기말}`, youtube: "KeOHM4YWN6Y" },
+    { title: "옥련여고1 25년도 2학기 기말고사", len: "1:10:36", tex: String.raw`\text{2학기 기말}`, youtube: "LGl4DDQnNuk" },
+    { title: "인명여고1 25년도 2학기 기말고사", len: "34:15", tex: String.raw`\text{2학기 기말}`, youtube: "iGfQbnq5Jt0" },
+    { title: "인화여고1 25년도 2학기 기말고사", len: "27:26", tex: String.raw`\text{2학기 기말}`, youtube: "6UFBIuTBzi0" },
+    { title: "인일여고1 25년도 2학기 기말고사", len: "37:49", tex: String.raw`\text{2학기 기말}`, youtube: "1tYaW-UNuVs" },
+    { title: "인천고1 25년도 2학기 기말고사", len: "1:18:53", tex: String.raw`\text{2학기 기말}`, youtube: "4SdUjFepLUg" },
+    { title: "인성여고1 25년도 2학기 기말고사", len: "54:56", tex: String.raw`\text{2학기 기말}`, youtube: "KdQkgjSEJlE" },
+    { title: "고1 25년도 9월 모의고사", len: "44:07", tex: String.raw`\text{9월 모의고사}`, youtube: "ZghbdbAtWtg" },
   ],
 };
 
@@ -84,7 +127,7 @@ const BOARD = {
       "수학의 재미를 발견하고, 그 재미가 실력과 성적으로 이어질 수 있도록 아이들 곁에서 함께하겠습니다.",
     ],
   },
-  contact: { phone: "010-8477-1056", academy: "수학의힘 용현캠퍼스", address: "인천 미추홀구 독배로 309, 7층", youtube: "유튜브에서 ‘오케이박의 재미난 수학’을 검색하세요." },
+  contact: { phone: "010-8477-1056", academy: "수학의힘 용현캠퍼스", address: "인천 미추홀구 독배로 309, 7층", youtube: "오케이박의 재미난 수학" },
   methods: [
     { title: "정규 수업과 영상 보강", body: "개념을 이해하는 재미를 느끼고 다양한 문제를 풀어 봅니다. 불가피한 결석은 유튜브 녹화 강의로 보강해 다음 수업의 공백을 줄입니다." },
     { title: "데일리 테스트", body: "매 수업마다 테스트를 실시해 학생들이 수업을 잘 따라오고 있는지 점검합니다." },
@@ -123,7 +166,7 @@ const DOCS = {
     mini: `<svg viewBox="0 0 60 60"><circle cx="30" cy="16" r="11" fill="#1f1b17"/><path d="M9 46q3-18 21-18t21 18z" fill="#46614f"/><path d="M12 55h36" stroke="#1f1b17" stroke-width="2.800"/></svg>`,
     html: () => { const t = BOARD.teacher, c = BOARD.contact; return `<div class="person"><img src="${esc(t.photo_path)}" alt="${esc(t.name)} 선생님 사진"><div><h3>${esc(t.name)}</h3><p>${esc(t.headline)}</p></div></div>
       <div class="letter"><p>학부모님께 드리는 편지</p><h3>${esc(t.letter_title)}</h3>${t.letter.map(p => p[0] === "*" ? `<p><strong>${esc(p.slice(1))}</strong></p>` : `<p>${esc(p)}</p>`).join("")}</div>
-      <h3>수업 및 상담 문의</h3><ul class="rows"><li><time>전화</time><p><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></p></li><li><time>학원</time><p>${esc(c.academy)}</p></li><li><time>위치</time><p>${esc(c.address)}</p></li><li><time>유튜브</time><p>${esc(c.youtube)}</p></li></ul>`; },
+      <h3>수업 및 상담 문의</h3><ul class="rows"><li><time>전화</time><p><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></p></li><li><time>학원</time><p>${esc(c.academy)}</p></li><li><time>위치</time><p>${esc(c.address)}</p></li><li><time>유튜브</time><p><a href="${CHANNEL}" target="_blank" rel="noopener">${esc(c.youtube)}</a></p></li></ul>`; },
   },
   method: {
     side: "L", at: [52, 52, 43, 41], c: "#e3d09a", p: "#c2a04e", r: -1.3, title: "수업방식", sub: "재미로 시작한 수학, 꾸준한 관리로 성적 향상까지",
