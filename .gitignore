@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+art/pano.png
+art/friend_prev.png
+art/proj.png
+art/caps.png
+
+# 2026-12-22 사용자 결정: 공개 저장소이므로 원본 사진(PNG)과 옛 인수인계 문서는 내 컴퓨터에만 보관
+art/*.png
+docs/CLAUDE-original-20261220.md

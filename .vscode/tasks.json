@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "수학교실 로컬 미리보기",
+      "type": "shell",
+      "command": "python3 run_local.py",
+      "windows": {"command": "python run_local.py"},
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+cairocffi
+numpy
+opencv-python-headless
+Pillow
+playwright
+cairosvg
