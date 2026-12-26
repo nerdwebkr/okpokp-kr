@@ -28,25 +28,18 @@ const clock = () => { const d = new Date(), m = d.getMinutes(), h = d.getHours()
 clock(); setInterval(clock, 20000);
 
 // ---- 카메라: 모래시계에서 강의실로 들어올 때 그림 전체를 옮기고 키움
-let W, Ht, vw, vh, half = 36.5, where = "room", zm = 1, zx = 0, zy = 0, zmin = 1;   // zmin = 손가락으로 줄일 수 있는 가장 작은 배율, half = 화면 한가운데에서 가장자리까지 보이는 각도(도), zm·zx·zy = 폰에서 손가락으로 확대한 배율과 옮긴 만큼(px)
+let W, Ht, vw, vh, half = 36.5, where = "room", zm = 1, zx = 0, zy = 0, zmin = 1, narrow = false;
+// half = 화면 한가운데에서 가장자리까지 보이는 각도(도), zm·zx·zy = 폰에서 손가락으로 확대한 배율과 옮긴 만큼(px), zmin = 손가락으로 줄일 수 있는 가장 작은 배율, narrow = 폰처럼 세로로 긴 화면인지
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function size() {                                                  // 화면을 빈틈없이 덮는 그림 크기 구하기
-  vw = innerWidth; vh = innerHeight; const narrow = vw / vh < 1.28; document.body.classList.toggle("narrow", narrow);
-  // 2026-12-26 사용자 "휴대폰에서는 화면을 축소해서 한 화면에 다 보이게" → 세로로 긴 화면(narrow)은 그림 폭을 화면 폭에 맞춰 양옆이 안 잘리게 (남는 위아래는 빈 곳). 넓은 화면은 전처럼 꽉 채움
-  // 2026-12-27 사용자 "지금 사이트보면 너무 가까워. 사진처럼 좀 띄워주라" → 두 안(A: 천장부터 바닥까지 다 보임, B: 중간) 중 "중간 거리로" 결정.
-  // 넓은 화면에서 그림 폭을 화면 높이 ÷ FAR보다 크게 하지 않아 조금 멀리서 봄. FAR가 클수록 멀어짐 (.892857이면 벽 그림 높이 89.286u 전체가 보임, .5625면 예전처럼 꽉 채움)
+  vw = innerWidth; vh = innerHeight; narrow = vw / vh < 1.28; document.body.classList.toggle("narrow", narrow);
+  // 숫자가 클수록 멀리서 봄 (그림 폭 = 화면 높이 ÷ 숫자)
+  // PC: 2026-12-27 사용자 "너무 가까워. 좀 띄워주라" → 두 안 중 "중간 거리로" (.5625면 예전처럼 꽉 채움, .892857이면 벽 그림 전체가 보임)
   const FAR = .676;
-  // 2026-12-27 사용자 "모바일에서는 지금 위 아래 여백이 생겨있는데 여백 없어졌음 좋겠어. balmingtiger.com 이 사이트를 참고해서" → 12-26의 "한 화면에 다 보이게"를 바꿈.
-  // 세로로 긴 화면도 참고 사이트처럼 화면을 꽉 채움: 벽 그림 높이(폭의 0.892857배)가 화면 높이보다 크게. 벽 조각이 만나는 곳은 위아래가 조금 짧아 보여서(최대 약 9%) .80으로 넉넉히.
-  // 대신 양옆이 잘리므로 손가락으로 밀어서 둘러본다(아래 "밀어서 둘러보기")
-  // 2026-12-27 사용자 "휴대폰에서도 좀 더 멀리서 보이게" → 폰 거리 NEAR를 .80에서 키움 (클수록 멀어짐, .892857이면 벽 가운데 위아래가 화면에 딱 맞음).
-  // 그보다 멀면 벽 그림 위아래가 화면보다 짧아지는데, 그림 맨 위는 민무늬 천장·맨 아래는 민무늬 바닥이라 남는 곳을 같은 색으로 칠해 이어 보이게 함(아래 view 배경)
-  const NEAR = 1.6;                                                     // 12-27 처음 1.1 → "조금만 더 멀리" 1.25 → "앞 화면 끝자리가 짤려"로 1.6 (1.25·1.6·1.8·2.0 비교 그림 중 추천)
-  // 2026-12-27 사용자 "천장이 중간에 끊켜있어서 ... 전체가 다 정육면체로 이어진 느낌" → 민무늬로 칠하던 위아래에 천장(등·격자)·바닥 그림(-up/-dn.webp)을 이어 붙임.
-  // (index.html의 .face>img.up/.dn) view 배경색은 그 그림이 오기 전까지 위아래를 메워 줌
-  // 2026-12-27 사용자 "구 누르면 뜨는 화면 내가 보낸 사진 정도로 확대 해줘" → 폰의 처음 크기를 보낸 사진(402×674 화면, 그림 폭 약 623px)에 맞춰 약 1.5배 가깝게.
-  // CLOSE = 화면 높이 기준, WIDE = 화면 폭 기준(길쭉한 폰에서도 사진만큼 양옆이 보이게). 예전 거리 NEAR는 손가락으로 오므렸을 때 가장 멀리 보는 크기로 남김(zmin)
-  const CLOSE = 1.08, WIDE = 1.55;
+  // 폰: 2026-12-27 사용자 "위 아래 여백 없어졌음 좋겠어 (balmingtiger.com 참고)" → 화면을 위아래까지 꽉 채움. 벽 그림보다 긴 위아래는 천장·바닥 그림(-up/-dn.webp)이 이어짐
+  // 같은 날 "구 누르면 뜨는 화면 내가 보낸 사진 정도로 확대 해줘" → 처음 크기를 보낸 사진(402×674 화면, 그림 폭 약 623px)에 맞춤
+  // CLOSE = 화면 높이 기준, WIDE = 화면 폭 기준(길쭉한 폰에서도 사진만큼 양옆이 보이게), NEAR = 손가락으로 오므렸을 때 가장 멀리 보는 크기(zmin)
+  const CLOSE = 1.08, WIDE = 1.55, NEAR = 1.6;
   const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.max(vw, h / NEAR, Math.min(h / CLOSE, vw * WIDE)) : Math.min(Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
   half = Math.max(36.5, Math.atan(vw / 2 / (W * .714286)) * 57.2958 + 1.5);   // 멀리서 보면 옆으로 더 넓게 보이므로 그만큼 옆벽 조각도 그림
   zmin = narrow ? Math.max(vw, h / NEAR) / W : 1;
@@ -58,17 +51,17 @@ function camera(move) {                                            // where 값�
   if (!move) world.style.transitionDuration = "";                    // 느린 움직임을 꺼서 바로 따라오게
   let cx = .5, cy = .44, s = 1; const at = (p, k) => { cx = (p[0] + p[2] / 2) / 100; cy = (p[1] + p[3] / 2) / 100; s = k; };
   if (where === "land") at(POS.board, Math.max(vw / (W * bw / 100), vh / (Ht * bh / 100)));
-  const foot = document.body.classList.contains("narrow") ? FOOT : 0, sx = vw - W * s, sy = vh - foot - Ht * s;   // sx, sy = 화면에 남는 폭·높이 (그림이 화면보다 작으면 양수)
-  const x = sx >= 0 ? sx / 2 : clamp(vw / 2 - cx * W * s, sx, 0), y = sy >= 0 ? (vh - foot) * (document.body.classList.contains("narrow") ? .47 : .5) - .507143 * Ht * s : clamp((vh - foot) / 2 - cy * Ht * s, sy, 0);   // 남으면 가운데(세로는 눈높이 .507143이 화면 한가운데, 폰은 보낸 사진처럼 살짝 위 47%에 오게: 벽 그림이 눈높이 위아래로 똑같이 뻗어 있어서), 모자라면 보고 싶은 곳에 맞추되 빈틈 없이
+  const foot = narrow ? FOOT : 0, sx = vw - W * s, sy = vh - foot - Ht * s;   // sx, sy = 화면에 남는 폭·높이 (그림이 화면보다 작으면 양수)
+  const x = sx >= 0 ? sx / 2 : clamp(vw / 2 - cx * W * s, sx, 0), y = sy >= 0 ? (vh - foot) * (narrow ? .47 : .5) - .507143 * Ht * s : clamp((vh - foot) / 2 - cy * Ht * s, sy, 0);   // 남으면 가운데(세로는 눈높이 .507143이 화면 한가운데, 폰은 보낸 사진처럼 살짝 위 47%에 오게: 벽 그림이 눈높이 위아래로 똑같이 뻗어 있어서), 모자라면 보고 싶은 곳에 맞추되 빈틈 없이
   // 손가락 확대(zm, zx, zy)는 지금 화면 위에 한 번 더 겹쳐서: 화면 점 p → zm·p + (zx, zy)
   world.style.transform = `translate(${zx}px,${zy}px) scale(${zm}) translate(${x}px,${y}px) scale(${s})`;
-  // 벽 그림 위·아래 남는 곳: 눈높이 위는 천장색, 아래는 바닥색 (벽 그림 맨 위·아래 색과 같음). 확대하면 눈높이도 따라 움직임
+  // 천장·바닥 그림이 오기 전까지 위아래를 메우는 색: 눈높이 위는 천장색, 아래는 바닥색 (벽 그림 맨 위·아래 색과 같음). 확대하면 눈높이도 따라 움직임
   const eye = (zy + zm * (y + .507143 * Ht * s)).toFixed(1);
-  view.style.background = document.body.classList.contains("narrow") ? `linear-gradient(#e3e8eb ${eye}px, #a9b0b5 ${eye}px)` : "";
+  view.style.background = narrow ? `linear-gradient(#e3e8eb ${eye}px, #a9b0b5 ${eye}px)` : "";
 }
 
 // ---- 360도 돌아보기: yaw = 지금 보는 방향(도). 0 앞, 90 오른쪽, 180 뒤, 270 왼쪽
-let yaw = 0, goal = null, spin = 0, tick0 = 0, rear = false, speed = 0;   // goal = 자동으로 돌아갈 방향, rear = 지금 뒤(뒷자리)를 보는지, speed = 손을 뗀 뒤 미끄러지는 속도
+let yaw = 0, goal = null, spin = 0, tick0 = 0, rear = false;   // goal = 자동으로 돌아갈 방향, rear = 지금 뒤(뒷자리)를 보는지
 const cube = $("cube"), faces = [...document.querySelectorAll(".face")].map(el => ({ el, a: -parseFloat(el.style.getPropertyValue("--a")) + (el.matches(".wl") ? -34.8 : el.matches(".wr") ? 34.8 : 0), h: el.matches(".mid3") ? 24.7 : 10.4 })); // a = 조각이 있는 방향, h = 조각 반너비(도)
 const gapTo = a => ((a - yaw) % 360 + 540) % 360 - 180;              // 지금 방향에서 a까지 가장 가까운 각도 차이
 function turn() {                                                    // yaw만큼 벽들을 돌리고, 안 보이는 조각은 숨김 (폰이 덜 힘들게)
@@ -77,21 +70,22 @@ function turn() {                                                    // yaw만�
   const k = Math.abs(gapTo(0)) < 12 ? "C" : gapTo(0) > 0 ? "L" : "R"; document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.x === k));
   if (where === "guide") place();                                    // 안내 창 설명도 같이 따라 움직임
 }
-function roll(now) {                                                 // 매 장면마다: 목표로 돌거나, 관성으로 미끄러지기
+function roll(now) {                                                 // 매 장면마다 목표 방향으로 부드럽게 돌기
   const ms = Math.min(40, now - (tick0 || now - 16)); tick0 = now;
   if (goal !== null) { const d = goal - yaw; yaw += d * (1 - Math.exp(-ms / 170)); if (Math.abs(d) < .05) { yaw = goal; goal = null; } }
-  else { yaw += speed * ms; speed *= Math.exp(-ms / 320); if (Math.abs(speed) < .002) speed = 0; }   // 밀 수 있는 끝에서 멈춤
-  turn(); spin = goal !== null || speed ? requestAnimationFrame(roll) : 0; if (!spin) tick0 = 0;
+  turn(); spin = goal !== null ? requestAnimationFrame(roll) : 0; if (!spin) tick0 = 0;
 }
-const go = () => { if (!spin) spin = requestAnimationFrame(roll); };
 const still = matchMedia("(prefers-reduced-motion:reduce)");
-function lookAt(a) { goal = yaw + gapTo(a); speed = 0; if (still.matches) { yaw = goal; goal = null; turn(); } else go(); } // a 방향으로 돌기 (가까운 쪽으로)
+function spinTo(a) {                                                 // a도까지 돌기 (움직임 줄이기 설정이면 바로)
+  goal = a; if (still.matches) { yaw = goal; goal = null; turn(); } else if (!spin) spin = requestAnimationFrame(roll);
+}
+const lookAt = a => spinTo(yaw + gapTo(a));                           // a 방향으로 돌기 (가까운 쪽으로)
 // 2026-12-26 사용자 "직접 드래그해서 강의실을 돌리는 게 아니라 화살표를 누르면 뒷자석들이 보이게 해줘. 그래야만 앉아있는 캐릭터 하나 하나에 기능을 넣을 수 있으니까"
 // → 손으로 끌기·휠로 돌리기를 없애고, 보는 방향을 앞(칠판)과 뒤(뒷자리) 두 곳으로만 고정. 화살표 한 번 = 반 바퀴. ← 는 왼쪽으로, → 는 오른쪽으로 돌아서 감
 function flip(k) {                                                   // 앞 ↔ 뒤
   unzoom(); const from = goal ?? yaw; rear = Math.abs(((180 - from) % 360 + 540) % 360 - 180) >= 90;
   const to = rear ? 180 : front(), d = ((k > 0 ? to - from : from - to) % 360 + 360) % 360;
-  goal = from + k * d; speed = 0; if (still.matches) { yaw = goal; goal = null; turn(); } else go();
+  spinTo(from + k * d);
 }
 // ---- 손가락으로 확대·축소 (폰처럼 세로로 긴 화면만). PC는 전처럼 화살표로만
 // 2026-12-27 사용자 "구 눌러서 교실 들어간 다음에 교실도 손가락으로 확대 축소 되게 만들어줘. 지금처럼 왼쪽 오른쪽 살짝 움직이게 하는 게 아니라"
@@ -109,7 +103,7 @@ function zoomBy(dx, dy, k, mx, my) {                                 // dx,dy만
 function unzoom() { if (zm !== 1 || zx || zy) { zm = 1; zx = zy = 0; camera(false); } }
 view.addEventListener("pointerdown", e => {
   if (!fingers.size) dragged = false;
-  if (where !== "room" || !document.body.classList.contains("narrow") || e.target.closest(".turn,#nav,#again")) return;
+  if (where !== "room" || !narrow || e.target.closest(".turn,#nav,#again")) return;
   fingers.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]);   // 지금 자리, 처음 자리
   if (fingers.size > 1) dragged = true;
 });

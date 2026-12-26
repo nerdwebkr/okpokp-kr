@@ -1,10 +1,10 @@
 // 지구본: 강의실 그림을 공에 감아 돌리다가, 누르면 평면으로 펼치면서 강의실로 들어감
 {
 const $ = id => document.getElementById(id);
-const box = $("globe"), cv = $("ball"), hit = $("enter"), floor = $("floor");
+const box = $("globe"), cv = $("ball"), hit = $("enter");
 const gl = cv.getContext("webgl", { alpha: true, antialias: true, powerPreference: "high-performance" });                 // 그래픽카드로 공을 그리는 도구
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;                  // 움직임 줄이기 설정
-const TAU = Math.PI * 2;                                                             // 한 바퀴
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));            // 한 바퀴, a~b 사이로 막기
 let raf = 0, last = 0, yaw = 0, pitch = 0, push = [0, 0], rest = 0, open = 0, from = [0, 0], ready = false, R = 200, cx = 0, cy = 0, drag = null, moved = false, hold = [0, 0], U = {}, count = 0, works = false;
 let beat = 0, near = 0, over = false;                                                  // beat = 둥둥 뜨는 시간, near = 마우스를 올린 정도(0~1)
 
@@ -97,15 +97,14 @@ const solar = $("solar");
 // zoom = 처음 화면 대비 배율(태양계 전체가 들어오는 배율 ~ ZMAX), view = 화면 한가운데에 오는 태양계 그림(1200×561) 위 자리
 const ZMAX = 3, tall = () => innerWidth / innerHeight < 1;
 let zoom = 1, view = [600, 280.5], scale = 1;
-const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 function fitSolar(w,h) {
   const W = 1200, H = 561, jx = 600, jy = 292, jr = 120;
   let s, x, y;
   if (tall()) {
     // 세로형 화면: 처음엔 중심 구체가 작아지지 않게 양옆 일부만 자른 크기(s0). 그다음은 손가락으로 키우고 줄이고 옮긴 대로
     const s0 = Math.max(Math.min(w/W,h/H),Math.min(w/780,h/H));
-    zoom = clampN(zoom, Math.min(w/W,h/H) / s0, ZMAX); s = s0 * zoom;
-    const axis = (c, len, scr) => len * s <= scr ? len / 2 : clampN(c, scr / 2 / s, len - scr / 2 / s);   // 그림이 화면보다 작으면 가운데, 크면 끝이 화면 안으로 안 들어오게
+    zoom = clamp(zoom, Math.min(w/W,h/H) / s0, ZMAX); s = s0 * zoom;
+    const axis = (c, len, scr) => len * s <= scr ? len / 2 : clamp(c, scr / 2 / s, len - scr / 2 / s);   // 그림이 화면보다 작으면 가운데, 크면 끝이 화면 안으로 안 들어오게
     view = [axis(view[0], W, w), axis(view[1], H, h)];
     x = w/2 - view[0]*s; y = h/2 - view[1]*s;
   } else { s = Math.min(w/W,h/H); x = (w-W*s)/2; y = (h-H*s)/2; }       // PC는 태양계 전체
@@ -117,7 +116,7 @@ function fitSolar(w,h) {
 const map = $("map"), mapCv = map.querySelector("canvas"), mapBox = map.querySelector("i"), mctx = mapCv.getContext("2d");
 function frame(x, y, s, w, h) {                                                       // 하얀 네모 자리 맞추기
   map.hidden = !tall(); if (map.hidden) return;
-  const k = map.clientWidth / 1200, l = clampN(-x / s, 0, 1200), t = clampN(-y / s, 0, 561), r = clampN((w - x) / s, 0, 1200), b = clampN((h - y) / s, 0, 561);
+  const k = map.clientWidth / 1200, l = clamp(-x / s, 0, 1200), t = clamp(-y / s, 0, 561), r = clamp((w - x) / s, 0, 1200), b = clamp((h - y) / s, 0, 561);
   Object.assign(mapBox.style, { left: l * k + "px", top: t * k + "px", width: (r - l) * k + "px", height: (b - t) * k + "px" });
 }
 function drawMap() {                                                                  // 지도 그림: 행성은 지금 놓인 자리 그대로 (끌어 옮긴 것도 반영)
@@ -149,7 +148,6 @@ function grab(p, e) {                                                           
   e.preventDefault(); p.setPointerCapture(e.pointerId); p.classList.add("held"); p.style.zIndex = ++zTop;
   const r = solar.getBoundingClientRect(), x0 = parseFloat(p.style.left) / 100 * r.width, y0 = parseFloat(p.style.top) / 100 * r.height;
   const sx = e.clientX, sy = e.clientY, hw = p.offsetWidth / 2, hh = p.offsetHeight / 2;
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const move = ev => {
     if (ev.pointerId !== e.pointerId) return;
     const x = clamp(x0 + ev.clientX - sx, -r.left - hw, innerWidth - r.left - hw), y = clamp(y0 + ev.clientY - sy, -r.top - hh, innerHeight - r.top - hh);
@@ -168,15 +166,14 @@ function fit() {                                                                
   cv.width = Math.round(w * d); cv.height = Math.round(h * d); if (gl) gl.viewport(0, 0, cv.width, cv.height);
   placeBall(); drawMap();
 }
-function placeBall() {                                                               // 공 그늘과 누르는 자리를 공에 맞춤
-  Object.assign(floor.style, { width: R * 2.1 + "px", height: R * .34 + "px", left: cx - R * 1.05 + "px", top: cy + R * .93 + "px" }); // 바닥에 닿은 그늘
+function placeBall() {                                                               // 누르는 자리를 공에 맞춤
   Object.assign(hit.style, { width: R * 2 + "px", height: R * 2 + "px", left: cx - R + "px", top: cy - R + "px" }); hit.style.setProperty("--r", R + "px");
 }
 // 2026-12-20 사용자 "평면 화면 기준으로 각도가 틀어지지 않게"
 // 공의 자세를 두 숫자로만 기억함: yaw = 좌우로 돈 각도(끝없이), pitch = 위아래로 기운 각도(꼭대기·바닥까지만). 옆으로 비틀리는 각도는 아예 없음
-function roll(x, y) { yaw += x; pitch = Math.max(-1.5, Math.min(1.5, pitch + y)); }
+function roll(x, y) { yaw += x; pitch = clamp(pitch + y, -1.5, 1.5); }
 const table = (y, p) => { const c = Math.cos(y), s = Math.sin(y), C = Math.cos(p), S = Math.sin(p); return [c, 0, s, S * s, C, -S * c, -C * s, S, C * c]; }; // 그래픽카드에 넘길 표로 바꾸기
-const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (6 * t - 15) + 10); };  // 부드럽게 시작하고 멈춤
+const ease = t => { t = clamp(t, 0, 1); return t * t * t * (t * (6 * t - 15) + 10); };  // 부드럽게 시작하고 멈춤
 const mix = (a, b, t) => a + (b - a) * t;
 
 // 2026-12-22 사용자 "click ! 빼고 우리 구가 반짝이면서 둥둥뜨는 호버되는 걸로"
@@ -197,15 +194,16 @@ function draw() {                                                               
   gl.uniform2f(U.mid, mix(cx, end.x, go), innerHeight - mix(cy - f.up, end.y, go)); gl.uniform1f(U.glow, f.glow); gl.uniform1f(U.sweep, f.sweep); gl.uniform2f(U.view, innerWidth, innerHeight);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 }
+const glowTo = ms => { near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180)); };   // 마우스를 올리면 서서히 밝게, 치우면 서서히 원래대로
 function step(ms) {                                                                  // 시간 흐르기
   if (spin) {                                                                        // 누른 뒤 한 바퀴 도는 중: 천천히 출발해 빨라졌다가 멈추고, 눈높이로 돌아옴
     spin.t = Math.min(1, spin.t + ms / SPIN); yaw = spin.y0 + spin.d * TAU * ease(spin.t); pitch *= Math.exp(-ms / 300);
-    beat += ms; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180));
+    beat += ms; glowTo(ms);
     if (spin.t === 1) { spin = null; unfold(); }
     return true;
   }
   if (open) { open = Math.min(1, open + ms / UNFOLD); if (open === 1) { draw(); stop(); location.hash = "room"; return false; } }   // hash(기록 남김) = 강의실에서 뒤로 가기 하면 우주로
-  if (!open) { if (!drag) beat += ms; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180)); }  // 손으로 굴리는 동안엔 뜨는 걸 멈춤
+  if (!open) { if (!drag) beat += ms; glowTo(ms); }  // 손으로 굴리는 동안엔 뜨는 걸 멈춤
   if (!open && !drag) {                                                               // 놓으면 던진 쪽으로 구르다가 옆으로 천천히 계속 돎
     roll(push[0] * ms, push[1] * ms); const slow = calm ? 0 : (push[0] < 0 ? -.0003 : .0003), fade = Math.exp(-ms / 450);
     push = [slow + (push[0] - slow) * fade, push[1] * fade]; rest += ms; if (rest > 700) pitch *= Math.exp(-ms / 700);   // 놓고 0.7초 뒤엔 눈높이로 천천히 돌아옴
@@ -272,5 +270,4 @@ for (const t of ["pointerup", "pointercancel"]) addEventListener(t, e => fingers
 window.showGlobe = () => { stop(); zoom = 1; view = [600, 280.5]; fingers.clear(); box.classList.remove("open"); open = 0; spin = null; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); draw(); raf = requestAnimationFrame(loop); }; // 지구본 보이기 (바로 한 장 그려서 지난 장면이 비치지 않게)
 window.hideGlobe = () => { stop(); box.classList.remove("show"); };                  // 지구본 치우기
 window.globeOK = works;                                                              // 3D를 못 쓰는 기기면 바로 강의실로
-window.globeTest = { set(o, x, y = 0) { stop(); spin = null; beat = near = 0; yaw = -x; pitch = 0; roll(0, y); open = o; from = [yaw, pitch]; box.classList.toggle("open", o > 0); draw(); }, get pose() { return [yaw, pitch]; } };
 }

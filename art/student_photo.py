@@ -1,5 +1,5 @@
 # 2026-12-20 사용자 "학생 하나를 이 사진으로 대체" → 파이맨 대신 사진을 오려 붙임.
-# 이 함수는 draw360.py와 globe.py 양쪽에서 똑같이 사용한다.
+# classroom.py에서 사용한다.
 import io
 from pathlib import Path
 from PIL import Image

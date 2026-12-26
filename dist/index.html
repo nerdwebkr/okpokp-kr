@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="claude:search" content="수학 강사 홈페이지 초안. 빈 화면 가운데 작은 손그림 모래시계가 돌고, 그 아래에 1%부터 100%까지 띄엄띄엄 값이 같은 수식으로 바뀌며 나오는 로딩 화면으로 시작한다. 이어서 강의실 그림이 감긴 공이 돌고, 누르면 평면으로 펼쳐지면서 강의실 안으로 들어간다. 교탁 뒤에는 선생님 사진이 서 있다. 빔프로젝터를 누르면 화이트보드에 영상이 카테고리별로 나오고, 양옆 게시판의 문서를 누르면 수강후기, 1년 커리큘럼, 강사 소개 및 교육철학, 수업방식이 열린다. 화면을 끌면 강의실을 360도로 둘러볼 수 있다. 클릭형 강의실 웹사이트.">
+<meta name="claude:search" content="수학 강사 홈페이지. 흰 화면에 1%부터 100%까지 값이 같은 수식이 나오는 로딩 화면으로 시작한다. 이어서 우주에 태양과 행성, 강의실 그림을 감은 공이 떠 있고, 공을 누르면 펼쳐지면서 강의실 안으로 들어간다. 빔프로젝터를 누르면 영상이 카테고리별로 나오고, 게시판의 종이를 누르면 수강후기, 1년 커리큘럼, 강사 소개 및 교육철학, 수업방식이 열린다. 화살표를 누르면 강의실 앞과 뒷자리를 번갈아 본다. 클릭형 강의실 웹사이트.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" as="image" href="solar-system-s.webp?v=20261226-01" fetchpriority="high">
 <link rel="preload" as="image" href="globe-s.webp?v=20261227-09" fetchpriority="high">
@@ -17,7 +17,7 @@
 <style>
 /* 2026-12-20 사용자 "학교 말고 강의실 느낌으로" → --board는 화이트보드 흰색, --chalk는 마커 먹색 */
 /* 2026-12-20 사용자 "루멕처럼 러프한 손그림으로" → 종이색 바탕 + 먹선 + 색은 몇 군데만 */
-:root{color-scheme:light;--board:#f7f6f1;--deep:#eae6dd;--chalk:#1f1b17;--ink:#1f1b17;--paper:#eae6dd;--red:#a8534a;--gold:#c2a04e;--line:#1f1b17}
+:root{color-scheme:light;--board:#f7f6f1;--deep:#eae6dd;--chalk:#1f1b17;--ink:#1f1b17;--paper:#eae6dd;--red:#a8534a;--gold:#c2a04e}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Noto Sans KR",sans-serif;overflow:hidden;word-break:keep-all}
@@ -32,25 +32,20 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 </head>
 <body class="notext"> <!-- 2026-12-20 사용자 "텍스트만 없애고 그림만" → class="notext"를 지우면 글씨가 돌아옴 -->
 
-<!-- ============ 1. 모래시계: 사이트에 들어오면 제일 먼저 나옴 (2026-12-26 사용자 "다시 모래시계가 제일 처음에") ============ -->
+<!-- ============ 1. 로딩 숫자: 사이트에 들어오면 제일 먼저 나옴 (2026-12-26 사용자 "다시 모래시계가 제일 처음에") ============ -->
 <style>
 #land{position:fixed;inset:0;z-index:30;background:#fff;color:var(--chalk);display:grid;place-items:center;transition:opacity .35s}
 #land.out{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility .9s}
-#glass{display:grid;justify-items:center;gap:2px}
-#hg{display:none} /* 2026-12-27 사용자 "랜딩에서 모래시계 빼자. 숫자만 넣고 숫자 크기 조금만 더 키워줘" → 모래시계 그림은 숨기고(진행 시간 계산은 hourglass.js 그대로) 숫자만 */
-#now{height:34px;display:grid;place-items:center;font-size:14px;line-height:1;filter:url(#hand2)} /* 10px → 14px */
+#now{height:34px;display:grid;place-items:center;font-size:14px;line-height:1;filter:url(#hand2)} /* 2026-12-27 사용자 "랜딩에서 모래시계 빼자. 숫자만 넣고 숫자 크기 조금만 더 키워줘" → 10px → 14px */
 #skip{position:absolute;inset:0;opacity:0;cursor:default}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hand" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4.5"/></filter><filter id="hand2"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.2"/></filter></svg>
 <section id="land" aria-label="불러오는 중">
-  <div id="glass">
-    <canvas id="hg" aria-hidden="true"></canvas>
-    <div id="now" role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100"></div>
-  </div>
+  <div id="now" role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100"></div>
   <button id="skip" aria-label="바로 들어가기"></button>
 </section>
 
-<!-- ============ 1-2. 우주: 모래시계가 끝나면 나옴. 공을 누르면 펼쳐지면서 강의실로 ============ -->
+<!-- ============ 1-2. 우주: 로딩이 끝나면 나옴. 공을 누르면 펼쳐지면서 강의실로 ============ -->
 <style>
 #globe{position:fixed;inset:0;z-index:20;background:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s,visibility .35s}
 #globe.show{opacity:1;visibility:visible;pointer-events:auto;transition:none}
@@ -75,7 +70,6 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #map canvas{display:block;width:100%;height:100%}
 #map i{position:absolute;border:1.5px solid #fff;border-radius:2px;box-shadow:0 0 0 1px #0007}
 #globe.open #map{opacity:0;transition:opacity .2s}
-#floor{display:none} /* 우주에 떠 있으므로 바닥 그림자를 없앰 */
 #ball{inset:0;width:100%;height:100%;opacity:0;z-index:1}
 .ready #ball{opacity:1;transition:opacity .4s}
 #enter{z-index:3;border-radius:50%;border:1px solid transparent;opacity:0;touch-action:none;cursor:pointer} /* 자연스러운 행성의 외곽만 보이고 인위적인 흰 테두리는 숨김 */
@@ -84,7 +78,6 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 /* 2026-12-21 사용자 "오케이박의 수학교실 포함 행성 이름 다 빼자" */
 /* 2026-12-22 사용자 "click ! 빼고 우리 구가 반짝이면서 둥둥뜨는 호버되는 걸로" → 글씨 대신 구 둘레의 은은한 빛. 움직임과 밝기(--glow)는 globe.js float()가 정함 */
 #enter::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:var(--glow,.5);box-shadow:0 0 calc(var(--r,200px)*.05) #fff9,0 0 calc(var(--r,200px)*.2) #ffeccb70,0 0 calc(var(--r,200px)*.5) #cfe0ff40}
-
 </style>
 <section id="globe" aria-label="태양계에서 목성 자리에 떠 있는 강의실 공">
   <div id="space" aria-hidden="true"><div id="solar">
@@ -97,7 +90,6 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
     <div class="planet" style="left:79.983750%;top:44.775401%;width:6.865833%;height:14.549020%;background-size:1456.4875% 687.3315%;background-position:85.8801% 52.3989%"><img fetchpriority="low" src="solar-system-cut.webp?v=20261226-01" alt="천왕성" style="left:-878.504673%;top:-229.245283%;width:1121.495327%;height:529.245283%" decoding="async" draggable="false"></div>
     <div class="planet" style="left:89.528333%;top:45.306595%;width:6.110000%;height:13.486631%;background-size:1636.6612% 741.475%;background-position:95.3545% 52.3695%"><img fetchpriority="low" src="solar-system-cut.webp?v=20261226-01" alt="해왕성" style="left:-1130.851064%;top:-256.701031%;width:1276.595745%;height:578.350515%" decoding="async" draggable="false"></div>
   </div></div>
-  <div id="floor" aria-hidden="true"></div>
   <canvas id="ball" aria-hidden="true"></canvas>
   <button id="enter" aria-label="오케이박의 교실 들어가기"></button>
   <div id="map" aria-hidden="true" hidden><canvas></canvas><i></i></div> <!-- 2026-12-27 휴대폰 태양계 지도 (globe.js frame/drawMap) -->
@@ -294,22 +286,19 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 .gantt div{grid-column:var(--a)/span var(--n);background:var(--c);color:var(--t,#fff);border:3px solid var(--ink);padding:6px 8px;font-size:15px;font-weight:600;line-height:1.25}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:20px 28px;margin-top:24px}
 .cols p{font-size:15px}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px;border-bottom:2px solid var(--line);font-size:16px}th{font-weight:500;font-size:14px;color:#5c5447}
-.star{display:grid;grid-template-columns:auto 1fr;gap:4px 20px;align-items:center;border:4px solid var(--ink);padding:20px 22px;margin-bottom:8px}
-.star svg{width:88px;grid-row:span 2}.star strong{font-size:28px;font-weight:600;line-height:1.2}
-.rows li{padding:16px 0;border-bottom:2px solid var(--line);display:grid;grid-template-columns:104px 1fr;gap:4px 16px}
-.rows time,.rows dt{color:#5c5447;font-size:15px}.rows p{font-size:15px;color:#4a4338}
+table{width:100%;border-collapse:collapse}td{text-align:left;padding:12px 8px;border-bottom:2px solid var(--ink);font-size:16px}
+.rows li{padding:16px 0;border-bottom:2px solid var(--ink);display:grid;grid-template-columns:104px 1fr;gap:4px 16px}
+.rows time{color:#5c5447;font-size:15px}.rows p{font-size:15px;color:#4a4338}
 /* 2026-12-22 게시판 4종: 후기 카드, 강사 사진 */
 .review{margin:0;border:3px solid var(--ink);background:#f5f2e8;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
 .review img{width:100%;height:auto;display:block}.review blockquote{margin:0;font-size:16px}.review figcaption{margin-top:auto;font-size:14px;color:#5c5447}
-.person{display:grid;grid-template-columns:minmax(96px,170px) 1fr;gap:20px;align-items:end;border-bottom:2px solid var(--line)}.person img{width:100%;height:auto;display:block}.person>div{padding-bottom:18px}
+.person{display:grid;grid-template-columns:minmax(96px,170px) 1fr;gap:20px;align-items:end;border-bottom:2px solid var(--ink)}.person img{width:100%;height:auto;display:block}.person>div{padding-bottom:18px}
 /* 2026-12-22 팜플렛 내용: 성과, 학년별 막대표, 편지 */
 .results>div{border-top:4px solid var(--ink);padding-top:10px}.results h3{margin:2px 0}.results p{color:#4a4338}
 .gantt b{grid-column:1/-1;font-size:14px;line-height:1;margin-top:8px;font-weight:600}.mon{white-space:nowrap;vertical-align:top;width:64px}td p{font-size:15px}
 .letter{padding:26px 0 30px;display:grid;gap:14px}.letter h3{margin-bottom:4px}.letter p{max-width:62ch}.letter>p:first-child{color:#5c5447;font-size:15px;margin-bottom:-10px}
 .rows a{color:inherit;font-weight:600;font-size:18px}.rows .wide{grid-template-columns:1fr}
-.blank{display:inline-block;border-bottom:2px dashed var(--ink);color:#5c5447;padding:0 8px 1px 2px}
-@media(max-width:600px){.gantt i,#chalk time{display:none}#docBox{padding:10px}.gantt div{padding:7px 5px;font-size:13px}.gantt .t{word-break:break-all;line-height:1.1;border-width:2px;padding:4px 0!important}.gantt span{font-size:13px}.rows li{grid-template-columns:1fr}th,td{padding:10px 4px;font-size:15px}}
+@media(max-width:600px){.gantt i,#chalk time{display:none}#docBox{padding:10px}.gantt div{padding:7px 5px;font-size:13px}.gantt .t{word-break:break-all;line-height:1.1;border-width:2px;padding:4px 0!important}.gantt span{font-size:13px}.rows li{grid-template-columns:1fr}td{padding:10px 4px;font-size:15px}}
 </style>
 <div class="shade" id="docBox" role="dialog" aria-modal="true" aria-labelledby="docT">
   <article id="doc" class="rough"><header><div><h2 id="docT"></h2><p id="docS"></p></div><button class="close" data-close>닫기</button></header><div id="docB"></div></article>
@@ -318,8 +307,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
 <script src="content.js?v=20261222-08"></script>
-<script src="hourglass.js?v=20261227-01"></script>
-<script src="globe.js?v=20261227-09"></script>
-<script src="room.js?v=20261227-10"></script>
+<script src="hourglass.js?v=20261227-11"></script>
+<script src="globe.js?v=20261227-11"></script>
+<script src="room.js?v=20261227-11"></script>
 </body>
 </html>
