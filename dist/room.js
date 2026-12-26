@@ -38,12 +38,17 @@ function size() {                                                  // 화면을 
   // 2026-12-27 사용자 "모바일에서는 지금 위 아래 여백이 생겨있는데 여백 없어졌음 좋겠어. balmingtiger.com 이 사이트를 참고해서" → 12-26의 "한 화면에 다 보이게"를 바꿈.
   // 세로로 긴 화면도 참고 사이트처럼 화면을 꽉 채움: 벽 그림 높이(폭의 0.892857배)가 화면 높이보다 크게. 벽 조각이 만나는 곳은 위아래가 조금 짧아 보여서(최대 약 9%) .80으로 넉넉히.
   // 대신 양옆이 잘리므로 손가락으로 밀어서 둘러본다(아래 "밀어서 둘러보기")
-  const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.max(vw, h / .80) : Math.min(Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
+  // 2026-12-27 사용자 "휴대폰에서도 좀 더 멀리서 보이게" → 폰 거리 NEAR를 .80에서 키움 (클수록 멀어짐, .892857이면 벽 가운데 위아래가 화면에 딱 맞음).
+  // 그보다 멀면 벽 그림 위아래가 화면보다 짧아지는데, 그림 맨 위는 민무늬 천장·맨 아래는 민무늬 바닥이라 남는 곳을 같은 색으로 칠해 이어 보이게 함(아래 view 배경)
+  const NEAR = 1.1;                                                     // 12-27 1.0과 1.15를 찍어 보고 그 사이로 정함
+  const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.max(vw, h / NEAR) : Math.min(Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
+  const eye = (h / 2).toFixed(1);                                      // 눈높이(화면 세로 가운데) 위는 천장색, 아래는 바닥색 (벽 그림 맨 위·아래 색과 같음)
+  view.style.background = narrow ? `linear-gradient(#e3e8eb ${eye}px, #a9b0b5 ${eye}px)` : "";
   half = Math.max(36.5, Math.atan(vw / 2 / (W * .714286)) * 57.2958 + 1.5);   // 멀리서 보면 옆으로 더 넓게 보이므로 그만큼 옆벽 조각도 그림
-  // 벽마다 평평한 그림 한 장이라 벽 가운데에서 α도 떨어진 곳은 위아래 높이가 cos α배로 줄어듦 → 모서리 쪽을 보면 화면 위아래에 빈 곳이 생김.
-  // 그래서 화면 가장자리에서도 벽 그림이 위아래를 다 덮는 만큼만 밀어 돌리게 함 (390×844 폰에서 약 15도)
-  const hf = Math.atan(vw / 2 / (W * .714286)), r = (vh / 2) / (.446429 * W);
-  pan = narrow ? Math.max(0, (Math.acos(Math.min(1, r * Math.cos(hf))) - hf) * 57.2958) : 0;
+  // 폰에서 밀어 돌릴 수 있는 범위: 화면 가장자리가 보고 있는 벽(앞 또는 뒤)의 모서리(±45도)에 닿을 때까지. 그래서 앞·뒤 벽의 사람은 밀면 다 보임
+  // (12-27 처음엔 벽 그림이 위아래를 다 덮는 만큼(약 15도)으로 막았지만, 남는 곳을 천장·바닥색으로 칠하면서 넓힘)
+  const hf = Math.atan(vw / 2 / (W * .714286)) * 57.2958;
+  pan = narrow ? Math.max(0, 45 - hf) : 0;
   world.style.width = W + "px"; world.style.height = Ht + "px"; world.style.setProperty("--u", W / 100 + "px"); camera(false);
 }
 function camera(move) {                                            // where 값에 맞는 곳을 비추기
