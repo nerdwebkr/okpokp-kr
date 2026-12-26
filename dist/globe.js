@@ -155,7 +155,7 @@ function loop(now) { const ms = Math.min(50, now - (last || now - 16)); last = n
 function stop() { cancelAnimationFrame(raf); raf = 0; last = 0; }
 // 2026-12-26 사용자 "다시 모래시계가 제일 처음에" → 모래시계는 맨 앞에서 끝났으므로 공을 누르면 모래시계 없이 바로 진행
 // 2026-12-26 사용자 "구를 누르면 구를 한바퀴 돌리고 화면으로 이어지는 흐름" → 누르면 먼저 한 바퀴(SPIN) 돌고, 다 돌면 펼치기 시작
-const SPIN = 1200;                                                                   // 한 바퀴 도는 시간(1000 = 1초)
+const SPIN = 900;                                                                    // 한 바퀴 도는 시간(1000 = 1초). 2026-12-26 사용자 "조금 더 빠르게" → 1.2초에서 0.9초로
 let spin = null;                                                                     // 도는 중이면 { t: 0~1 진행, y0: 시작 각도, d: 방향 }
 function unfold() {                                                                  // 펼치기 시작
   from = [yaw - Math.round(yaw / TAU) * TAU, pitch]; open = .0001; box.classList.add("ready", "open");  // 눈높이로 돌아오면서 앞면이 오게
