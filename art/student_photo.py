@@ -79,7 +79,8 @@ def paint_front_right_photo(b, X, Y):
 
 def paint_cat_photo(b, X, Y):
     # 2026-12-21 사용자 요청: 고양이 앞모습. 두 앞발이 책상 위에 오도록 배치한다.
-    paint_facing_photo(b, X, Y - .09, 1.25, .743, CAT)
+    # 2026-12-27: 뒤쪽에서 보는 고양이 앞발이 상판 뒤쪽 선이 아니라 흰 상판 위에 닿도록 내림.
+    paint_facing_photo(b, X, Y - .09, 1.21, .703, CAT)
 
 
 def paint_bunny_photo(b, X, Y):

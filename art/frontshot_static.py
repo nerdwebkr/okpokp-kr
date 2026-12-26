@@ -26,7 +26,7 @@ def svg(s,w,h):
     return Image.open(io.BytesIO(cairosvg.svg2png(bytestring=s.encode(),output_width=w,output_height=h))).convert('RGBA')
 # 화면의 수학 그래프는 웹과 같은 내용·색
 html=(D/'index.html').read_text()
-graph=re.search(r'<div class="at hand" id="chalk">\s*(<svg.*?</svg>)',html,re.S).group(1)
+graph=re.search(r'<div class="at(?: hand)?" id="chalk">\s*(<svg.*?</svg>)',html,re.S).group(1)
 graph=graph.replace('<svg ','<svg fill="none" stroke="#c9d6da" stroke-width="2" ',1)
 x,y,w,h=rect(nums('board'));gw,gh=round(w*.33),round(h*.70)
 overlay(svg(graph,gw,gh),(x+round(w*.08),y+round(h*.12),gw,gh))

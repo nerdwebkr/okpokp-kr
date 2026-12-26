@@ -265,7 +265,7 @@ def tube(A,w,c=SILVER):
 def wheel(p,lw):
     # 짧은 짙은 고무발만 그린다 (실제 사진에는 바퀴가 없음).
     p=b.proj([p])[0]; b.stroke([(p[0]-lw*.28,p[1]),(p[0]+lw*.28,p[1])],lw*.65,'#4b545a',wob=.18)
-def desk(X,Y,who,mode='back',adult=False,front_right_photo=False,cat=False,bunny=False,nap_photo=False):
+def desk(X,Y,who,mode='back',adult=False,front_right_photo=False,cat=False,bunny=False,nap_photo=False,front_layer=None):
     d=max(1.6,rho(X,Y)); lw=min(11.5,1600/d/44+.8); q=lambda x,y,z:P(X+x,Y+y,z); tw,td=.42,.27
     if mode=='back':
         for s in (-1,1):                                  # 책상 다리와 바퀴
@@ -317,6 +317,10 @@ def desk(X,Y,who,mode='back',adult=False,front_right_photo=False,cat=False,bunny
             paint_student_photo(b,X,Y)  # 망토가 있던 위치에 사진을 배치
         # 이전 앞자리의 학생 붓질은 숨긴 상태로 유지하고 사진만 빼서 빈자리로 만든다.
     elif mode=='front':                               # 뒤돌아봤을 때: 의자 → 학생 → 책상 → 팔 순서
+        # 2026-12-27 사용자: 뒷자리 책상과 의자가 겹치지 않도록 한 줄의 의자를 전부 그린 뒤 상판을 그린다.
+        # 상판 사이에 6cm 간격을 둬 거친 먹선이 서로 겹치지 않게 한다.
+        if front_layer: tw=.40
+        if front_layer=='table': hide_original(b)
         for s in (-1,1):                                  # 의자 다리
             tube([q(s*.2,-.5,.42),q(s*.23,-.28,.05)],lw*.75); tube([q(s*.2,-.5,.42),q(s*.24,-.74,.04)],lw*.85); wheel(q(s*.23,-.28,.03),lw*.9); wheel(q(s*.24,-.74,.03),lw)
         b.poly([q(-.22,-.66,.45),q(.22,-.66,.45),q(.2,-.26,.46),q(-.2,-.26,.46)],lw,DARK,0,2)
@@ -334,6 +338,8 @@ def desk(X,Y,who,mode='back',adult=False,front_right_photo=False,cat=False,bunny
         b.stroke([q(-.19,-.713,.81),q(0,-.713,.825),q(.19,-.713,.81)],lw*.63,'#547381',wob=.25)
         b.c.restore(); b.stroke(pt+pt[:2],lw*2.3,DARK,wob=.8)
         b.stroke([q(-.17,-.715,.845),q(.12,-.715,.852)],lw*.4,'#52727f')
+        if front_layer=='table': b.c.restore()
+        if front_layer=='chair': hide_original(b)
         if adult: paint_adult_photo(b,X,Y)  # 뒷자리 사진은 책상보다 먼저 그려 자연스럽게 가려지도록 한다.
         if who:
             if who[4]=='nap' or cat: hide_original(b)  # 사진으로 교체할 학생만 그림 숨김
@@ -355,6 +361,19 @@ def desk(X,Y,who,mode='back',adult=False,front_right_photo=False,cat=False,bunny
             if who[4]=='nap':                          # 쌓아 둔 책과 사과
                 for k,(c,d_) in enumerate(((BLUE,.0),(RED,.02),(GOLD,-.015),(WHITE,.01),('#46614f',-.01))): z=.74+k*.042; b.poly([q(.2+d_,.02,z+.042),q(.36+d_,.02,z+.042),q(.36+d_,.02,z),q(.2+d_,.02,z)],lw*.6,c,0,2)
                 g=.034*f/rho(X,Y+.1); b.blob(q(.1,.1,.778),g,lw*.7,RED); b.stroke([q(.1,.1,.81),q(.092,.1,.835)],lw*.6)
+        # 2026-12-27 사용자 "고양이와 졸고 있는 학생도 뒷자리에 앉혀줘. 둘다 칠판을 바라보게."
+        # 뒤에서 보이는(칠판을 향한) 사진만 빈 책상 위에 배치해 기존 책상 그림과 난수는 보존한다.
+        if not who and cat:
+            paint_cat_photo(b,X,Y)
+        if not who and nap_photo:
+            paint_child_photo(b,X,Y)
+            st=R.getstate()
+            # 이전 졸던 학생의 책과 사과도 옮긴다. 뒷벽을 보면 좌우가 반대로 보인다.
+            for k,(c,d_) in enumerate(((BLUE,.0),(RED,.02),(GOLD,-.015),(WHITE,.01),('#46614f',-.01))):
+                z=.74+k*.042; b.poly([q(-.2+d_,.02,z+.042),q(-.36+d_,.02,z+.042),q(-.36+d_,.02,z),q(-.2+d_,.02,z)],lw*.6,c,0,2)
+            g=.034*f/rho(X,Y+.1); b.blob(q(-.1,.1,.778),g,lw*.7,RED); b.stroke([q(-.1,.1,.81),q(-.092,.1,.835)],lw*.6)
+            R.setstate(st)
+        if front_layer=='chair': b.c.restore()
     else:                                             # 옆자리
         for s in (-1,1):                                  # 책상 다리와 바퀴
             for yy in (.2,-.2): tube([q(s*.3,yy*.3,.7),q(s*.33,yy*1.15,.05)],lw*.85); wheel(q(s*.33,yy*1.15,.03),lw)
@@ -372,10 +391,38 @@ def lecture(Y,S,mode='back',adult_x=None,front_right_x=None,cat_x=None,bunny_x=N
 # 기존 학생과 책상 폭, 좌우 간격, 앞쪽 두 줄은 유지한다.
 paint_facing_photo(b,1.79,BACK+.78,1.75,.04,ADULT)
 lecture(-2.0,[(-1.79,None),(-.93,('sleep','messy','#8a9b84',INK)),(.93,None),(1.79,('write','bun',PINK,BROWN))],front_right_x=1.79,bunny_x=-.93)
-lecture(-4.65,[(-1.79,None),(-.93,None),(.93,('sit','long',PAPER,INK)),(1.79,('sleep','short','#8a9b84',BROWN))],cat_x=.93,nap_x=1.79)
-# 학교 버전과 동일하게 먼 뒷줄부터 가까운 뒷줄 순서로 그려 자연스럽게 겹친다.
-for y in (-13.65,-11.0):
-    lecture(y,[(x,None) for x in (-1.79,-.93,.93,1.79)],'front')
+# 2026-12-27 사용자: 고양이와 졸던 아이를 뒷자리로 옮김. 앞쪽 두 자리는 빈자리.
+# 원래 책상 그리기의 난수 상태를 유지해 나머지 책상, 의자와 배경이 달라지지 않도록 한다.
+def vacate_seat(x, y, who, **flags):
+    before=R.getstate()
+    hide_original(b)
+    desk(x,y,who,**flags)
+    b.c.restore()
+    after=R.getstate()
+    R.setstate(before)
+    desk(x,y,None)
+    R.setstate(after)
+
+lecture(-4.65,[(-1.79,None),(-.93,None)])
+vacate_seat(.93,-4.65,('sit','long',PAPER,INK),cat=True)
+vacate_seat(1.79,-4.65,('sleep','short','#8a9b84',BROWN),nap_photo=True)
+# 2026-12-27 사용자 "고양이 지금보다 한칸 앞으로 ... 남자애는 그 왼쪽자리 ... 테이블과 의자 ... 반듯하게".
+# 카메라 뒤편에선 X의 부호가 반대로 보인다. 4번째 줄, 통로 오른쪽 고양이 / 통로 왼쪽 아이.
+def rear_lecture(Y, cat_x=None, nap_x=None):
+    # 먼저 같은 줄의 의자 전부, 그다음 책상 전부. 옆자리 등받이가 상판을 덮지 않도록 한다.
+    # 각 자리의 원래 난수 상태를 재사용해 두 번 그려도 같은 붓질이 나오게 한다.
+    seats=[]
+    for X in (-1.79,1.79,-.93,.93):
+        flags=dict(cat=(X==cat_x),nap_photo=(X==nap_x))
+        seats.append((X,flags,R.getstate()))
+        desk(X,Y,None,'front',front_layer='chair',**flags)
+    after=R.getstate()
+    for X,flags,state in seats:
+        R.setstate(state)
+        desk(X,Y,None,'front',front_layer='table',**flags)
+    R.setstate(after)
+rear_lecture(-13.65)
+rear_lecture(-11.0,cat_x=-.93,nap_x=.93)
 # 가운데 줄은 카메라 바로 좌우(통로 쪽)에 배치. 벽쪽 책상을 먼저 그려 깊이 순서 유지.
 lecture(-8.3,[(x,None) for x in (-1.79,1.79,-.93,.93)],'front')
 # ---- 지구본에 씌울 그림: 앞벽 한가운데에는 실제 화면(선생님 사진·문서·프로젝터 포함)을 얹음
