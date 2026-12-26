@@ -28,7 +28,7 @@ const clock = () => { const d = new Date(), m = d.getMinutes(), h = d.getHours()
 clock(); setInterval(clock, 20000);
 
 // ---- 카메라: 모래시계에서 강의실로 들어올 때 그림 전체를 옮기고 키움
-let W, Ht, vw, vh, half = 36.5, where = "room", zm = 1, zx = 0, zy = 0;   // half = 화면 한가운데에서 가장자리까지 보이는 각도(도), zm·zx·zy = 폰에서 손가락으로 확대한 배율과 옮긴 만큼(px)
+let W, Ht, vw, vh, half = 36.5, where = "room", zm = 1, zx = 0, zy = 0, zmin = 1;   // zmin = 손가락으로 줄일 수 있는 가장 작은 배율, half = 화면 한가운데에서 가장자리까지 보이는 각도(도), zm·zx·zy = 폰에서 손가락으로 확대한 배율과 옮긴 만큼(px)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function size() {                                                  // 화면을 빈틈없이 덮는 그림 크기 구하기
   vw = innerWidth; vh = innerHeight; const narrow = vw / vh < 1.28; document.body.classList.toggle("narrow", narrow);
@@ -44,8 +44,12 @@ function size() {                                                  // 화면을 
   const NEAR = 1.6;                                                     // 12-27 처음 1.1 → "조금만 더 멀리" 1.25 → "앞 화면 끝자리가 짤려"로 1.6 (1.25·1.6·1.8·2.0 비교 그림 중 추천)
   // 2026-12-27 사용자 "천장이 중간에 끊켜있어서 ... 전체가 다 정육면체로 이어진 느낌" → 민무늬로 칠하던 위아래에 천장(등·격자)·바닥 그림(-up/-dn.webp)을 이어 붙임.
   // (index.html의 .face>img.up/.dn) view 배경색은 그 그림이 오기 전까지 위아래를 메워 줌
-  const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.max(vw, h / NEAR) : Math.min(Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
+  // 2026-12-27 사용자 "구 누르면 뜨는 화면 내가 보낸 사진 정도로 확대 해줘" → 폰의 처음 크기를 보낸 사진(402×674 화면, 그림 폭 약 623px)에 맞춰 약 1.5배 가깝게.
+  // CLOSE = 화면 높이 기준, WIDE = 화면 폭 기준(길쭉한 폰에서도 사진만큼 양옆이 보이게). 예전 거리 NEAR는 손가락으로 오므렸을 때 가장 멀리 보는 크기로 남김(zmin)
+  const CLOSE = 1.08, WIDE = 1.55;
+  const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.max(vw, h / NEAR, Math.min(h / CLOSE, vw * WIDE)) : Math.min(Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
   half = Math.max(36.5, Math.atan(vw / 2 / (W * .714286)) * 57.2958 + 1.5);   // 멀리서 보면 옆으로 더 넓게 보이므로 그만큼 옆벽 조각도 그림
+  zmin = narrow ? Math.max(vw, h / NEAR) / W : 1;
   zm = 1; zx = zy = 0;                                                 // 창 크기가 바뀌면 손가락 확대는 처음으로
   world.style.width = W + "px"; world.style.height = Ht + "px"; world.style.setProperty("--u", W / 100 + "px"); camera(false);
 }
@@ -55,7 +59,7 @@ function camera(move) {                                            // where 값�
   let cx = .5, cy = .44, s = 1; const at = (p, k) => { cx = (p[0] + p[2] / 2) / 100; cy = (p[1] + p[3] / 2) / 100; s = k; };
   if (where === "land") at(POS.board, Math.max(vw / (W * bw / 100), vh / (Ht * bh / 100)));
   const foot = document.body.classList.contains("narrow") ? FOOT : 0, sx = vw - W * s, sy = vh - foot - Ht * s;   // sx, sy = 화면에 남는 폭·높이 (그림이 화면보다 작으면 양수)
-  const x = sx >= 0 ? sx / 2 : clamp(vw / 2 - cx * W * s, sx, 0), y = sy >= 0 ? (vh - foot) / 2 - .507143 * Ht * s : clamp((vh - foot) / 2 - cy * Ht * s, sy, 0);   // 남으면 가운데(세로는 눈높이 .507143이 화면 한가운데 오게: 벽 그림이 눈높이 위아래로 똑같이 뻗어 있어서), 모자라면 보고 싶은 곳에 맞추되 빈틈 없이
+  const x = sx >= 0 ? sx / 2 : clamp(vw / 2 - cx * W * s, sx, 0), y = sy >= 0 ? (vh - foot) * (document.body.classList.contains("narrow") ? .47 : .5) - .507143 * Ht * s : clamp((vh - foot) / 2 - cy * Ht * s, sy, 0);   // 남으면 가운데(세로는 눈높이 .507143이 화면 한가운데, 폰은 보낸 사진처럼 살짝 위 47%에 오게: 벽 그림이 눈높이 위아래로 똑같이 뻗어 있어서), 모자라면 보고 싶은 곳에 맞추되 빈틈 없이
   // 손가락 확대(zm, zx, zy)는 지금 화면 위에 한 번 더 겹쳐서: 화면 점 p → zm·p + (zx, zy)
   world.style.transform = `translate(${zx}px,${zy}px) scale(${zm}) translate(${x}px,${y}px) scale(${s})`;
   // 벽 그림 위·아래 남는 곳: 눈높이 위는 천장색, 아래는 바닥색 (벽 그림 맨 위·아래 색과 같음). 확대하면 눈높이도 따라 움직임
@@ -96,9 +100,11 @@ function flip(k) {                                                   // 앞 ↔ 
 const ZMAX = 3, fingers = new Map();
 let dragged = false;                                                 // dragged = 방금 손가락을 밀었는지 (밀다가 뗀 걸 게시판·프로젝터 누르기로 치지 않게)
 function zoomBy(dx, dy, k, mx, my) {                                 // dx,dy만큼 옮기고 (mx,my)를 중심으로 k배
-  const z = clamp(zm * k, 1, ZMAX); k = z / zm;
+  const z = clamp(zm * k, zmin, ZMAX); k = z / zm;
   zx = mx + dx - (mx - zx) * k; zy = my + dy - (my - zy) * k; zm = z;   // 손가락 밑 그림이 계속 손가락 밑에
-  zx = clamp(zx, vw - vw * zm, 0); zy = clamp(zy, vh - vh * zm, 0); camera(false);
+  if (zm < 1) { zx = vw * (1 - zm) / 2; zy = vh * (1 - zm) / 2; }        // 처음보다 멀리 볼 때는 늘 화면 가운데
+  else { zx = clamp(zx, vw - vw * zm, 0); zy = clamp(zy, vh - vh * zm, 0); }
+  camera(false);
 }
 function unzoom() { if (zm !== 1 || zx || zy) { zm = 1; zx = zy = 0; camera(false); } }
 view.addEventListener("pointerdown", e => {
@@ -151,7 +157,8 @@ function place() {                                                   // 밝게 �
     }
   } else {                                                           // 폰: 게시판 오른쪽에 네 개를 세로로. 그림이 같아서 짝을 알 수 있음
     // 2026-12-26 폰은 강의실이 화면 폭에 맞게 작아져 위에 빈 곳이 생김 → 자리가 되면 영상 설명을 프로젝터 위 빈 곳에 넓게 놓음
-    const uw = Math.min(320, vw - 24), uh = set(4, clamp((P.l + P.r) / 2 - uw / 2, 12, vw - 12 - uw), uw), up = P.t - 22 - uh >= 12;
+    // 2026-12-27 폰 화면을 가깝게 하면서 설명이 위로 올라가 X 버튼과 겹침 → 오른쪽 끝이 X 버튼(폭 약 66px) 앞에서 끝나게
+    const uw = Math.min(320, vw - 24, 2 * (vw - 66 - (P.l + P.r) / 2)), uh = set(4, clamp((P.l + P.r) / 2 - uw / 2, 12, vw - 12 - uw), uw), up = P.t - 22 - uh >= 12;
     let pw, ph, py;
     if (up) { ph = uh; py = P.t - 22 - uh; move(4, py); wire((P.l + P.r) / 2, P.t, tips[4].x + uw / 2, py + uh); }
     else { pw = Math.min(280, P.l - 40); ph = set(4, P.l - 28 - pw, pw); py = Math.max(12, P.y - ph / 2); move(4, py); wire(P.l, P.y, P.l - 24, py + ph / 2); }
