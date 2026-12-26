@@ -388,7 +388,15 @@ def lecture(Y,S,mode='back',adult_x=None,front_right_x=None,cat_x=None,bunny_x=N
 # 앞 두 줄은 의자 뒷모습, 뒤 두 줄은 의자 앞모습, 가운데 한 줄은 카메라 양옆에서 보인다.
 # 기존 학생과 책상 폭, 좌우 간격, 앞쪽 두 줄은 유지한다.
 paint_facing_photo(b,1.79,BACK+.78,1.75,.04,ADULT)
-lecture(-2.0,[(-1.79,None),(-.93,('sleep','messy','#8a9b84',INK)),(.93,None),(1.79,('write','bun',PINK,BROWN))],front_right_x=1.79,bunny_x=-.93)
+RX=(-1.54,1.54,-.68,.68)
+def same_random_after(new, old):
+    # 붓 떨림 난수는 선 길이에 따라 쓰는 개수가 달라서, 자리를 옮기면 뒤에 그리는 가운데 줄 붓질까지 바뀜.
+    # 그래서 옛 자리로 한 번 더 그려 본(아주 작은 버리는 캔버스에) 뒤의 난수 상태로 이어 가서 나머지 그림은 예전과 똑같이 유지.
+    global b
+    s0=R.getstate(); new(); real=b
+    R.setstate(s0); b=Cyl(CW,CH,.02,0); b.r=R
+    try: old()
+    finally: b=real
 # 2026-12-27 사용자: 고양이와 졸던 아이를 뒷자리로 옮김. 앞쪽 두 자리는 빈자리.
 # 원래 책상 그리기의 난수 상태를 유지해 나머지 책상, 의자와 배경이 달라지지 않도록 한다.
 def vacate_seat(x, y, who, **flags):
@@ -401,9 +409,16 @@ def vacate_seat(x, y, who, **flags):
     desk(x,y,None)
     R.setstate(after)
 
-lecture(-4.65,[(-1.79,None),(-.93,None)])
-vacate_seat(.93,-4.65,('sit','long',PAPER,INK),cat=True)
-vacate_seat(1.79,-4.65,('sleep','short','#8a9b84',BROWN),nap_photo=True)
+# 2026-12-27 사용자 "앞면도 뒷면과 같이 좁히면서 전체적으로 뒷공간을 없애줄래? 공백이 너무 커" ("앞줄 화면에서 뒷자리 뒷공간")
+# → 모든 줄의 좌우 간격을 뒷줄과 같게(SX) 좁히고, 앞 두 줄을 카메라 쪽으로 0.8m 당김(-2.0→-2.8, -4.65→-5.45).
+# 칠판 쪽을 볼 때 두 번째 줄과 카메라 사이 빈 바닥이 3.9m→3.1m로 줄어 뒤 두 줄(카메라에서 2.45m·5.1m)과 비슷해짐.
+SX={-1.79:-1.54,-.93:-.68,.93:.68,1.79:1.54}; F1,F2=-2.8,-5.45
+def _front(x,y1,y2):                                  # x = 옛 X를 새 X로 바꾸는 함수
+    lecture(y1,[(x(-1.79),None),(x(-.93),('sleep','messy','#8a9b84',INK)),(x(.93),None),(x(1.79),('write','bun',PINK,BROWN))],front_right_x=x(1.79),bunny_x=x(-.93))
+    lecture(y2,[(x(-1.79),None),(x(-.93),None)])
+    vacate_seat(x(.93),y2,('sit','long',PAPER,INK),cat=True)
+    vacate_seat(x(1.79),y2,('sleep','short','#8a9b84',BROWN),nap_photo=True)
+same_random_after(lambda:_front(SX.get,F1,F2), lambda:_front(lambda v:v,-2.0,-4.65))
 # 2026-12-27 사용자 "고양이 지금보다 한칸 앞으로 ... 남자애는 그 왼쪽자리 ... 테이블과 의자 ... 반듯하게".
 # 카메라 뒤편에선 X의 부호가 반대로 보인다. 4번째 줄, 통로 오른쪽 고양이 / 통로 왼쪽 아이.
 def rear_lecture(Y, cat_x=None, nap_x=None, xs=(-1.79,1.79,-.93,.93)):
@@ -421,16 +436,7 @@ def rear_lecture(Y, cat_x=None, nap_x=None, xs=(-1.79,1.79,-.93,.93)):
     R.setstate(after)
 # 2026-12-27 사용자 "뒷 자리들 보여줄 때 책상간의 간격을 좀 줄이는 솔루션" → "좌우 간격"으로 결정.
 # 뒤쪽 두 줄(4·5번째)만 책상을 0.25m씩 통로 쪽으로 모아(안쪽 ±.93→±.68, 바깥 ±1.79→±1.54) 통로를 좁힘.
-# 폰으로 뒤를 볼 때 고양이와 아이가 화면 양끝에 잘리지 않고 가운데로 모여 보이게. 앞 세 줄은 그대로.
-RX=(-1.54,1.54,-.68,.68)
-def same_random_after(new, old):
-    # 붓 떨림 난수는 선 길이에 따라 쓰는 개수가 달라서, 자리를 옮기면 뒤에 그리는 가운데 줄 붓질까지 바뀜.
-    # 그래서 옛 자리로 한 번 더 그려 본(아주 작은 버리는 캔버스에) 뒤의 난수 상태로 이어 가서 나머지 그림은 예전과 똑같이 유지.
-    global b
-    s0=R.getstate(); new(); real=b
-    R.setstate(s0); b=Cyl(CW,CH,.02,0); b.r=R
-    try: old()
-    finally: b=real
+# 폰으로 뒤를 볼 때 고양이와 아이가 화면 양끝에 잘리지 않고 가운데로 모여 보이게. (같은 날 앞·가운데 줄도 같은 간격으로 바꿈, 위 SX)
 def _rear_new():
     rear_lecture(-13.65,xs=RX)
     rear_lecture(-11.0,cat_x=-.68,nap_x=.68,xs=RX)
@@ -439,7 +445,7 @@ def _rear_old():
     rear_lecture(-11.0,cat_x=-.93,nap_x=.93)
 same_random_after(_rear_new,_rear_old)
 # 가운데 줄은 카메라 바로 좌우(통로 쪽)에 배치. 벽쪽 책상을 먼저 그려 깊이 순서 유지.
-lecture(-8.3,[(x,None) for x in (-1.79,1.79,-.93,.93)],'front')
+lecture(-8.3,[(x,None) for x in RX],'front')   # 2026-12-27 가운데 줄도 같은 간격으로
 # ---- 띠를 네 벽으로 펴기
 def arr(br): return np.ndarray((CH,br.s.get_width(),4),np.uint8,bytes(br.s.get_data())).copy()
 A,Fg=arr(bg),arr(b); al=Fg[...,3:].astype(np.uint16); full=(Fg.astype(np.uint16)+A.astype(np.uint16)*(255-al)//255).clip(0,255).astype(np.uint8)
