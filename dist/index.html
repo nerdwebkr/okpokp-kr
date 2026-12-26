@@ -111,7 +111,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 .face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--o) 0;display:block;pointer-events:none}
 .face>.box{position:absolute;pointer-events:none;top:calc(var(--u)*16.116);left:calc(var(--u)*(-50 - var(--l)));width:calc(var(--u)*100);height:calc(var(--u)*56.25)}
 .box button{pointer-events:auto}
-#view{cursor:grab}#view:active{cursor:grabbing}
+/* 2026-12-26 끌어서 돌리기를 없애서 손 모양 커서도 뺌 (화살표로만 앞뒤를 봄) */
 .turn{position:fixed;top:50%;z-index:5;width:64px;height:64px;margin-top:-32px}
 .turn svg{width:100%;height:100%;display:block;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 #tl{left:14px}#tr{right:14px}#tl:hover svg{transform:translateX(-5px)}#tr:hover svg{transform:translateX(5px)}
@@ -188,8 +188,8 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
     <div class="box"><button class="at" id="proj" aria-label="빔프로젝터 켜기, 영상 보기"><i></i><b>영상 보기</b></button></div>
     </div>
   </div></div>
-  <button class="turn" id="tl" aria-label="왼쪽으로 돌기"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#eae6dd" stroke-width="13"><path d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></g><path stroke="#1f1b17" stroke-width="5.5" d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></svg></button>
-  <button class="turn" id="tr" aria-label="오른쪽으로 돌기"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#eae6dd" stroke-width="13"><path d="M8 31Q32 34 55 32M40 17Q49 25 56 32Q48 40 38 48"/></g><path stroke="#1f1b17" stroke-width="5.5" d="M8 31Q32 34 55 32M40 17Q49 25 56 32Q48 40 38 48"/></svg></button>
+  <button class="turn" id="tl" aria-label="왼쪽으로 돌아 반대편 보기"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#eae6dd" stroke-width="13"><path d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></g><path stroke="#1f1b17" stroke-width="5.5" d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></svg></button>
+  <button class="turn" id="tr" aria-label="오른쪽으로 돌아 반대편 보기"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#eae6dd" stroke-width="13"><path d="M8 31Q32 34 55 32M40 17Q49 25 56 32Q48 40 38 48"/></g><path stroke="#1f1b17" stroke-width="5.5" d="M8 31Q32 34 55 32M40 17Q49 25 56 32Q48 40 38 48"/></svg></button>
   <button id="again">모래시계 다시 보기</button>
   <nav id="nav" aria-label="교실 둘러보기"><button data-x="L">왼쪽 게시판</button><button data-x="C">칠판</button></nav>
 </main>
@@ -307,6 +307,6 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 <script src="content.js?v=20261222-08"></script>
 <script src="hourglass.js?v=20261226-01"></script>
 <script src="globe.js?v=20261226-05"></script>
-<script src="room.js?v=20261226-01"></script>
+<script src="room.js?v=20261226-02"></script>
 </body>
 </html>

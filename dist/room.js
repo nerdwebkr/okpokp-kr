@@ -44,7 +44,7 @@ function camera(move) {                                            // where 값�
 }
 
 // ---- 360도 돌아보기: yaw = 지금 보는 방향(도). 0 앞, 90 오른쪽, 180 뒤, 270 왼쪽
-let yaw = 0, speed = 0, goal = null, spin = 0, tick0 = 0;            // speed = 손을 뗀 뒤 미끄러지는 속도, goal = 자동으로 돌아갈 방향
+let yaw = 0, goal = null, spin = 0, tick0 = 0, rear = false;        // goal = 자동으로 돌아갈 방향, rear = 지금 뒤(뒷자리)를 보는지
 const cube = $("cube"), faces = [...document.querySelectorAll(".face")].map(el => ({ el, a: -parseFloat(el.style.getPropertyValue("--a")) + (el.matches(".wl") ? -34.8 : el.matches(".wr") ? 34.8 : 0), h: el.matches(".mid3") ? 24.7 : 10.4 })); // a = 조각이 있는 방향, h = 조각 반너비(도)
 const gapTo = a => ((a - yaw) % 360 + 540) % 360 - 180;              // 지금 방향에서 a까지 가장 가까운 각도 차이
 function turn() {                                                    // yaw만큼 벽들을 돌리고, 안 보이는 조각은 숨김 (폰이 덜 힘들게)
@@ -56,25 +56,20 @@ function turn() {                                                    // yaw만�
 function roll(now) {                                                 // 매 장면마다: 목표로 돌거나, 관성으로 미끄러지기
   const ms = Math.min(40, now - (tick0 || now - 16)); tick0 = now;
   if (goal !== null) { const d = goal - yaw; yaw += d * (1 - Math.exp(-ms / 170)); if (Math.abs(d) < .05) { yaw = goal; goal = null; } }
-  else if (!drag) { yaw += speed * ms; speed *= Math.exp(-ms / 320); if (Math.abs(speed) < .002) speed = 0; }
-  turn(); spin = goal !== null || speed ? requestAnimationFrame(roll) : 0; if (!spin) tick0 = 0;
+  turn(); spin = goal !== null ? requestAnimationFrame(roll) : 0; if (!spin) tick0 = 0;
 }
 const go = () => { if (!spin) spin = requestAnimationFrame(roll); };
 const still = matchMedia("(prefers-reduced-motion:reduce)");
-function lookAt(a) { goal = yaw + gapTo(a); speed = 0; if (still.matches) { yaw = goal; goal = null; turn(); } else go(); } // a 방향으로 돌기
-const step90 = k => lookAt((Math.round((goal ?? yaw) / 45) + k) * 45); // 화살표 한 번 = 45도
-
-let drag = null, dragged = false;
-view.addEventListener("pointerdown", e => { dragged = false; if (where === "room" && !e.target.closest(".turn,#nav,#again")) { goal = null; speed = 0; drag = { x: e.clientX, x0: e.clientX, t: performance.now() }; } });
-addEventListener("pointermove", e => {                               // 끄는 만큼 돌기 (폰은 화면이 좁아서 1.6배)
-  if (!drag) return; const now = performance.now(), d = e.clientX - drag.x;
-  if (Math.abs(e.clientX - drag.x0) > 7) dragged = true; if (!dragged) return;
-  const deg = -d / (W * .714286) * 57.2958 * (vw < 700 ? 1.6 : 1); yaw += deg; speed = speed * .6 + deg / Math.max(8, now - drag.t) * .4; drag.x = e.clientX; drag.t = now; turn();
-});
-for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => { if (!drag) return; if (performance.now() - drag.t > 90 || still.matches) speed = 0; drag = null; go(); });
-view.addEventListener("wheel", e => { if (where !== "room") return; e.preventDefault(); goal = null; yaw += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * .06; turn(); }, { passive: false }); // 휠·트랙패드
-addEventListener("keydown", e => { if (where !== "room") return; if (e.key === "ArrowLeft") step90(-1); if (e.key === "ArrowRight") step90(1); });
-$("tl").onclick = () => step90(-1); $("tr").onclick = () => step90(1);
+function lookAt(a) { goal = yaw + gapTo(a); if (still.matches) { yaw = goal; goal = null; turn(); } else go(); } // a 방향으로 돌기 (가까운 쪽으로)
+// 2026-12-26 사용자 "직접 드래그해서 강의실을 돌리는 게 아니라 화살표를 누르면 뒷자석들이 보이게 해줘. 그래야만 앉아있는 캐릭터 하나 하나에 기능을 넣을 수 있으니까"
+// → 손으로 끌기·휠로 돌리기를 없애고, 보는 방향을 앞(칠판)과 뒤(뒷자리) 두 곳으로만 고정. 화살표 한 번 = 반 바퀴. ← 는 왼쪽으로, → 는 오른쪽으로 돌아서 감
+const dragged = false;                                               // 끌어서 돌리던 때의 흔적: 이제 끌기가 없어서 늘 false (게시판·프로젝터 누르기에서 씀)
+function flip(k) {                                                   // 앞 ↔ 뒤
+  rear = !rear; const from = goal ?? yaw, to = rear ? 180 : front(), d = ((k > 0 ? to - from : from - to) % 360 + 360) % 360;
+  goal = from + k * d; if (still.matches) { yaw = goal; goal = null; turn(); } else go();
+}
+addEventListener("keydown", e => { if (where !== "room") return; if (e.key === "ArrowLeft") flip(-1); if (e.key === "ArrowRight") flip(1); });
+$("tl").onclick = () => flip(-1); $("tr").onclick = () => flip(1);
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => lookAt({ L: -22, C: 0, R: 22 }[b.dataset.x]));
 
 // 지구본이 다 펼쳐졌을 때 강의실 화면과 딱 맞도록, 눈높이 위치와 크기를 알려 줌
@@ -87,9 +82,10 @@ const tips = [...Object.entries(DOCS).map(([id, d]) => ({ id, ...d, icon: `<i st
   const b = document.createElement("button"); b.className = "tip"; b.innerHTML = `${t.icon}<span><b>${t.title}</b><small>${t.tell}</small></span>`; b.onclick = () => { location.hash = t.id; }; $("tips").append(b); return b;
 });
 const roomy = () => vw / 2 + (POS.left[0] / 100 - .5) * W >= 236;     // 게시판 왼쪽에 설명 놓을 자리가 있는지 (폰은 없음)
-function aim() {                                                     // 폰: 게시판이 화면 밖에 있으니 왼쪽 끝에 보일 만큼만 살짝 돌기
-  const F = .714286, deg = x => Math.atan(x / F) * 57.2958; lookAt(roomy() ? 0 : Math.min(0, deg(POS.left[0] / 100 - .5) - deg((16 - vw / 2) / W)));
+function front() {                                                   // 앞을 볼 때의 방향. 폰: 게시판이 화면 밖에 있으니 왼쪽 끝에 보일 만큼만 살짝 돈 방향
+  const F = .714286, deg = x => Math.atan(x / F) * 57.2958; return roomy() ? 0 : Math.min(0, deg(POS.left[0] / 100 - .5) - deg((16 - vw / 2) / W));
 }
+function aim() { rear = false; lookAt(front()); }                    // 안내 창: 앞을 봄
 function place() {                                                   // 밝게 남길 자리를 뚫고, 설명을 그 옆에 놓기
   const box = (id, k) => { const r = $(id).getBoundingClientRect(); return { l: r.left - k, r: r.right + k, t: r.top - k, b: r.bottom + k, y: (r.top + r.bottom) / 2 }; };
   const B = box("pinL", 8), P = box("proj", 10), hole = r => `M${r.l} ${r.t}H${r.r}V${r.b}H${r.l}Z`, wires = [];
@@ -142,7 +138,7 @@ function route() {
   clearTimeout(wait); showGuide(false);
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
-    where = h === "globe" ? "globe" : "land"; guide = true; goal = null; speed = 0; yaw = 0; turn(); camera(false); view.inert = true;
+    where = h === "globe" ? "globe" : "land"; guide = true; goal = null; rear = false; yaw = 0; turn(); camera(false); view.inert = true;
     if (h === "globe") { stopHourglass(); showGlobe(); } else { hideGlobe(); startHourglass(); }
     return;
   }
