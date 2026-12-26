@@ -27,12 +27,16 @@ const clock = () => { const d = new Date(), m = d.getMinutes(), h = d.getHours()
 clock(); setInterval(clock, 20000);
 
 // ---- 카메라: 모래시계에서 강의실로 들어올 때 그림 전체를 옮기고 키움
-let W, Ht, vw, vh, where = "room";
+let W, Ht, vw, vh, half = 36.5, where = "room";                       // half = 화면 한가운데에서 가장자리까지 보이는 각도(도)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function size() {                                                  // 화면을 빈틈없이 덮는 그림 크기 구하기
   vw = innerWidth; vh = innerHeight; const narrow = vw / vh < 1.28; document.body.classList.toggle("narrow", narrow);
   // 2026-12-26 사용자 "휴대폰에서는 화면을 축소해서 한 화면에 다 보이게" → 세로로 긴 화면(narrow)은 그림 폭을 화면 폭에 맞춰 양옆이 안 잘리게 (남는 위아래는 빈 곳). 넓은 화면은 전처럼 꽉 채움
-  const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.min(vw, h * RATIO) : Math.max(vw, h * RATIO); Ht = W / RATIO;
+  // 2026-12-27 사용자 "지금 사이트보면 너무 가까워. 사진처럼 좀 띄워주라" → 두 안(A: 천장부터 바닥까지 다 보임, B: 중간) 중 "중간 거리로" 결정.
+  // 넓은 화면에서 그림 폭을 화면 높이 ÷ FAR보다 크게 하지 않아 조금 멀리서 봄. FAR가 클수록 멀어짐 (.892857이면 벽 그림 높이 89.286u 전체가 보임, .5625면 예전처럼 꽉 채움)
+  const FAR = .676;
+  const h = vh - (narrow ? FOOT : 0); W = Math.min(narrow ? Math.min(vw, h * RATIO) : Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
+  half = Math.max(36.5, Math.atan(vw / 2 / (W * .714286)) * 57.2958 + 1.5);   // 멀리서 보면 옆으로 더 넓게 보이므로 그만큼 옆벽 조각도 그림
   world.style.width = W + "px"; world.style.height = Ht + "px"; world.style.setProperty("--u", W / 100 + "px"); camera(false);
 }
 function camera(move) {                                            // where 값에 맞는 곳을 비추기
@@ -41,7 +45,7 @@ function camera(move) {                                            // where 값�
   let cx = .5, cy = .44, s = 1; const at = (p, k) => { cx = (p[0] + p[2] / 2) / 100; cy = (p[1] + p[3] / 2) / 100; s = k; };
   if (where === "land") at(POS.board, Math.max(vw / (W * bw / 100), vh / (Ht * bh / 100)));
   const foot = document.body.classList.contains("narrow") ? FOOT : 0, sx = vw - W * s, sy = vh - foot - Ht * s;   // sx, sy = 화면에 남는 폭·높이 (그림이 화면보다 작으면 양수)
-  const x = sx >= 0 ? sx / 2 : clamp(vw / 2 - cx * W * s, sx, 0), y = sy >= 0 ? sy / 2 : clamp((vh - foot) / 2 - cy * Ht * s, sy, 0);   // 남으면 가운데, 모자라면 보고 싶은 곳에 맞추되 빈틈 없이
+  const x = sx >= 0 ? sx / 2 : clamp(vw / 2 - cx * W * s, sx, 0), y = sy >= 0 ? (vh - foot) / 2 - .507143 * Ht * s : clamp((vh - foot) / 2 - cy * Ht * s, sy, 0);   // 남으면 가운데(세로는 눈높이 .507143이 화면 한가운데 오게: 벽 그림이 눈높이 위아래로 똑같이 뻗어 있어서), 모자라면 보고 싶은 곳에 맞추되 빈틈 없이
   world.style.transform = `translate(${x}px,${y}px) scale(${s})`;
 }
 
@@ -51,7 +55,7 @@ const cube = $("cube"), faces = [...document.querySelectorAll(".face")].map(el =
 const gapTo = a => ((a - yaw) % 360 + 540) % 360 - 180;              // 지금 방향에서 a까지 가장 가까운 각도 차이
 function turn() {                                                    // yaw만큼 벽들을 돌리고, 안 보이는 조각은 숨김 (폰이 덜 힘들게)
   cube.style.setProperty("--yaw", yaw + "deg");
-  for (const f of faces) f.el.style.visibility = Math.abs(gapTo(f.a)) - f.h < 36.5 ? "visible" : "hidden";
+  for (const f of faces) f.el.style.visibility = Math.abs(gapTo(f.a)) - f.h < half ? "visible" : "hidden";
   const k = Math.abs(gapTo(0)) < 12 ? "C" : gapTo(0) > 0 ? "L" : "R"; document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.x === k));
   if (where === "guide") place();                                    // 안내 창 설명도 같이 따라 움직임
 }
