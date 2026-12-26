@@ -137,6 +137,12 @@ function draw() {                                                               
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 }
 function step(ms) {                                                                  // 시간 흐르기
+  if (spin) {                                                                        // 누른 뒤 한 바퀴 도는 중: 천천히 출발해 빨라졌다가 멈추고, 눈높이로 돌아옴
+    spin.t = Math.min(1, spin.t + ms / SPIN); yaw = spin.y0 + spin.d * TAU * ease(spin.t); pitch *= Math.exp(-ms / 300);
+    beat += ms; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180));
+    if (spin.t === 1) { spin = null; unfold(); }
+    return true;
+  }
   if (open) { open = Math.min(1, open + ms / 2200); if (open === 1) { draw(); stop(); location.hash = "room"; return false; } }   // hash(기록 남김) = 강의실에서 뒤로 가기 하면 우주로
   if (!open) { if (!drag) beat += ms; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180)); }  // 손으로 굴리는 동안엔 뜨는 걸 멈춤
   if (!open && !drag) {                                                               // 놓으면 던진 쪽으로 구르다가 옆으로 천천히 계속 돎
@@ -147,15 +153,22 @@ function step(ms) {                                                             
 }
 function loop(now) { const ms = Math.min(50, now - (last || now - 16)); last = now; raf = 1; if (step(ms)) { draw(); raf = requestAnimationFrame(loop); } }
 function stop() { cancelAnimationFrame(raf); raf = 0; last = 0; }
-// 2026-12-26 사용자 "다시 모래시계가 제일 처음에" → 모래시계는 맨 앞에서 끝났으므로 공을 누르면 바로 펼치기 시작
-function enter() {
-  if (open) return; if (!ready || calm) { location.hash = "room"; return; }
+// 2026-12-26 사용자 "다시 모래시계가 제일 처음에" → 모래시계는 맨 앞에서 끝났으므로 공을 누르면 모래시계 없이 바로 진행
+// 2026-12-26 사용자 "구를 누르면 구를 한바퀴 돌리고 화면으로 이어지는 흐름" → 누르면 먼저 한 바퀴(SPIN) 돌고, 다 돌면 펼치기 시작
+const SPIN = 1200;                                                                   // 한 바퀴 도는 시간(1000 = 1초)
+let spin = null;                                                                     // 도는 중이면 { t: 0~1 진행, y0: 시작 각도, d: 방향 }
+function unfold() {                                                                  // 펼치기 시작
   from = [yaw - Math.round(yaw / TAU) * TAU, pitch]; open = .0001; box.classList.add("ready", "open");  // 눈높이로 돌아오면서 앞면이 오게
+  if (!raf) raf = requestAnimationFrame(loop);
+}
+function enter() {
+  if (open || spin) return; if (!ready || calm) { location.hash = "room"; return; }   // 움직임 줄이기 설정이면 돌지 않고 바로 강의실
+  spin = { t: 0, y0: yaw, d: push[0] < 0 ? -1 : 1 }; push = [0, 0];                   // 원래 돌던 쪽으로 한 바퀴
   if (!raf) raf = requestAnimationFrame(loop);
 }
 hit.addEventListener("pointerdown", e => { moved = false; hold = push; push = [0, 0]; drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; hit.setPointerCapture(e.pointerId); });
 hit.addEventListener("pointermove", e => {                                           // 손으로 어느 쪽으로든 굴리기
-  if (!drag || open) return; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) moved = true; if (!moved) return;
+  if (!drag || open || spin) return; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) moved = true; if (!moved) return;
   const a = (e.clientX - drag.x) / R * .85, b = (e.clientY - drag.y) / R * .85, now = performance.now(), dt = Math.max(8, now - drag.t);
   roll(a, b); push = [push[0] * .6 + a / dt * .4, push[1] * .6 + b / dt * .4]; drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
 });
@@ -166,8 +179,8 @@ hit.addEventListener("focus", () => { if (hit.matches(":focus-visible")) over = 
 hit.onclick = () => { if (!moved) enter(); moved = false; };
 addEventListener("resize", () => { if (box.classList.contains("show")) { fit(); draw(); } });
 
-window.showGlobe = () => { stop(); box.classList.remove("open"); open = 0; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); draw(); raf = requestAnimationFrame(loop); }; // 지구본 보이기 (바로 한 장 그려서 지난 장면이 비치지 않게)
+window.showGlobe = () => { stop(); box.classList.remove("open"); open = 0; spin = null; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); draw(); raf = requestAnimationFrame(loop); }; // 지구본 보이기 (바로 한 장 그려서 지난 장면이 비치지 않게)
 window.hideGlobe = () => { stop(); box.classList.remove("show"); };                  // 지구본 치우기
 window.globeOK = works;                                                              // 3D를 못 쓰는 기기면 바로 강의실로
-window.globeTest = { set(o, x, y = 0) { stop(); beat = near = 0; yaw = -x; pitch = 0; roll(0, y); open = o; from = [yaw, pitch]; box.classList.toggle("open", o > 0); draw(); }, get pose() { return [yaw, pitch]; } };
+window.globeTest = { set(o, x, y = 0) { stop(); spin = null; beat = near = 0; yaw = -x; pitch = 0; roll(0, y); open = o; from = [yaw, pitch]; box.classList.toggle("open", o > 0); draw(); }, get pose() { return [yaw, pitch]; } };
 }
