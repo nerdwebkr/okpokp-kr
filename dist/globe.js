@@ -100,6 +100,29 @@ function fitSolar(w,h) {
   Object.assign(solar.style,{left:x+"px",top:y+"px",width:W*s+"px",height:H*s+"px"});
   cx=x+jx*s; cy=y+jy*s; R=jr*s;
 }
+// 2026-12-26 사용자 "다른 행성들 클릭하거나 드래그해서 위치 아무곳에나 막 놓을 수 있도록"
+// → 태양을 뺀 행성 7개를 마우스·손가락으로 끌어서 아무 데나 놓음. 자리는 태양계 그림 크기에 대한 %로 적어서 창 크기가 바뀌어도 같은 곳에 있음
+// 행성 한가운데가 화면 밖으로 나가지는 않게 막음. 새로고침하면 원래 자리로 돌아감
+let zTop = 1;                                                                        // 마지막에 잡은 행성이 맨 위로
+const planets = [...solar.querySelectorAll(".planet+.planet")];
+const planetAt = (x, y) => planets.slice().sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0)).find(p => {   // 그 자리에 있는 행성 (위에 있는 것부터, 사진 네모가 아니라 둥근 모양 안만)
+  const r = p.getBoundingClientRect(), dx = (x - r.left) / r.width * 2 - 1, dy = (y - r.top) / r.height * 2 - 1; return dx * dx + dy * dy <= 1;
+});
+for (const p of planets) p.addEventListener("pointerdown", e => grab(p, e));
+function grab(p, e) {                                                                // 행성 잡기 시작
+  if (box.classList.contains("open") || spin || !e.isPrimary) return;
+  e.preventDefault(); p.setPointerCapture(e.pointerId); p.classList.add("held"); p.style.zIndex = ++zTop;
+  const r = solar.getBoundingClientRect(), x0 = parseFloat(p.style.left) / 100 * r.width, y0 = parseFloat(p.style.top) / 100 * r.height;
+  const sx = e.clientX, sy = e.clientY, hw = p.offsetWidth / 2, hh = p.offsetHeight / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const move = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    const x = clamp(x0 + ev.clientX - sx, -r.left - hw, innerWidth - r.left - hw), y = clamp(y0 + ev.clientY - sy, -r.top - hh, innerHeight - r.top - hh);
+    p.style.left = x / r.width * 100 + "%"; p.style.top = y / r.height * 100 + "%";
+  };
+  const end = ev => { if (ev.pointerId !== e.pointerId) return; p.classList.remove("held"); p.removeEventListener("pointermove", move); p.removeEventListener("pointerup", end); p.removeEventListener("pointercancel", end); };
+  p.addEventListener("pointermove", move); p.addEventListener("pointerup", end); p.addEventListener("pointercancel", end);
+}
 function fit() {                                                                     // 화면 크기에 맞춰 목성 자리에 공 놓기
   const w = innerWidth, h = innerHeight;
   // 2026-12-21 사용자 "그래픽은 늘 최상으로 유지" → 높은 내부 해상도로 렌더링.
@@ -167,7 +190,9 @@ function enter() {
   spin = { t: 0, y0: yaw, d: push[0] < 0 ? -1 : 1 }; push = [0, 0];                   // 원래 돌던 쪽으로 한 바퀴
   if (!raf) raf = requestAnimationFrame(loop);
 }
-hit.addEventListener("pointerdown", e => { moved = false; hold = push; push = [0, 0]; drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; hit.setPointerCapture(e.pointerId); });
+hit.addEventListener("pointerdown", e => {
+  const p = planetAt(e.clientX, e.clientY); if (p && !open && !spin) { moved = true; grab(p, e); return; }   // 공 위에 올려 둔 행성을 누르면 공이 아니라 그 행성을 잡음 (moved = 공 클릭으로 치지 않음)
+  moved = false; hold = push; push = [0, 0]; drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; hit.setPointerCapture(e.pointerId); });
 hit.addEventListener("pointermove", e => {                                           // 손으로 어느 쪽으로든 굴리기
   if (!drag || open || spin) return; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) moved = true; if (!moved) return;
   const a = (e.clientX - drag.x) / R * .85, b = (e.clientY - drag.y) / R * .85, now = performance.now(), dt = Math.max(8, now - drag.t);

@@ -40,6 +40,8 @@ python -m http.server 3000 --directory dist
 | 태양계 배치/구체 | dist/index.html의 #solar/#space, dist/globe.js |
 | 구체 크기 | dist/globe.js fitSolar()의 jr=120 (기준 1200×561) |
 | 구체 조명과 회전 | dist/globe.js WebGL 셰이더, step() |
+| 행성 끌어 옮기기 | dist/globe.js의 grab()/planetAt(), index.html의 .planet+.planet / .held |
+| 행성 검은 배경 빼기 | art/planetcut.py → dist/solar-system-cut.webp, 그다음 art/firstlook.py |
 | 구체 반짝임·둥둥 뜨기 | dist/globe.js float()의 BOB/BEAT/GLINT, 셰이더 glow/sweep, dist/index.html의 #enter::before |
 | 교실 360도, 확대, 클릭, hash 처리 | dist/room.js 및 index.html의 .face/.wl/.mid3/.wr |
 | 강의실 물건·강사 자리 | dist/room.js POS [왼쪽%, 위%, 너비%, 높이%] |
@@ -118,5 +120,6 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 - 우주 화면의 행성과 공은 차례로 나오지 않고 처음부터 한꺼번에 나와 있다(2026-12-26 사용자 결정, 이전의 0.11초 간격 등장 효과는 삭제). 모래시계가 도는 동안 그림을 받아 둔다. 모래시계는 2.5초(hourglass.js FAST), 펼침은 1.8초(globe.js UNFOLD).
 - 공을 누르면 원래 돌던 방향으로 한 바퀴(0.6초, globe.js SPIN) 돈 다음 펼쳐진다. 누르고 강의실까지 2.4초로 2.5초 안에 끝난다(2026-12-26 사용자 결정). 움직임 줄이기 설정이면 돌지 않고 바로 강의실.
 - 모래시계 수식은 KaTeX(비동기 로드)가 아직 안 왔으면 그동안 숫자 %만 보여 준다(hourglass.js tick, index.html의 #katexCss).
+- 우주 화면에서 태양을 뺀 행성 7개는 마우스·손가락으로 끌어서 아무 데나 놓을 수 있다(2026-12-26 사용자 결정). 자리는 새로고침하면 원래대로. 행성 한가운데는 화면 밖으로 못 나간다. 공 위에 올려 둔 행성을 누르면 공 대신 행성을 잡는다(globe.js planetAt). 끌어서 공·태양 위에 올려도 검은 네모가 안 보이게 행성 사진은 검은 배경을 뺀 solar-system-cut.webp를 쓴다(태양은 그대로 solar-system-hq.webp).
 - 첫 화면을 바로 띄우려고 작은 그림(globe-s.webp, solar-system-s.webp)을 먼저 보여 주고 원본이 오면 바꾼다. globe.webp나 행성 원본을 바꾸면 art/firstlook.py를 다시 실행하고 쿼리 버전을 올린다.
 - 구체 텍스처는 globe.py 전체 재생성 대신 게시판 영역만 같은 투영식으로 교체했다. art/frontshot.png도 같은 영역만 갱신했다.
