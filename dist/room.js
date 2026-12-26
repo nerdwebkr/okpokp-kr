@@ -40,7 +40,7 @@ function size() {                                                  // 화면을 
   // 대신 양옆이 잘리므로 손가락으로 밀어서 둘러본다(아래 "밀어서 둘러보기")
   // 2026-12-27 사용자 "휴대폰에서도 좀 더 멀리서 보이게" → 폰 거리 NEAR를 .80에서 키움 (클수록 멀어짐, .892857이면 벽 가운데 위아래가 화면에 딱 맞음).
   // 그보다 멀면 벽 그림 위아래가 화면보다 짧아지는데, 그림 맨 위는 민무늬 천장·맨 아래는 민무늬 바닥이라 남는 곳을 같은 색으로 칠해 이어 보이게 함(아래 view 배경)
-  const NEAR = 1.1;                                                     // 12-27 1.0과 1.15를 찍어 보고 그 사이로 정함
+  const NEAR = 1.25;                                                    // 12-27 처음 1.1 → 사용자 "조금만 더 멀리 해줘"로 1.25
   const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.max(vw, h / NEAR) : Math.min(Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
   const eye = (h / 2).toFixed(1);                                      // 눈높이(화면 세로 가운데) 위는 천장색, 아래는 바닥색 (벽 그림 맨 위·아래 색과 같음)
   view.style.background = narrow ? `linear-gradient(#e3e8eb ${eye}px, #a9b0b5 ${eye}px)` : "";
