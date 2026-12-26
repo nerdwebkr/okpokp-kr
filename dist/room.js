@@ -130,20 +130,20 @@ function tv(play) {                                                // 지금 고
   $("play").querySelector("h3").textContent = v.title;
 }
 // ---- 주소 끝 #이름 하나 = 화면 하나 (뒤로가기가 닫기가 됨)
-let back = null, entered = false, booted = false;                  // entered = 이번에 열고 나서 모래시계를 지나왔는지, booted = 첫 화면을 정했는지
+let back = null, entered = false;                                  // entered = 이번에 열고 나서 모래시계를 지나왔는지
 window.letIn = () => { entered = true; };
 function route() {
-  // 2026-12-22 사용자 "스타트를 우주로 하고 공을 누르면 모래시계가 뜬 다음 넘어가는 거로" → 순서: #globe 우주 → #start 모래시계 → (공이 펼쳐짐) → #room 강의실
-  // 주소에 #room이 남아 있어도 처음엔 항상 우주부터
-  let h = location.hash.slice(1); const fresh = !booted; booted = true;
-  if (!entered && h && h !== "globe" && (fresh || h !== "start")) { location.replace("#globe"); return; }
+  // 2026-12-26 사용자 "다시 모래시계가 제일 처음에" → 순서: #start 모래시계 → #globe 우주(행성이 이미 다 나와 있음) → 공을 누르면 펼쳐지며 #room 강의실
+  // 주소에 #room 등이 남아 있어도 처음엔 항상 모래시계부터
+  let h = location.hash.slice(1);
+  if (!entered && h !== "start") { location.replace("#start"); return; }
   if (!(h === "start" || h === "room" || h === "video" || DOCS[h])) h = "globe";
-  if (h === "globe" && !globeOK) { location.replace("#start"); return; }   // 3D를 못 쓰는 기기는 모래시계부터
+  if (h === "globe" && !globeOK) { location.replace("#room"); return; }   // 3D를 못 쓰는 기기는 우주를 건너뛰고 강의실로
   clearTimeout(wait); showGuide(false);
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
-    where = h === "globe" ? "globe" : globeOK ? "start" : "land"; guide = true; goal = null; speed = 0; yaw = 0; turn(); camera(false); view.inert = true;
-    if (h === "globe") { stopHourglass(); showGlobe(); } else { if (globeOK) restGlobe(); startHourglass(); }
+    where = h === "globe" ? "globe" : "land"; guide = true; goal = null; speed = 0; yaw = 0; turn(); camera(false); view.inert = true;
+    if (h === "globe") { stopHourglass(); showGlobe(); } else { hideGlobe(); startHourglass(); }
     return;
   }
   hideGlobe();
@@ -162,7 +162,7 @@ function route() {
 }
 const close = () => location.replace("#room");                     // 닫기 = 교실로
 $("proj").onclick = () => { if (!dragged) location.hash = "video"; };
-$("again").onclick = () => { location.hash = "globe"; };
+$("again").onclick = () => { location.hash = "start"; };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = close);
 for (const id of ["tvBox", "docBox"]) $(id).onclick = e => { if (e.target.id === id) close(); }; // 바깥 누르면 닫기
 addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !["", "#room"].includes(location.hash)) close(); });

@@ -6,7 +6,6 @@ const gl = cv.getContext("webgl", { alpha: true, antialias: true, powerPreferenc
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;                  // 움직임 줄이기 설정
 const TAU = Math.PI * 2;                                                             // 한 바퀴
 let raf = 0, last = 0, yaw = 0, pitch = 0, push = [0, 0], rest = 0, open = 0, from = [0, 0], ready = false, R = 200, cx = 0, cy = 0, drag = null, moved = false, hold = [0, 0], U = {}, count = 0, works = false;
-let grow = calm ? 1 : 0;                                                               // 처음 나타날 때 커지는 정도(0~1)
 let beat = 0, near = 0, over = false;                                                  // beat = 둥둥 뜨는 시간, near = 마우스를 올린 정도(0~1)
 
 if (gl) {
@@ -77,10 +76,9 @@ if (gl) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const sharp = gl.getExtension("EXT_texture_filter_anisotropic"); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)); // 비스듬한 곳도 덜 뭉개지게
   };
-  const appear = () => {                                                             // 태양부터 차례로 나오다가 화성 다음(5번째)에 공이 나옴. 늦게 받았으면 받자마자
-    const left = calm ? 0 : window.sunAt === undefined ? 50 : sunAt + 5 * 110 - performance.now(); if (left > 0) { setTimeout(appear, left); return; }
-    ready = true; if (raf) box.classList.add("ready");
-  };
+  // 2026-12-26 사용자 "행성이 차례대로 나오는 게 아니라 한번에 나와있는 상태로" → 차례 기다림·커지는 효과 없이 그림이 오면 바로 준비 끝
+  // (모래시계가 도는 동안 받아 두므로 우주가 뜰 때 공도 이미 그 자리에 있음)
+  const appear = () => { ready = true; box.classList.add("ready"); if (box.classList.contains("show")) draw(); };
   const load = (src, first) => { const im = new Image(); im.fetchPriority = first ? "high" : "auto"; im.src = src; return im.decode().then(() => im); };
   const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261222-01" : "globe.webp?v=20261222-01"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
   // 2026-12-22 사용자 "행성 바로 뜨게 할 방법 없어?" → 작은 그림(globe-s, 73KB)으로 공을 먼저 띄우고, 8K 그림이 오면 그 자리에서 바꿈. 화질은 최종적으로 이전과 같음
@@ -125,7 +123,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 // 휴대폰엔 마우스가 없으므로 늘 떠다니고 반짝임. 마우스를 올리면(near) 더 밝아지고 살짝 커짐
 const BOB = .075, BEAT = 2000, GLINT = 5200;                                         // 뜨는 높이(반지름의 몇 배), 한 번 오르내리는 시간, 빛줄기가 지나가는 간격(1000 = 1초)
 function float(un) {                                                                 // 지금 뜬 높이, 밝기, 크기를 정함. 펼칠수록(un) 제자리로
-  const wave = calm ? 0 : Math.sin(beat / BEAT * TAU), up = R * BOB * wave * (1 - un), big = (1 + .03 * near * (1 - un)) * (1 - .6 * Math.pow(1 - grow, 3));
+  const wave = calm ? 0 : Math.sin(beat / BEAT * TAU), up = R * BOB * wave * (1 - un), big = 1 + .03 * near * (1 - un);
   const glow = Math.min(1, .5 + .28 * wave + .4 * near), sweep = calm ? -9 : (beat % GLINT) / 1500 * 3.2 - 1.6;
   hit.style.transform = `translateY(${-up}px) scale(${big})`; hit.style.setProperty("--glow", glow.toFixed(3));
   return { up, size: R * big, glow, sweep };
@@ -139,8 +137,8 @@ function draw() {                                                               
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 }
 function step(ms) {                                                                  // 시간 흐르기
-  if (open) { open = Math.min(1, open + ms / 2200); if (open === 1) { draw(); stop(); location.replace("#room"); return false; } }
-  if (!open) { if (ready) grow = Math.min(1, grow + ms / 450); if (!drag) beat += ms; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180)); }  // 손으로 굴리는 동안엔 뜨는 걸 멈춤
+  if (open) { open = Math.min(1, open + ms / 2200); if (open === 1) { draw(); stop(); location.hash = "room"; return false; } }   // hash(기록 남김) = 강의실에서 뒤로 가기 하면 우주로
+  if (!open) { if (!drag) beat += ms; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180)); }  // 손으로 굴리는 동안엔 뜨는 걸 멈춤
   if (!open && !drag) {                                                               // 놓으면 던진 쪽으로 구르다가 옆으로 천천히 계속 돎
     roll(push[0] * ms, push[1] * ms); const slow = calm ? 0 : (push[0] < 0 ? -.0003 : .0003), fade = Math.exp(-ms / 450);
     push = [slow + (push[0] - slow) * fade, push[1] * fade]; rest += ms; if (rest > 700) pitch *= Math.exp(-ms / 700);   // 놓고 0.7초 뒤엔 눈높이로 천천히 돌아옴
@@ -149,14 +147,12 @@ function step(ms) {                                                             
 }
 function loop(now) { const ms = Math.min(50, now - (last || now - 16)); last = now; raf = 1; if (step(ms)) { draw(); raf = requestAnimationFrame(loop); } }
 function stop() { cancelAnimationFrame(raf); raf = 0; last = 0; }
-function enter() { if (!open) location.hash = "start"; }                             // 공을 누르면 모래시계부터
-window.openGlobe = () => {                                                           // 모래시계가 끝나면 펼치기 시작
-  clearTimeout(nap); if (open) return; if (!ready || calm) { location.replace("#room"); return; }   // replace = 뒤로 가기 했을 때 모래시계가 또 나오지 않게
-  from = [yaw - Math.round(yaw / TAU) * TAU, pitch]; open = .0001; grow = 1; box.classList.add("ready", "open");  // 눈높이로 돌아오면서 앞면이 오게
+// 2026-12-26 사용자 "다시 모래시계가 제일 처음에" → 모래시계는 맨 앞에서 끝났으므로 공을 누르면 바로 펼치기 시작
+function enter() {
+  if (open) return; if (!ready || calm) { location.hash = "room"; return; }
+  from = [yaw - Math.round(yaw / TAU) * TAU, pitch]; open = .0001; box.classList.add("ready", "open");  // 눈높이로 돌아오면서 앞면이 오게
   if (!raf) raf = requestAnimationFrame(loop);
-};
-let nap;
-window.restGlobe = () => { if (!box.classList.contains("show")) showGlobe(); nap = setTimeout(stop, 400); }; // 모래시계에 가려진 동안엔 공 그리기를 쉼
+}
 hit.addEventListener("pointerdown", e => { moved = false; hold = push; push = [0, 0]; drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; hit.setPointerCapture(e.pointerId); });
 hit.addEventListener("pointermove", e => {                                           // 손으로 어느 쪽으로든 굴리기
   if (!drag || open) return; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) moved = true; if (!moved) return;
@@ -170,8 +166,8 @@ hit.addEventListener("focus", () => { if (hit.matches(":focus-visible")) over = 
 hit.onclick = () => { if (!moved) enter(); moved = false; };
 addEventListener("resize", () => { if (box.classList.contains("show")) { fit(); draw(); } });
 
-window.showGlobe = () => { clearTimeout(nap); stop(); box.classList.remove("open"); open = 0; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); raf = requestAnimationFrame(loop); }; // 지구본 보이기
-window.hideGlobe = () => { clearTimeout(nap); stop(); box.classList.remove("show"); };                  // 지구본 치우기
+window.showGlobe = () => { stop(); box.classList.remove("open"); open = 0; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); draw(); raf = requestAnimationFrame(loop); }; // 지구본 보이기 (바로 한 장 그려서 지난 장면이 비치지 않게)
+window.hideGlobe = () => { stop(); box.classList.remove("show"); };                  // 지구본 치우기
 window.globeOK = works;                                                              // 3D를 못 쓰는 기기면 바로 강의실로
-window.globeTest = { set(o, x, y = 0) { stop(); beat = near = 0; grow = 1; yaw = -x; pitch = 0; roll(0, y); open = o; from = [yaw, pitch]; box.classList.toggle("open", o > 0); draw(); }, get pose() { return [yaw, pitch]; } };
+window.globeTest = { set(o, x, y = 0) { stop(); beat = near = 0; yaw = -x; pitch = 0; roll(0, y); open = o; from = [yaw, pitch]; box.classList.toggle("open", o > 0); draw(); }, get pose() { return [yaw, pitch]; } };
 }

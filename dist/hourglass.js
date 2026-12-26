@@ -1,4 +1,4 @@
-// 모래시계 (우주에서 공을 누르면 나옴): 모래알 100개 = 100%. 한 알이 좁은 목을 지날 때마다 1%씩 올라감
+// 모래시계 (사이트에 들어오면 제일 먼저 나옴): 모래알 100개 = 100%. 한 알이 좁은 목을 지날 때마다 1%씩 올라감
 {
 const $ = id => document.getElementById(id);                     // 화면 요소 찾는 짧은 이름
 const tex = (el, t) => {                                          // 수식을 예쁘게 그리는 함수
@@ -42,7 +42,9 @@ function flip() { spin = { from: angle, to: angle + Math.PI, t: 0 }; state = "fl
 const STEPS = Object.keys(FORMULAS).map(Number);                  // 보여 줄 %: formulas.js에 적힌 숫자만
 function tick(n) {                                                // 1% 올리기: 숫자 대신 값이 같은 수식 + %
   if (!STEPS.includes(n)) return;
-  tex($("now"), String.raw`\textstyle ` + FORMULAS[n] + String.raw`\mkern1.5mu\%`); $("now").setAttribute("aria-valuenow", n);
+  // 2026-12-26 모래시계가 다시 첫 화면이라 수식 도구(KaTeX)가 아직 안 왔을 수 있음 → 그동안은 TeX 글자 대신 숫자 %만
+  if (!window.katex || $("katexCss").media !== "all") { $("now").textContent = n + "%"; $("now").setAttribute("aria-valuenow", n); return; }
+  tex($("now"),String.raw`\textstyle ` + FORMULAS[n] + String.raw`\mkern1.5mu\%`); $("now").setAttribute("aria-valuenow", n);
 }
 
 const gap = n => { const i = STEPS.findIndex(x => x > n); return i < 0 ? 0 : 130 / (STEPS[i] - (STEPS[i - 1] || 0)); }; // 수식 하나가 0.13초씩 보이게 모래 떨어지는 속도 맞추기(ms)
@@ -102,8 +104,8 @@ function loop(now) {                                              // 화면이 �
   const ms = Math.min(34, now - (last || now - 16)); last = now; step(ms * FAST); draw(now);
   raf = state === "end" ? 0 : requestAnimationFrame(loop);
 }
-// 2026-12-22 사용자 "스타트를 우주로 하고 공을 누르면 모래시계가 뜬 다음 넘어가는 거로" → 끝나면 공이 펼쳐지면서 강의실로
-function finish() { letIn(); stopHourglass(); openGlobe(); }
+// 2026-12-26 사용자 "다시 모래시계가 제일 처음에" → 끝나면 우주(#globe)로. replace = 우주에서 뒤로 가기 해도 모래시계가 또 안 나옴
+function finish() { letIn(); location.replace(globeOK ? "#globe" : "#room"); }
 let born = 0;                                                     // 모래시계가 뜬 시각
 window.startHourglass = () => {                                   // 처음부터 시작
   born = performance.now();
@@ -113,6 +115,6 @@ window.startHourglass = () => {                                   // 처음부�
 };
 window.stopHourglass = () => { cancelAnimationFrame(raf); raf = 0; land.classList.add("out"); }; // 랜딩 치우기
 window.hgTest = { step, draw, get count() { return count; }, get state() { return state; } };
-$("skip").onclick = () => { if (performance.now() - born > 500) finish(); }; // 화면 아무 데나 누르면 바로 넘어감 (공을 두 번 눌렀을 때 건너뛰지 않게 처음 0.5초는 무시)
+$("skip").onclick = () => { if (performance.now() - born > 500) finish(); }; // 화면 아무 데나 누르면 바로 넘어감 (버튼을 두 번 눌렀을 때 건너뛰지 않게 처음 0.5초는 무시)
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!land.classList.contains("out")) startHourglass(); }, 250); }); // 창 크기가 바뀌면 다시 맞춤
 }
