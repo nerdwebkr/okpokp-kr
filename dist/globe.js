@@ -29,8 +29,8 @@ if (gl) {
       float l=max(length(d.xy),1e-4), g=atan(l,d.z)*(MID+(1.-MID)*l*l); vec3 e=vec3(d.xy/l*sin(g),cos(g));
       return vec2(atan(e.x,e.z)+p.x-c, asin(clamp(e.y,-1.,1.))); }
     vec2 wall(float x){ float a=abs(x); a=a>PI?2.*PI-a:a; float s=(PI/2.-a)/(PI/2.-A0); vec2 r;                     // 공의 x각도에 올 벽 위의 점
-      if(a<A0) r=vec2(HW*a/A0,8.55); else if(a>PI-A0) r=vec2(HW*(PI-a)/A0,-7.25);         // 앞벽, 뒷벽
-      else r=vec2(HW,(s>0.?8.55:7.25)*s*(.6+.4*s*s));                                     // 옆벽 (가운데 학생들이 홀쭉해지지 않게)
+      if(a<A0) r=vec2(HW*a/A0,7.75); else if(a>PI-A0) r=vec2(HW*(PI-a)/A0,-7.25);         // 앞벽, 뒷벽
+      else r=vec2(HW,(s>0.?7.75:7.25)*s*(.6+.4*s*s));                                     // 옆벽 (가운데 학생들이 홀쭉해지지 않게)
       return vec2(sin(x)<0.?-r.x:r.x, r.y); }
     vec2 wrap(vec2 p){ vec2 r=vec2(0.); for(int i=-4;i<=4;i++) r+=wall(p.x+float(i)*ROUND)*(5.-abs(float(i)))/25.; // 주변을 섞어서 모서리를 둥글게
       return vec2(atan(r.x,r.y), atan(tan(clamp(p.y,-1.565,1.565))*HIGH/length(r))); }
@@ -80,9 +80,9 @@ if (gl) {
   // (모래시계가 도는 동안 받아 두므로 우주가 뜰 때 공도 이미 그 자리에 있음)
   const appear = () => { ready = true; box.classList.add("ready"); if (box.classList.contains("show")) draw(); };
   const load = (src, first) => { const im = new Image(); im.fetchPriority = first ? "high" : "auto"; im.src = src; return im.decode().then(() => im); };
-  const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261227-05" : "globe.webp?v=20261227-05"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
+  const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261227-06" : "globe.webp?v=20261227-06"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
   // 2026-12-22 사용자 "행성 바로 뜨게 할 방법 없어?" → 작은 그림(globe-s, 73KB)으로 공을 먼저 띄우고, 8K 그림이 오면 그 자리에서 바꿈. 화질은 최종적으로 이전과 같음
-  Promise.all([load("globe-s.webp?v=20261227-05", true), load("caps.webp?v=20261221-24", true)]).then(([s, c]) => {
+  Promise.all([load("globe-s.webp?v=20261227-06", true), load("caps.webp?v=20261221-24", true)]).then(([s, c]) => {
     put(1, c); put(0, s); appear();
     return load(big).then(im => { const small = gl.getParameter(gl.TEXTURE_BINDING_2D); put(0, im); gl.deleteTexture(small); if (!raf && box.classList.contains("show")) draw(); });
   }).catch(e => console.error("공 그림을 못 받음", e));

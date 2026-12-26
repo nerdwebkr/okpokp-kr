@@ -3,7 +3,7 @@
 from brush import *; import cv2
 from PIL import Image
 from student_photo import hide_original, paint_student_photo, paint_child_photo, paint_adult_photo, paint_front_right_photo, paint_cat_photo, paint_bunny_photo, paint_facing_photo, ADULT
-f=1600; CW=int(round(2*math.pi*f)); CH=5600; KK=.85; WX=2.7; BACK=-15.8; EYE=8.55
+f=1600; CW=int(round(2*math.pi*f)); CH=5600; KK=.85; WX=2.7; BACK=-15.0; EYE=7.75   # 2026-12-27 사용자 "칠판과의 거리가 너무 멀어" → 앞벽(칠판·교탁·문)을 0.8m 당김: 카메라~앞벽 8.55→7.75. 책상과 뒷벽은 카메라 기준 그대로(아래 줄 Y와 BACK도 0.8씩 당김), 방 깊이 15.8→15.0
 # 2026-12-21 사용자 "선생님 오른쪽은 다 날리고 ... 책상은 2쌍으로 뒤로 줄 세우고"
 # 2026-12-21 새 참고 사진: 중앙 통로 양쪽에 두 개씩 붙인 형태를 유지하고 뒤로 다섯 줄 반복 (4×5, 총 20자리).
 WALL,SIDE,CARPET,FLECK,CEIL='#c2cfd8','#b8c7ce','#a9b0b5','#959ea5','#e3e8eb'; SILVER,DARK,MESH='#c5cbd1','#233b46','#355563'; TOP,EDGE='#f7f8f7','#afb8bd'; WOODC,WOODD='#39434b','#293137'; BROWN='#4b3527'; WHITE='#f7f8f8'; GREY='#596871'
@@ -84,7 +84,7 @@ for y in np.arange(-.75,BACK,-.75):
     b.line((-WX,y,.003),(WX,y,.003),2,0,'#949ea5')
 for x in np.arange(-2.25,2.26,.75): b.line((x,0,3),(x,BACK,3),6,0,'#aebbc3')
 for y in np.arange(-.75,BACK,-.75): b.line((-WX,y,3),(WX,y,3),6,0,'#aebbc3')
-for y in (-1.15,-3.25,-5.40,-7.55,-9.65,-11.75,-13.85,-15.0): b.poly([(-.7,y,2.99),(.7,y,2.99),(.7,y-.75,2.99),(-.7,y-.75,2.99)],6,'#fafdff',0,6)
+for y in (-1.15,-3.25,-5.40,-7.55,-9.65,-11.75,-13.85): b.poly([(-.7,y,2.99),(.7,y,2.99),(.7,y-.75,2.99),(-.7,y-.75,2.99)],6,'#fafdff',0,6)
 for y0 in (0,BACK):
     for z,k in ((3,8),(0,6),(.13,4)): b.line((-WX,y0,z),(WX,y0,z),k,6)
     for x in (-WX,WX): b.line((x,y0,0),(x,y0,3),7,10)
@@ -93,7 +93,7 @@ for x in (-WX,WX):
 # 2026-12-21 사용자 참고 사진: 왼쪽 흰 창틀과 불투명 유리, 오른쪽 짙은 남색 문
 W=lambda y,z:(-WX,y,z)
 G='#a5bdc0'; frame='#e8edef'
-for y0,y1 in ((-.12,-2.2),(-2.2,-4.3),(-4.3,-6.4),(-6.4,-8.5),(-8.5,-10.5),(-10.5,-12.6),(-12.6,-14.5),(-14.5,BACK+.13)):
+for y0,y1 in ((-.12,-2.2),(-2.2,-4.3),(-4.3,-6.4),(-6.4,-8.5),(-8.5,-10.5),(-10.5,-12.6),(-12.6,BACK+.13)):
     Q=[W(y0,2.9),W(y1,2.9),W(y1,.18),W(y0,.18)]
     b.fill(Q,G)
     b.poly(Q,11,None,0,3,frame)
@@ -414,7 +414,7 @@ def vacate_seat(x, y, who, **flags):
 # 2026-12-27 사용자 "앞면도 뒷면과 같이 좁히면서 전체적으로 뒷공간을 없애줄래? 공백이 너무 커" ("앞줄 화면에서 뒷자리 뒷공간")
 # → 모든 줄의 좌우 간격을 뒷줄과 같게(SX) 좁히고, 앞 두 줄을 카메라 쪽으로 0.8m 당김(-2.0→-2.8, -4.65→-5.45).
 # 칠판 쪽을 볼 때 두 번째 줄과 카메라 사이 빈 바닥이 3.9m→3.1m로 줄어 뒤 두 줄(카메라에서 2.45m·5.1m)과 비슷해짐.
-SX=dict(zip((-1.79,1.79,-.93,.93),RX)); F1,F2=-2.8,-5.45   # 옛 X → 새 X (RX와 같은 간격)
+SX=dict(zip((-1.79,1.79,-.93,.93),RX)); F1,F2=-2.0,-4.65   # 앞벽을 당기면서 카메라 기준 거리는 -2.8,-5.45 때와 같음   # 옛 X → 새 X (RX와 같은 간격)
 def _front(x,y1,y2):                                  # x = 옛 X를 새 X로 바꾸는 함수
     lecture(y1,[(x(-1.79),None),(x(-.93),('sleep','messy','#8a9b84',INK)),(x(.93),None),(x(1.79),('write','bun',PINK,BROWN))],front_right_x=x(1.79),bunny_x=x(-.93))
     lecture(y2,[(x(-1.79),None),(x(-.93),None)])
@@ -440,14 +440,14 @@ def rear_lecture(Y, cat_x=None, nap_x=None, xs=(-1.79,1.79,-.93,.93)):
 # 뒤쪽 두 줄(4·5번째)만 책상을 0.25m씩 통로 쪽으로 모아(안쪽 ±.93→±.68, 바깥 ±1.79→±1.54) 통로를 좁힘.
 # 폰으로 뒤를 볼 때 고양이와 아이가 화면 양끝에 잘리지 않고 가운데로 모여 보이게. (같은 날 앞·가운데 줄도 같은 간격으로 바꿈, 위 SX)
 def _rear_new():
-    rear_lecture(-13.65,xs=RX)
-    rear_lecture(-11.0,cat_x=-RX[3],nap_x=RX[3],xs=RX)
+    rear_lecture(-12.85,xs=RX)                       # 12-27 앞벽 당김에 맞춰 0.8씩 (카메라 기준 그대로)
+    rear_lecture(-10.2,cat_x=-RX[3],nap_x=RX[3],xs=RX)
 def _rear_old():
     rear_lecture(-13.65)
     rear_lecture(-11.0,cat_x=-.93,nap_x=.93)
 same_random_after(_rear_new,_rear_old)
 # 가운데 줄은 카메라 바로 좌우(통로 쪽)에 배치. 벽쪽 책상을 먼저 그려 깊이 순서 유지.
-lecture(-8.3,[(x,None) for x in RX],'front')   # 2026-12-27 가운데 줄도 같은 간격으로
+lecture(-7.5,[(x,None) for x in RX],'front')   # 2026-12-27 가운데 줄도 같은 간격으로
 # ---- 지구본에 씌울 그림: 앞벽 한가운데에는 실제 화면(선생님 사진·문서·프로젝터 포함)을 얹음
 def arr(br): return np.ndarray((br.s.get_height(),br.s.get_width(),4),np.uint8,bytes(br.s.get_data())).copy()
 A,Fg=arr(bg),arr(b); al=Fg[...,3:].astype(np.uint16); full=(Fg.astype(np.uint16)+A.astype(np.uint16)*(255-al)//255).clip(0,255).astype(np.uint8)[...,:3]
