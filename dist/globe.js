@@ -143,7 +143,7 @@ function step(ms) {                                                             
     if (spin.t === 1) { spin = null; unfold(); }
     return true;
   }
-  if (open) { open = Math.min(1, open + ms / 2200); if (open === 1) { draw(); stop(); location.hash = "room"; return false; } }   // hash(기록 남김) = 강의실에서 뒤로 가기 하면 우주로
+  if (open) { open = Math.min(1, open + ms / UNFOLD); if (open === 1) { draw(); stop(); location.hash = "room"; return false; } }   // hash(기록 남김) = 강의실에서 뒤로 가기 하면 우주로
   if (!open) { if (!drag) beat += ms; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-ms / 180)); }  // 손으로 굴리는 동안엔 뜨는 걸 멈춤
   if (!open && !drag) {                                                               // 놓으면 던진 쪽으로 구르다가 옆으로 천천히 계속 돎
     roll(push[0] * ms, push[1] * ms); const slow = calm ? 0 : (push[0] < 0 ? -.0003 : .0003), fade = Math.exp(-ms / 450);
@@ -155,7 +155,8 @@ function loop(now) { const ms = Math.min(50, now - (last || now - 16)); last = n
 function stop() { cancelAnimationFrame(raf); raf = 0; last = 0; }
 // 2026-12-26 사용자 "다시 모래시계가 제일 처음에" → 모래시계는 맨 앞에서 끝났으므로 공을 누르면 모래시계 없이 바로 진행
 // 2026-12-26 사용자 "구를 누르면 구를 한바퀴 돌리고 화면으로 이어지는 흐름" → 누르면 먼저 한 바퀴(SPIN) 돌고, 다 돌면 펼치기 시작
-const SPIN = 900;                                                                    // 한 바퀴 도는 시간(1000 = 1초). 2026-12-26 사용자 "조금 더 빠르게" → 1.2초에서 0.9초로
+// 2026-12-26 사용자 "한바퀴 도는 시간을 더 줄이고 강의실까지 2.5초 안으로" → 한 바퀴 0.6초 + 펼침 1.8초 = 2.4초 (전에는 0.9초 + 2.2초)
+const SPIN = 600, UNFOLD = 1800;                                                     // 한 바퀴 도는 시간, 펼쳐지는 시간(1000 = 1초)
 let spin = null;                                                                     // 도는 중이면 { t: 0~1 진행, y0: 시작 각도, d: 방향 }
 function unfold() {                                                                  // 펼치기 시작
   from = [yaw - Math.round(yaw / TAU) * TAU, pitch]; open = .0001; box.classList.add("ready", "open");  // 눈높이로 돌아오면서 앞면이 오게

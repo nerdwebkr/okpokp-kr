@@ -58,7 +58,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #globe>*{position:absolute}
 /* 2026-12-21 사용자 "태양계 행성들은 사라지고 우리 구만 남았는데?" → 구체와 행성을 별도 레이어로 분리. */
 #globe::before{content:"";position:absolute;inset:0;background:#000;z-index:0;pointer-events:none;opacity:1}
-#globe.open::before{opacity:0;transition:opacity 1.4s ease-in .6s}
+#globe.open::before{opacity:0;transition:opacity 1.15s ease-in .5s} /* 펼침(globe.js UNFOLD 1.8초) 안에 검은 배경이 다 걷히게 */
 #space{inset:0;z-index:2;overflow:hidden;pointer-events:none;background:transparent;opacity:1;transition:none}
 #solar{--s:min(100vw/1200,100vh/561);position:absolute;left:calc(50vw - 600*var(--s));top:calc(50vh - 280.5*var(--s));width:calc(1200*var(--s));height:calc(561*var(--s))}
 @media(max-aspect-ratio:1/1){#solar{--s:min(100vw/780,100vh/561)}} /* globe.js fitSolar()와 같은 계산: 스크립트가 오기 전에도 제자리 */
@@ -303,7 +303,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 <script src="formulas.js"></script>
 <script src="content.js?v=20261222-08"></script>
 <script src="hourglass.js?v=20261226-01"></script>
-<script src="globe.js?v=20261226-03"></script>
+<script src="globe.js?v=20261226-04"></script>
 <script src="room.js?v=20261226-01"></script>
 </body>
 </html>
