@@ -92,14 +92,49 @@ if (gl) {
 // 2026-12-21 사용자 "태양계 행성들은 사라지고 우리 구만 남았는데?" → 행성은 index.html에서 직접 표시.
 // JS는 태양계 전체 크기와 목성 자리에 들어갈 3D 구의 위치만 맞춘다.
 const solar = $("solar");
+// 2026-12-27 사용자 "휴대폰에선 지금 태양계 전체가 안보이는데 오른쪽 위에 map 만들어서 확대된 현재 위치 하얀 테두리 ... 손가락으로 확대 축소하면서
+// 맵을 줄였다 키웠다 또 움직이면서 태양계 탐방할 수 있게. 제일 첫 화면은 지금 처럼" → 세로 화면(tall)만: 두 손가락 = 확대·축소, 한 손가락(빈 곳) = 이동.
+// zoom = 처음 화면 대비 배율(태양계 전체가 들어오는 배율 ~ ZMAX), view = 화면 한가운데에 오는 태양계 그림(1200×561) 위 자리
+const ZMAX = 3, tall = () => innerWidth / innerHeight < 1;
+let zoom = 1, view = [600, 280.5], scale = 1;
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 function fitSolar(w,h) {
   const W = 1200, H = 561, jx = 600, jy = 292, jr = 120;
-  // PC는 태양계 전체, 세로형 화면은 중심 구체가 작아지지 않게 양옆 일부만 자른다.
-  const s = w/h < 1 ? Math.max(Math.min(w/W,h/H),Math.min(w/780,h/H)) : Math.min(w/W,h/H);
-  const x = w/h < 1 ? w/2-jx*s : (w-W*s)/2, y = (h-H*s)/2;
+  let s, x, y;
+  if (tall()) {
+    // 세로형 화면: 처음엔 중심 구체가 작아지지 않게 양옆 일부만 자른 크기(s0). 그다음은 손가락으로 키우고 줄이고 옮긴 대로
+    const s0 = Math.max(Math.min(w/W,h/H),Math.min(w/780,h/H));
+    zoom = clampN(zoom, Math.min(w/W,h/H) / s0, ZMAX); s = s0 * zoom;
+    const axis = (c, len, scr) => len * s <= scr ? len / 2 : clampN(c, scr / 2 / s, len - scr / 2 / s);   // 그림이 화면보다 작으면 가운데, 크면 끝이 화면 안으로 안 들어오게
+    view = [axis(view[0], W, w), axis(view[1], H, h)];
+    x = w/2 - view[0]*s; y = h/2 - view[1]*s;
+  } else { s = Math.min(w/W,h/H); x = (w-W*s)/2; y = (h-H*s)/2; }       // PC는 태양계 전체
   Object.assign(solar.style,{left:x+"px",top:y+"px",width:W*s+"px",height:H*s+"px"});
-  cx=x+jx*s; cy=y+jy*s; R=jr*s;
+  cx=x+jx*s; cy=y+jy*s; R=jr*s; scale = s;
+  frame(x, y, s, w, h);
 }
+// ---- 오른쪽 위 지도: 태양계 전체를 작게 그리고, 지금 화면에 보이는 곳을 하얀 네모로
+const map = $("map"), mapCv = map.querySelector("canvas"), mapBox = map.querySelector("i"), mctx = mapCv.getContext("2d");
+function frame(x, y, s, w, h) {                                                       // 하얀 네모 자리 맞추기
+  map.hidden = !tall(); if (map.hidden) return;
+  const k = map.clientWidth / 1200, l = clampN(-x / s, 0, 1200), t = clampN(-y / s, 0, 561), r = clampN((w - x) / s, 0, 1200), b = clampN((h - y) / s, 0, 561);
+  Object.assign(mapBox.style, { left: l * k + "px", top: t * k + "px", width: (r - l) * k + "px", height: (b - t) * k + "px" });
+}
+function drawMap() {                                                                  // 지도 그림: 행성은 지금 놓인 자리 그대로 (끌어 옮긴 것도 반영)
+  if (map.hidden) return;
+  const d = Math.min(3, devicePixelRatio || 1), mw = Math.round(map.clientWidth * d), mh = Math.round(mw * 561 / 1200);
+  if (mapCv.width !== mw) { mapCv.width = mw; mapCv.height = mh; }
+  mctx.fillStyle = "#000"; mctx.fillRect(0, 0, mw, mh); mctx.imageSmoothingQuality = "high";
+  const pc = (el, k) => parseFloat(el.style[k]) / 100;
+  for (const p of solar.querySelectorAll(".planet")) {
+    const im = p.querySelector("img"); if (!im.complete || !im.naturalWidth) continue;
+    const iw = pc(im, "width"), ih = pc(im, "height");                                // 사진 중 이 행성 칸에 보이는 부분만 잘라서
+    mctx.drawImage(im, -pc(im, "left") / iw * im.naturalWidth, -pc(im, "top") / ih * im.naturalHeight, im.naturalWidth / iw, im.naturalHeight / ih, pc(p, "left") * mw, pc(p, "top") * mh, pc(p, "width") * mw, pc(p, "height") * mh);
+  }
+  const gx = 600 / 1200 * mw, gy = 292 / 561 * mh, gr = 120 / 1200 * mw, g = mctx.createRadialGradient(gx - gr * .35, gy - gr * .35, gr * .1, gx, gy, gr);   // 가운데 강의실 공
+  g.addColorStop(0, "#eef2f4"); g.addColorStop(1, "#7f939d"); mctx.fillStyle = g; mctx.beginPath(); mctx.arc(gx, gy, gr, 0, TAU); mctx.fill();
+}
+for (const im of solar.querySelectorAll(".planet img")) im.addEventListener("load", drawMap);
 // 2026-12-26 사용자 "다른 행성들 클릭하거나 드래그해서 위치 아무곳에나 막 놓을 수 있도록"
 // → 태양을 뺀 행성 7개를 마우스·손가락으로 끌어서 아무 데나 놓음. 자리는 태양계 그림 크기에 대한 %로 적어서 창 크기가 바뀌어도 같은 곳에 있음
 // 행성 한가운데가 화면 밖으로 나가지는 않게 막음. 새로고침하면 원래 자리로 돌아감
@@ -118,7 +153,7 @@ function grab(p, e) {                                                           
   const move = ev => {
     if (ev.pointerId !== e.pointerId) return;
     const x = clamp(x0 + ev.clientX - sx, -r.left - hw, innerWidth - r.left - hw), y = clamp(y0 + ev.clientY - sy, -r.top - hh, innerHeight - r.top - hh);
-    p.style.left = x / r.width * 100 + "%"; p.style.top = y / r.height * 100 + "%";
+    p.style.left = x / r.width * 100 + "%"; p.style.top = y / r.height * 100 + "%"; drawMap();
   };
   const end = ev => { if (ev.pointerId !== e.pointerId) return; p.classList.remove("held"); p.removeEventListener("pointermove", move); p.removeEventListener("pointerup", end); p.removeEventListener("pointercancel", end); };
   p.addEventListener("pointermove", move); p.addEventListener("pointerup", end); p.addEventListener("pointercancel", end);
@@ -131,6 +166,9 @@ function fit() {                                                                
   const d = Math.min(3, Math.max(1.5, devicePixelRatio || 1), limit / Math.max(w, h), Math.sqrt(12000000 / (w*h)));
   fitSolar(w,h);
   cv.width = Math.round(w * d); cv.height = Math.round(h * d); if (gl) gl.viewport(0, 0, cv.width, cv.height);
+  placeBall(); drawMap();
+}
+function placeBall() {                                                               // 공 그늘과 누르는 자리를 공에 맞춤
   Object.assign(floor.style, { width: R * 2.1 + "px", height: R * .34 + "px", left: cx - R * 1.05 + "px", top: cy + R * .93 + "px" }); // 바닥에 닿은 그늘
   Object.assign(hit.style, { width: R * 2 + "px", height: R * 2 + "px", left: cx - R + "px", top: cy - R + "px" }); hit.style.setProperty("--r", R + "px");
 }
@@ -205,7 +243,33 @@ hit.addEventListener("focus", () => { if (hit.matches(":focus-visible")) over = 
 hit.onclick = () => { if (!moved) enter(); moved = false; };
 addEventListener("resize", () => { if (box.classList.contains("show")) { fit(); draw(); } });
 
-window.showGlobe = () => { stop(); box.classList.remove("open"); open = 0; spin = null; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); draw(); raf = requestAnimationFrame(loop); }; // 지구본 보이기 (바로 한 장 그려서 지난 장면이 비치지 않게)
+// ---- 휴대폰에서 손가락으로 태양계 둘러보기 (세로 화면만). 행성 끌기·공 굴리기는 원래대로 그 위를 누르면 됨
+const fingers = new Map();                                                           // 지금 화면에 닿은 손가락들 (번호 → 마지막 자리)
+function look(dx, dy, k, mx, my) {                                                   // dx,dy만큼 옮기고, (mx,my)를 중심으로 k배
+  const w = innerWidth, h = innerHeight, s0 = scale, p = [view[0] + (mx - w / 2) / s0, view[1] + (my - h / 2) / s0];   // 손가락 가운데 밑에 있던 태양계 자리
+  zoom *= k; const s1 = s0 * k;
+  view = [p[0] - (mx + dx - w / 2) / s1, p[1] - (my + dy - h / 2) / s1];             // 그 자리가 계속 손가락 밑에 오게
+  fitSolar(w, h); placeBall(); draw();
+}
+box.addEventListener("pointerdown", e => {
+  if (!tall() || open || spin) return;
+  if (fingers.size === 1 && !fingers.has(e.pointerId)) {                              // 두 번째 손가락: 행성·공 위여도 확대·축소로
+    e.stopPropagation(); e.preventDefault(); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (e.target.closest("#enter")) moved = true; return;   // moved = 손을 떼도 공 누르기로 안 침
+  }
+  if (e.target.closest(".planet, #enter")) return;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+}, true);
+addEventListener("pointermove", e => {
+  const f = fingers.get(e.pointerId); if (!f || open || spin) return;
+  if (fingers.size === 1) { look(e.clientX - f[0], e.clientY - f[1], 1, f[0], f[1]); fingers.set(e.pointerId, [e.clientX, e.clientY]); return; }
+  const [a, b] = [...fingers.entries()].slice(0, 2), other = a[0] === e.pointerId ? b[1] : a[1];
+  const d0 = Math.hypot(f[0] - other[0], f[1] - other[1]), d1 = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
+  const mx = (f[0] + other[0]) / 2, my = (f[1] + other[1]) / 2;
+  look((e.clientX - f[0]) / 2, (e.clientY - f[1]) / 2, d0 > 4 ? d1 / d0 : 1, mx, my); fingers.set(e.pointerId, [e.clientX, e.clientY]);
+});
+for (const t of ["pointerup", "pointercancel"]) addEventListener(t, e => fingers.delete(e.pointerId));
+
+window.showGlobe = () => { stop(); zoom = 1; view = [600, 280.5]; fingers.clear(); box.classList.remove("open"); open = 0; spin = null; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); draw(); raf = requestAnimationFrame(loop); }; // 지구본 보이기 (바로 한 장 그려서 지난 장면이 비치지 않게)
 window.hideGlobe = () => { stop(); box.classList.remove("show"); };                  // 지구본 치우기
 window.globeOK = works;                                                              // 3D를 못 쓰는 기기면 바로 강의실로
 window.globeTest = { set(o, x, y = 0) { stop(); spin = null; beat = near = 0; yaw = -x; pitch = 0; roll(0, y); open = o; from = [yaw, pitch]; box.classList.toggle("open", o > 0); draw(); }, get pose() { return [yaw, pitch]; } };

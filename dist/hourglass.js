@@ -10,9 +10,8 @@ window.tex = tex;                                                 // 다른 파�
 const land = $("land"), cv = $("hg"), ctx = cv.getContext("2d");
 const N = 100, TAU = Math.PI * 2;
 // 2026-12-21 사용자 "모래시계만 크롭해서 바꿔줘" → 실제 사진만 오려 같은 회전 애니메이션으로 표시.
+// 2026-12-27 사용자 "랜딩에서 모래시계 빼자. 숫자만 넣고" → 사진은 안 받음(그림 안 그림). 모래알 계산은 그대로 둬서 숫자가 올라가는 빠르기·2.5초는 같음
 const photo = new Image();
-photo.onload = () => { if (S && !land.classList.contains("out")) draw(performance.now()); };
-photo.src = "hourglass-photo.webp";
 let S, H, R, r, neck, dpr, grains;                       // 크기들: H=위아래 반 높이, R=유리 반지름, r=모래알 반지름
 let angle, spin, count, state, timer, half, raf = 0, last, acc = 0; // 진행 상태
 
