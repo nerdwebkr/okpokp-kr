@@ -80,9 +80,9 @@ if (gl) {
   // (모래시계가 도는 동안 받아 두므로 우주가 뜰 때 공도 이미 그 자리에 있음)
   const appear = () => { ready = true; box.classList.add("ready"); if (box.classList.contains("show")) draw(); };
   const load = (src, first) => { const im = new Image(); im.fetchPriority = first ? "high" : "auto"; im.src = src; return im.decode().then(() => im); };
-  const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261227-06" : "globe.webp?v=20261227-06"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
+  const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261227-07" : "globe.webp?v=20261227-07"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
   // 2026-12-22 사용자 "행성 바로 뜨게 할 방법 없어?" → 작은 그림(globe-s, 73KB)으로 공을 먼저 띄우고, 8K 그림이 오면 그 자리에서 바꿈. 화질은 최종적으로 이전과 같음
-  Promise.all([load("globe-s.webp?v=20261227-06", true), load("caps.webp?v=20261221-24", true)]).then(([s, c]) => {
+  Promise.all([load("globe-s.webp?v=20261227-07", true), load("caps.webp?v=20261221-24", true)]).then(([s, c]) => {
     put(1, c); put(0, s); appear();
     return load(big).then(im => { const small = gl.getParameter(gl.TEXTURE_BINDING_2D); put(0, im); gl.deleteTexture(small); if (!raf && box.classList.contains("show")) draw(); });
   }).catch(e => console.error("공 그림을 못 받음", e));

@@ -3,7 +3,8 @@
 from brush import *; import cv2
 from PIL import Image
 from student_photo import hide_original, paint_student_photo, paint_child_photo, paint_adult_photo, paint_front_right_photo, paint_cat_photo, paint_bunny_photo, paint_facing_photo, ADULT
-f=1600; CW=int(round(2*math.pi*f)); CH=2400; WX=2.7; BACK=-15.0; EYE=7.75   # 2026-12-27 사용자 "칠판과의 거리가 너무 멀어" → 앞벽(칠판·교탁·문)을 0.8m 당김: 카메라~앞벽 8.55→7.75. 책상과 뒷벽은 카메라 기준 그대로(아래 줄 Y와 BACK도 0.8씩 당김), 방 깊이 15.8→15.0
+f=1600; CW=int(round(2*math.pi*f)); CH=5400; WX=2.7; BACK=-15.0; EYE=7.75   # 2026-12-27 사용자 "칠판과의 거리가 너무 멀어" → 앞벽(칠판·교탁·문)을 0.8m 당김: 카메라~앞벽 8.55→7.75. 책상과 뒷벽은 카메라 기준 그대로(아래 줄 Y와 BACK도 0.8씩 당김), 방 깊이 15.8→15.0
+# 2026-12-27 사용자 "천장이 중간에 끊켜있어서 ... 전체가 다 정육면체로 이어진 느낌" → 띠 높이 CH 2400→5400. 벽 그림 위아래로 천장·바닥을 더 그려 폰에서 끊김 없이 보이게(아래 face()의 -up/-dn 그림)
 # 2026-12-21 사용자 "선생님 오른쪽은 다 날리고 ... 책상은 2쌍으로 뒤로 줄 세우고"
 # 2026-12-21 새 참고 사진: 중앙 통로 양쪽에 두 개씩 붙인 형태를 유지하고 뒤로 다섯 줄 반복 (4×5, 총 20자리).
 WALL,SIDE,CARPET,FLECK,CEIL='#c2cfd8','#b8c7ce','#a9b0b5','#959ea5','#e3e8eb'; SILVER,DARK,MESH='#c5cbd1','#233b46','#355563'; TOP,EDGE='#f7f8f7','#afb8bd'; WOODC,WOODD='#39434b','#293137'; BROWN='#4b3527'; WHITE='#f7f8f8'; GREY='#596871'
@@ -75,7 +76,7 @@ def band(z,edge,col):      # 천장/바닥: 벽과 만나는 선부터 화면 �
 band(.13,CH+5,GREY); band(0,CH+5,CARPET); band(3,-5,CEIL)
 for k in range(1500):
     x,y=R.uniform(-WX+.1,WX-.1),R.uniform(BACK+.1,-.1); r=rho(x,y)
-    if r<2: continue
+    if r<1: continue   # 2026-12-27 2→1m: 폰에서 발밑 가까운 바닥까지 보이게 돼서 무늬도 더 가까이까지
     p=b.proj([(x,y,0)])[0]; l=R.uniform(26,60)/r**.8; b.s2([p,(p[0]+l,p[1]+R.uniform(-1.5,1.5))],R.uniform(2,3.6),FLECK,.5)
 # 회색 타일 바닥과 흰 천장
 for x in np.arange(-2.25,2.26,.75):
@@ -448,13 +449,26 @@ same_random_after(_rear_new,_rear_old)
 lecture(-7.5,[(x,None) for x in RX],'front')   # 2026-12-27 가운데 줄도 같은 간격으로
 # ---- 띠를 네 벽으로 펴기
 def arr(br): return np.ndarray((CH,br.s.get_width(),4),np.uint8,bytes(br.s.get_data())).copy()
-A,Fg=arr(bg),arr(b); al=Fg[...,3:].astype(np.uint16); full=(Fg.astype(np.uint16)+A.astype(np.uint16)*(255-al)//255).clip(0,255).astype(np.uint8)
-def face(img,yaw,k):
-    w_,h_=int(3208*k),int(2000*k); u,v=np.meshgrid((np.arange(w_)+.5)/k-1604,(np.arange(h_)+.5)/k-1000); u=u.astype(np.float32); v=v.astype(np.float32)
+A,Fg=arr(bg),arr(b); del bg
+full=np.empty_like(A)
+for i in range(0,CH,600):                            # 메모리 아끼려고 600줄씩 합성
+    a,g=A[i:i+600].astype(np.uint16),Fg[i:i+600].astype(np.uint16); al=g[...,3:]
+    full[i:i+600]=(g+a*(255-al)//255).clip(0,255).astype(np.uint8)
+def face(img,yaw,k,v0=-1000,h=2000):
+    # v0,h = 벽 그림에서 눈높이 기준 세로 범위(px). 기본값이 원래 3208×2000 가운데 그림
+    w_,h_=int(3208*k),int(h*k); u,v=np.meshgrid((np.arange(w_)+.5)/k-1604,(np.arange(h_)+.5)/k+v0); u=u.astype(np.float32); v=v.astype(np.float32)
     x=((np.arctan(u/f)+math.radians(yaw))*f+CW/2)%CW; y=v/np.hypot(u,f)*f+CH/2; pad=np.concatenate([img,img[:,:8]],1)
     return cv2.remap(pad,(x-.5).astype(np.float32),(y-.5).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 def un(a): m=a[...,3:]/255.; c=np.where(m>0,np.minimum(255,a[...,:3]/np.maximum(m,1e-3)),0).astype(np.uint8); return Image.fromarray(np.dstack([c[...,::-1],a[...,3]]))
+# 2026-12-27 위(-up)·아래(-dn) 그림: 가운데 그림 바로 위/아래 1600px(눈에서 벽까지 거리의 1.62배 높이까지, 폰이 앞↔뒤로 돌 때 모서리까지 덮음).
+# 폰에서만 받아 쓰고 거의 민무늬 천장·바닥이라 절반 크기(1604×800)로 줄여 저장: 폰 메모리 절약(원래 크기면 9장에 약 185MB 더 씀)
+def strips(img,yaw,name,rgb=True):
+    for tag,v0 in (('up',-2600),('dn',1000)):
+        a=cv2.resize(face(img,yaw,1,v0,1600),(1604,800),interpolation=cv2.INTER_AREA)
+        if not rgb and tag=='up' and a[...,3].max()==0: continue   # 앞 책상 층 위쪽은 비어 있어서 안 만듦
+        im=un(a); (im.convert('RGB') if rgb else im).save(O+name+'-'+tag+'.webp',lossless=True,method=4)
 O='../dist/'
 un(face(A,0,1)).convert('RGB').save(O+'room.webp',lossless=True,method=4); un(face(Fg,0,1)).save(O+'front.webp',lossless=True,method=4)
-for n,yw in (('right',90),('back',180),('left',270)): un(face(full,yw,1)).convert('RGB').save(O+n+'.webp',lossless=True,method=4)
+strips(A,0,'room'); strips(Fg,0,'front',False)
+for n,yw in (('right',90),('back',180),('left',270)): un(face(full,yw,1)).convert('RGB').save(O+n+'.webp',lossless=True,method=4); strips(full,yw,n)
 un(full).convert('RGB').save('pano.png')
