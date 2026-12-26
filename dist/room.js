@@ -31,7 +31,8 @@ let W, Ht, vw, vh, where = "room";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function size() {                                                  // 화면을 빈틈없이 덮는 그림 크기 구하기
   vw = innerWidth; vh = innerHeight; const narrow = vw / vh < 1.28; document.body.classList.toggle("narrow", narrow);
-  const h = vh - (narrow ? FOOT : 0); W = Math.max(vw, h * RATIO); Ht = W / RATIO;
+  // 2026-12-26 사용자 "휴대폰에서는 화면을 축소해서 한 화면에 다 보이게" → 세로로 긴 화면(narrow)은 그림 폭을 화면 폭에 맞춰 양옆이 안 잘리게 (남는 위아래는 빈 곳). 넓은 화면은 전처럼 꽉 채움
+  const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.min(vw, h * RATIO) : Math.max(vw, h * RATIO); Ht = W / RATIO;
   world.style.width = W + "px"; world.style.height = Ht + "px"; world.style.setProperty("--u", W / 100 + "px"); camera(false);
 }
 function camera(move) {                                            // where 값에 맞는 곳을 비추기
@@ -39,7 +40,8 @@ function camera(move) {                                            // where 값�
   if (!move) world.style.transitionDuration = "";                    // 느린 움직임을 꺼서 바로 따라오게
   let cx = .5, cy = .44, s = 1; const at = (p, k) => { cx = (p[0] + p[2] / 2) / 100; cy = (p[1] + p[3] / 2) / 100; s = k; };
   if (where === "land") at(POS.board, Math.max(vw / (W * bw / 100), vh / (Ht * bh / 100)));
-  const foot = document.body.classList.contains("narrow") ? FOOT : 0, x = clamp(vw / 2 - cx * W * s, vw - W * s, 0), y = clamp((vh - foot) / 2 - cy * Ht * s, vh - foot - Ht * s, 0);
+  const foot = document.body.classList.contains("narrow") ? FOOT : 0, sx = vw - W * s, sy = vh - foot - Ht * s;   // sx, sy = 화면에 남는 폭·높이 (그림이 화면보다 작으면 양수)
+  const x = sx >= 0 ? sx / 2 : clamp(vw / 2 - cx * W * s, sx, 0), y = sy >= 0 ? sy / 2 : clamp((vh - foot) / 2 - cy * Ht * s, sy, 0);   // 남으면 가운데, 모자라면 보고 싶은 곳에 맞추되 빈틈 없이
   world.style.transform = `translate(${x}px,${y}px) scale(${s})`;
 }
 
@@ -100,10 +102,14 @@ function place() {                                                   // 밝게 �
       for (const k of [0, 1]) { move(col + k * 2, y[k]); const p = $("pinL").children[col + k * 2].getBoundingClientRect(); wire(from, (p.top + p.bottom) / 2, to, y[k] + h[k] / 2); }
     }
   } else {                                                           // 폰: 게시판 오른쪽에 네 개를 세로로. 그림이 같아서 짝을 알 수 있음
-    const pw = Math.min(280, P.l - 40), ph = set(4, P.l - 28 - pw, pw), py = Math.max(12, P.y - ph / 2); move(4, py); wire(P.l, P.y, P.l - 24, py + ph / 2);
+    // 2026-12-26 폰은 강의실이 화면 폭에 맞게 작아져 위에 빈 곳이 생김 → 자리가 되면 영상 설명을 프로젝터 위 빈 곳에 넓게 놓음
+    const uw = Math.min(320, vw - 24), uh = set(4, clamp((P.l + P.r) / 2 - uw / 2, 12, vw - 12 - uw), uw), up = P.t - 22 - uh >= 12;
+    let pw, ph, py;
+    if (up) { ph = uh; py = P.t - 22 - uh; move(4, py); wire((P.l + P.r) / 2, P.t, tips[4].x + uw / 2, py + uh); }
+    else { pw = Math.min(280, P.l - 40); ph = set(4, P.l - 28 - pw, pw); py = Math.max(12, P.y - ph / 2); move(4, py); wire(P.l, P.y, P.l - 24, py + ph / 2); }
     const n = vh < 480 ? 2 : 1, x = B.r + 12, w = Math.min(300, (vw - x - 10 - 8 * (n - 1)) / n);   // n = 몇 줄로 나눌지 (눕힌 폰은 높이가 모자라서 두 줄)
     const h = [0, 1, 2, 3].map(i => set(i, x + i % n * (w + 8), w)), rows = n === 1 ? h : [Math.max(h[0], h[1]), Math.max(h[2], h[3])], all = rows.reduce((a, b) => a + b, 8 * (rows.length - 1));
-    let y = Math.max(Math.max(P.b, py + ph) + 12, Math.min(B.y - all / 2, vh - 12 - all)); rows.forEach((k, j) => { for (let c = 0; c < n; c++) move(j * n + c, y); y += k + 8; });
+    let y = Math.max(Math.max(P.b, up ? 0 : py + ph) + 12, Math.min(B.y - all / 2, vh - 12 - all)); rows.forEach((k, j) => { for (let c = 0; c < n; c++) move(j * n + c, y); y += k + 8; });
   }
   $("shadow").setAttribute("d", `M0 0H${vw}V${vh}H0Z${hole(B)}${hole(P)}`); $("wires").setAttribute("d", wires.join(""));
 }
