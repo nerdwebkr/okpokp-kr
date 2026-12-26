@@ -406,11 +406,11 @@ vacate_seat(.93,-4.65,('sit','long',PAPER,INK),cat=True)
 vacate_seat(1.79,-4.65,('sleep','short','#8a9b84',BROWN),nap_photo=True)
 # 2026-12-27 사용자 "고양이 지금보다 한칸 앞으로 ... 남자애는 그 왼쪽자리 ... 테이블과 의자 ... 반듯하게".
 # 카메라 뒤편에선 X의 부호가 반대로 보인다. 4번째 줄, 통로 오른쪽 고양이 / 통로 왼쪽 아이.
-def rear_lecture(Y, cat_x=None, nap_x=None):
+def rear_lecture(Y, cat_x=None, nap_x=None, xs=(-1.79,1.79,-.93,.93)):
     # 먼저 같은 줄의 의자 전부, 그다음 책상 전부. 옆자리 등받이가 상판을 덮지 않도록 한다.
     # 각 자리의 원래 난수 상태를 재사용해 두 번 그려도 같은 붓질이 나오게 한다.
     seats=[]
-    for X in (-1.79,1.79,-.93,.93):
+    for X in xs:
         flags=dict(cat=(X==cat_x),nap_photo=(X==nap_x))
         seats.append((X,flags,R.getstate()))
         desk(X,Y,None,'front',front_layer='chair',**flags)
@@ -419,8 +419,25 @@ def rear_lecture(Y, cat_x=None, nap_x=None):
         R.setstate(state)
         desk(X,Y,None,'front',front_layer='table',**flags)
     R.setstate(after)
-rear_lecture(-13.65)
-rear_lecture(-11.0,cat_x=-.93,nap_x=.93)
+# 2026-12-27 사용자 "뒷 자리들 보여줄 때 책상간의 간격을 좀 줄이는 솔루션" → "좌우 간격"으로 결정.
+# 뒤쪽 두 줄(4·5번째)만 책상을 0.25m씩 통로 쪽으로 모아(안쪽 ±.93→±.68, 바깥 ±1.79→±1.54) 통로를 좁힘.
+# 폰으로 뒤를 볼 때 고양이와 아이가 화면 양끝에 잘리지 않고 가운데로 모여 보이게. 앞 세 줄은 그대로.
+RX=(-1.54,1.54,-.68,.68)
+def same_random_after(new, old):
+    # 붓 떨림 난수는 선 길이에 따라 쓰는 개수가 달라서, 자리를 옮기면 뒤에 그리는 가운데 줄 붓질까지 바뀜.
+    # 그래서 옛 자리로 한 번 더 그려 본(아주 작은 버리는 캔버스에) 뒤의 난수 상태로 이어 가서 나머지 그림은 예전과 똑같이 유지.
+    global b
+    s0=R.getstate(); new(); real=b
+    R.setstate(s0); b=Cyl(CW,CH,.02,0); b.r=R
+    try: old()
+    finally: b=real
+def _rear_new():
+    rear_lecture(-13.65,xs=RX)
+    rear_lecture(-11.0,cat_x=-.68,nap_x=.68,xs=RX)
+def _rear_old():
+    rear_lecture(-13.65)
+    rear_lecture(-11.0,cat_x=-.93,nap_x=.93)
+same_random_after(_rear_new,_rear_old)
 # 가운데 줄은 카메라 바로 좌우(통로 쪽)에 배치. 벽쪽 책상을 먼저 그려 깊이 순서 유지.
 lecture(-8.3,[(x,None) for x in (-1.79,1.79,-.93,.93)],'front')
 # ---- 띠를 네 벽으로 펴기
