@@ -28,7 +28,7 @@ const clock = () => { const d = new Date(), m = d.getMinutes(), h = d.getHours()
 clock(); setInterval(clock, 20000);
 
 // ---- 카메라: 모래시계에서 강의실로 들어올 때 그림 전체를 옮기고 키움
-let W, Ht, vw, vh, half = 36.5, pan = 0, where = "room";              // half = 화면 한가운데에서 가장자리까지 보이는 각도(도), pan = 폰에서 밀어 돌릴 수 있는 각도(앞·뒤 가운데에서 좌우로)
+let W, Ht, vw, vh, half = 36.5, where = "room", zm = 1, zx = 0, zy = 0;   // half = 화면 한가운데에서 가장자리까지 보이는 각도(도), zm·zx·zy = 폰에서 손가락으로 확대한 배율과 옮긴 만큼(px)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function size() {                                                  // 화면을 빈틈없이 덮는 그림 크기 구하기
   vw = innerWidth; vh = innerHeight; const narrow = vw / vh < 1.28; document.body.classList.toggle("narrow", narrow);
@@ -43,13 +43,8 @@ function size() {                                                  // 화면을 
   // 그보다 멀면 벽 그림 위아래가 화면보다 짧아지는데, 그림 맨 위는 민무늬 천장·맨 아래는 민무늬 바닥이라 남는 곳을 같은 색으로 칠해 이어 보이게 함(아래 view 배경)
   const NEAR = 1.6;                                                     // 12-27 처음 1.1 → "조금만 더 멀리" 1.25 → "앞 화면 끝자리가 짤려"로 1.6 (1.25·1.6·1.8·2.0 비교 그림 중 추천)
   const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.max(vw, h / NEAR) : Math.min(Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
-  const eye = (h / 2).toFixed(1);                                      // 눈높이(화면 세로 가운데) 위는 천장색, 아래는 바닥색 (벽 그림 맨 위·아래 색과 같음)
-  view.style.background = narrow ? `linear-gradient(#e3e8eb ${eye}px, #a9b0b5 ${eye}px)` : "";
   half = Math.max(36.5, Math.atan(vw / 2 / (W * .714286)) * 57.2958 + 1.5);   // 멀리서 보면 옆으로 더 넓게 보이므로 그만큼 옆벽 조각도 그림
-  // 폰에서 밀어 돌릴 수 있는 범위: 화면 가장자리가 보고 있는 벽(앞 또는 뒤)의 모서리(±45도)에 닿을 때까지. 그래서 앞·뒤 벽의 사람은 밀면 다 보임
-  // (12-27 처음엔 벽 그림이 위아래를 다 덮는 만큼(약 15도)으로 막았지만, 남는 곳을 천장·바닥색으로 칠하면서 넓힘)
-  const hf = Math.atan(vw / 2 / (W * .714286)) * 57.2958;
-  pan = narrow ? Math.max(0, 45 - hf) : 0;
+  zm = 1; zx = zy = 0;                                                 // 창 크기가 바뀌면 손가락 확대는 처음으로
   world.style.width = W + "px"; world.style.height = Ht + "px"; world.style.setProperty("--u", W / 100 + "px"); camera(false);
 }
 function camera(move) {                                            // where 값에 맞는 곳을 비추기
@@ -59,7 +54,11 @@ function camera(move) {                                            // where 값�
   if (where === "land") at(POS.board, Math.max(vw / (W * bw / 100), vh / (Ht * bh / 100)));
   const foot = document.body.classList.contains("narrow") ? FOOT : 0, sx = vw - W * s, sy = vh - foot - Ht * s;   // sx, sy = 화면에 남는 폭·높이 (그림이 화면보다 작으면 양수)
   const x = sx >= 0 ? sx / 2 : clamp(vw / 2 - cx * W * s, sx, 0), y = sy >= 0 ? (vh - foot) / 2 - .507143 * Ht * s : clamp((vh - foot) / 2 - cy * Ht * s, sy, 0);   // 남으면 가운데(세로는 눈높이 .507143이 화면 한가운데 오게: 벽 그림이 눈높이 위아래로 똑같이 뻗어 있어서), 모자라면 보고 싶은 곳에 맞추되 빈틈 없이
-  world.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+  // 손가락 확대(zm, zx, zy)는 지금 화면 위에 한 번 더 겹쳐서: 화면 점 p → zm·p + (zx, zy)
+  world.style.transform = `translate(${zx}px,${zy}px) scale(${zm}) translate(${x}px,${y}px) scale(${s})`;
+  // 벽 그림 위·아래 남는 곳: 눈높이 위는 천장색, 아래는 바닥색 (벽 그림 맨 위·아래 색과 같음). 확대하면 눈높이도 따라 움직임
+  const eye = (zy + zm * (y + .507143 * Ht * s)).toFixed(1);
+  view.style.background = document.body.classList.contains("narrow") ? `linear-gradient(#e3e8eb ${eye}px, #a9b0b5 ${eye}px)` : "";
 }
 
 // ---- 360도 돌아보기: yaw = 지금 보는 방향(도). 0 앞, 90 오른쪽, 180 뒤, 270 왼쪽
@@ -75,7 +74,7 @@ function turn() {                                                    // yaw만�
 function roll(now) {                                                 // 매 장면마다: 목표로 돌거나, 관성으로 미끄러지기
   const ms = Math.min(40, now - (tick0 || now - 16)); tick0 = now;
   if (goal !== null) { const d = goal - yaw; yaw += d * (1 - Math.exp(-ms / 170)); if (Math.abs(d) < .05) { yaw = goal; goal = null; } }
-  else if (!drag) { yaw += speed * ms; speed *= Math.exp(-ms / 320); if (Math.abs(speed) < .002) speed = 0; const c = Math.round(yaw / 180) * 180; if (Math.abs(yaw - c) > pan) { yaw = c + Math.sign(yaw - c) * pan; speed = 0; } }   // 밀 수 있는 끝에서 멈춤
+  else { yaw += speed * ms; speed *= Math.exp(-ms / 320); if (Math.abs(speed) < .002) speed = 0; }   // 밀 수 있는 끝에서 멈춤
   turn(); spin = goal !== null || speed ? requestAnimationFrame(roll) : 0; if (!spin) tick0 = 0;
 }
 const go = () => { if (!spin) spin = requestAnimationFrame(roll); };
@@ -83,20 +82,40 @@ const still = matchMedia("(prefers-reduced-motion:reduce)");
 function lookAt(a) { goal = yaw + gapTo(a); speed = 0; if (still.matches) { yaw = goal; goal = null; turn(); } else go(); } // a 방향으로 돌기 (가까운 쪽으로)
 // 2026-12-26 사용자 "직접 드래그해서 강의실을 돌리는 게 아니라 화살표를 누르면 뒷자석들이 보이게 해줘. 그래야만 앉아있는 캐릭터 하나 하나에 기능을 넣을 수 있으니까"
 // → 손으로 끌기·휠로 돌리기를 없애고, 보는 방향을 앞(칠판)과 뒤(뒷자리) 두 곳으로만 고정. 화살표 한 번 = 반 바퀴. ← 는 왼쪽으로, → 는 오른쪽으로 돌아서 감
-function flip(k) {                                                   // 앞 ↔ 뒤 (폰에서 밀어 돌린 뒤에도 지금 보는 쪽의 반대편으로)
-  const from = goal ?? yaw; rear = Math.abs(((180 - from) % 360 + 540) % 360 - 180) >= 90;
+function flip(k) {                                                   // 앞 ↔ 뒤
+  unzoom(); const from = goal ?? yaw; rear = Math.abs(((180 - from) % 360 + 540) % 360 - 180) >= 90;
   const to = rear ? 180 : front(), d = ((k > 0 ? to - from : from - to) % 360 + 360) % 360;
   goal = from + k * d; speed = 0; if (still.matches) { yaw = goal; goal = null; turn(); } else go();
 }
-// ---- 밀어서 둘러보기 (폰처럼 세로로 긴 화면만): 2026-12-27 사용자 "balmingtiger.com 참고해서 모바일도" → 화면을 꽉 채우느라 잘린 양옆을 손가락으로 밀어서 봄. PC는 전처럼 화살표로만
-let drag = null, dragged = false;                                    // dragged = 방금 손가락을 밀었는지 (밀다가 뗀 걸 게시판·프로젝터 누르기로 치지 않게)
-view.addEventListener("pointerdown", e => { dragged = false; if (where === "room" && document.body.classList.contains("narrow") && !e.target.closest(".turn,#nav,#again")) { goal = null; speed = 0; drag = { x: e.clientX, x0: e.clientX, t: performance.now(), c: Math.round(yaw / 180) * 180 }; } });   // c = 지금 보는 쪽 가운데 (앞 0, 뒤 180)
-addEventListener("pointermove", e => {                               // 손가락이 움직인 만큼 그림도 따라 돎
-  if (!drag) return; const now = performance.now(), d = e.clientX - drag.x;
-  if (Math.abs(e.clientX - drag.x0) > 7) dragged = true; if (!dragged) return;
-  const deg = -d / (W * .714286) * 57.2958; yaw = clamp(yaw + deg, drag.c - pan, drag.c + pan); speed = speed * .6 + deg / Math.max(8, now - drag.t) * .4; drag.x = e.clientX; drag.t = now; turn();
+// ---- 손가락으로 확대·축소 (폰처럼 세로로 긴 화면만). PC는 전처럼 화살표로만
+// 2026-12-27 사용자 "구 눌러서 교실 들어간 다음에 교실도 손가락으로 확대 축소 되게 만들어줘. 지금처럼 왼쪽 오른쪽 살짝 움직이게 하는 게 아니라"
+// → 12-27의 "밀어서 좌우로 살짝 돌리기"를 없애고, 두 손가락으로 지금 화면을 사진처럼 확대(1~ZMAX배), 확대한 상태에서 한 손가락으로 끌면 이동.
+// 확대해도 처음 화면 밖으로는 안 나감. 화살표로 앞·뒤를 바꾸거나 우주로 나가면 처음 크기로
+const ZMAX = 3, fingers = new Map();
+let dragged = false;                                                 // dragged = 방금 손가락을 밀었는지 (밀다가 뗀 걸 게시판·프로젝터 누르기로 치지 않게)
+function zoomBy(dx, dy, k, mx, my) {                                 // dx,dy만큼 옮기고 (mx,my)를 중심으로 k배
+  const z = clamp(zm * k, 1, ZMAX); k = z / zm;
+  zx = mx + dx - (mx - zx) * k; zy = my + dy - (my - zy) * k; zm = z;   // 손가락 밑 그림이 계속 손가락 밑에
+  zx = clamp(zx, vw - vw * zm, 0); zy = clamp(zy, vh - vh * zm, 0); camera(false);
+}
+function unzoom() { if (zm !== 1 || zx || zy) { zm = 1; zx = zy = 0; camera(false); } }
+view.addEventListener("pointerdown", e => {
+  if (!fingers.size) dragged = false;
+  if (where !== "room" || !document.body.classList.contains("narrow") || e.target.closest(".turn,#nav,#again")) return;
+  fingers.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]);   // 지금 자리, 처음 자리
+  if (fingers.size > 1) dragged = true;
 });
-for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => { if (!drag) return; if (performance.now() - drag.t > 90 || still.matches) speed = 0; drag = null; go(); });
+addEventListener("pointermove", e => {
+  const f = fingers.get(e.pointerId); if (!f) return;
+  if (Math.hypot(e.clientX - f[2], e.clientY - f[3]) > 7) dragged = true;
+  if (fingers.size === 1) { if (dragged) zoomBy(e.clientX - f[0], e.clientY - f[1], 1, f[0], f[1]); }
+  else {
+    const o = [...fingers].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(f[0] - o[0], f[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
+    zoomBy((e.clientX - f[0]) / 2, (e.clientY - f[1]) / 2, d0 > 4 ? d1 / d0 : 1, (f[0] + o[0]) / 2, (f[1] + o[1]) / 2);
+  }
+  f[0] = e.clientX; f[1] = e.clientY;
+});
+for (const t of ["pointerup", "pointercancel"]) addEventListener(t, e => fingers.delete(e.pointerId));
 addEventListener("keydown", e => { if (where !== "room") return; if (e.key === "ArrowLeft") flip(-1); if (e.key === "ArrowRight") flip(1); });
 $("tl").onclick = () => flip(-1); $("tr").onclick = () => flip(1);
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => lookAt({ L: -22, C: 0, R: 22 }[b.dataset.x]));
@@ -171,7 +190,7 @@ function route() {
   clearTimeout(wait); showGuide(false);
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
-    where = h === "globe" ? "globe" : "land"; guide = true; goal = null; rear = false; yaw = 0; turn(); camera(false); view.inert = true;
+    where = h === "globe" ? "globe" : "land"; guide = true; goal = null; rear = false; yaw = 0; zm = 1; zx = zy = 0; fingers.clear(); turn(); camera(false); view.inert = true;
     if (h === "globe") { stopHourglass(); showGlobe(); } else { hideGlobe(); startHourglass(); }
     return;
   }
