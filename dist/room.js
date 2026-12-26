@@ -27,7 +27,7 @@ const clock = () => { const d = new Date(), m = d.getMinutes(), h = d.getHours()
 clock(); setInterval(clock, 20000);
 
 // ---- 카메라: 모래시계에서 강의실로 들어올 때 그림 전체를 옮기고 키움
-let W, Ht, vw, vh, half = 36.5, where = "room";                       // half = 화면 한가운데에서 가장자리까지 보이는 각도(도)
+let W, Ht, vw, vh, half = 36.5, pan = 0, where = "room";              // half = 화면 한가운데에서 가장자리까지 보이는 각도(도), pan = 폰에서 밀어 돌릴 수 있는 각도(앞·뒤 가운데에서 좌우로)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function size() {                                                  // 화면을 빈틈없이 덮는 그림 크기 구하기
   vw = innerWidth; vh = innerHeight; const narrow = vw / vh < 1.28; document.body.classList.toggle("narrow", narrow);
@@ -35,8 +35,15 @@ function size() {                                                  // 화면을 
   // 2026-12-27 사용자 "지금 사이트보면 너무 가까워. 사진처럼 좀 띄워주라" → 두 안(A: 천장부터 바닥까지 다 보임, B: 중간) 중 "중간 거리로" 결정.
   // 넓은 화면에서 그림 폭을 화면 높이 ÷ FAR보다 크게 하지 않아 조금 멀리서 봄. FAR가 클수록 멀어짐 (.892857이면 벽 그림 높이 89.286u 전체가 보임, .5625면 예전처럼 꽉 채움)
   const FAR = .676;
-  const h = vh - (narrow ? FOOT : 0); W = Math.min(narrow ? Math.min(vw, h * RATIO) : Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
+  // 2026-12-27 사용자 "모바일에서는 지금 위 아래 여백이 생겨있는데 여백 없어졌음 좋겠어. balmingtiger.com 이 사이트를 참고해서" → 12-26의 "한 화면에 다 보이게"를 바꿈.
+  // 세로로 긴 화면도 참고 사이트처럼 화면을 꽉 채움: 벽 그림 높이(폭의 0.892857배)가 화면 높이보다 크게. 벽 조각이 만나는 곳은 위아래가 조금 짧아 보여서(최대 약 9%) .80으로 넉넉히.
+  // 대신 양옆이 잘리므로 손가락으로 밀어서 둘러본다(아래 "밀어서 둘러보기")
+  const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.max(vw, h / .80) : Math.min(Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
   half = Math.max(36.5, Math.atan(vw / 2 / (W * .714286)) * 57.2958 + 1.5);   // 멀리서 보면 옆으로 더 넓게 보이므로 그만큼 옆벽 조각도 그림
+  // 벽마다 평평한 그림 한 장이라 벽 가운데에서 α도 떨어진 곳은 위아래 높이가 cos α배로 줄어듦 → 모서리 쪽을 보면 화면 위아래에 빈 곳이 생김.
+  // 그래서 화면 가장자리에서도 벽 그림이 위아래를 다 덮는 만큼만 밀어 돌리게 함 (390×844 폰에서 약 15도)
+  const hf = Math.atan(vw / 2 / (W * .714286)), r = (vh / 2) / (.446429 * W);
+  pan = narrow ? Math.max(0, (Math.acos(Math.min(1, r * Math.cos(hf))) - hf) * 57.2958) : 0;
   world.style.width = W + "px"; world.style.height = Ht + "px"; world.style.setProperty("--u", W / 100 + "px"); camera(false);
 }
 function camera(move) {                                            // where 값에 맞는 곳을 비추기
@@ -50,7 +57,7 @@ function camera(move) {                                            // where 값�
 }
 
 // ---- 360도 돌아보기: yaw = 지금 보는 방향(도). 0 앞, 90 오른쪽, 180 뒤, 270 왼쪽
-let yaw = 0, goal = null, spin = 0, tick0 = 0, rear = false;        // goal = 자동으로 돌아갈 방향, rear = 지금 뒤(뒷자리)를 보는지
+let yaw = 0, goal = null, spin = 0, tick0 = 0, rear = false, speed = 0;   // goal = 자동으로 돌아갈 방향, rear = 지금 뒤(뒷자리)를 보는지, speed = 손을 뗀 뒤 미끄러지는 속도
 const cube = $("cube"), faces = [...document.querySelectorAll(".face")].map(el => ({ el, a: -parseFloat(el.style.getPropertyValue("--a")) + (el.matches(".wl") ? -34.8 : el.matches(".wr") ? 34.8 : 0), h: el.matches(".mid3") ? 24.7 : 10.4 })); // a = 조각이 있는 방향, h = 조각 반너비(도)
 const gapTo = a => ((a - yaw) % 360 + 540) % 360 - 180;              // 지금 방향에서 a까지 가장 가까운 각도 차이
 function turn() {                                                    // yaw만큼 벽들을 돌리고, 안 보이는 조각은 숨김 (폰이 덜 힘들게)
@@ -62,18 +69,28 @@ function turn() {                                                    // yaw만�
 function roll(now) {                                                 // 매 장면마다: 목표로 돌거나, 관성으로 미끄러지기
   const ms = Math.min(40, now - (tick0 || now - 16)); tick0 = now;
   if (goal !== null) { const d = goal - yaw; yaw += d * (1 - Math.exp(-ms / 170)); if (Math.abs(d) < .05) { yaw = goal; goal = null; } }
-  turn(); spin = goal !== null ? requestAnimationFrame(roll) : 0; if (!spin) tick0 = 0;
+  else if (!drag) { yaw += speed * ms; speed *= Math.exp(-ms / 320); if (Math.abs(speed) < .002) speed = 0; const c = Math.round(yaw / 180) * 180; if (Math.abs(yaw - c) > pan) { yaw = c + Math.sign(yaw - c) * pan; speed = 0; } }   // 밀 수 있는 끝에서 멈춤
+  turn(); spin = goal !== null || speed ? requestAnimationFrame(roll) : 0; if (!spin) tick0 = 0;
 }
 const go = () => { if (!spin) spin = requestAnimationFrame(roll); };
 const still = matchMedia("(prefers-reduced-motion:reduce)");
-function lookAt(a) { goal = yaw + gapTo(a); if (still.matches) { yaw = goal; goal = null; turn(); } else go(); } // a 방향으로 돌기 (가까운 쪽으로)
+function lookAt(a) { goal = yaw + gapTo(a); speed = 0; if (still.matches) { yaw = goal; goal = null; turn(); } else go(); } // a 방향으로 돌기 (가까운 쪽으로)
 // 2026-12-26 사용자 "직접 드래그해서 강의실을 돌리는 게 아니라 화살표를 누르면 뒷자석들이 보이게 해줘. 그래야만 앉아있는 캐릭터 하나 하나에 기능을 넣을 수 있으니까"
 // → 손으로 끌기·휠로 돌리기를 없애고, 보는 방향을 앞(칠판)과 뒤(뒷자리) 두 곳으로만 고정. 화살표 한 번 = 반 바퀴. ← 는 왼쪽으로, → 는 오른쪽으로 돌아서 감
-const dragged = false;                                               // 끌어서 돌리던 때의 흔적: 이제 끌기가 없어서 늘 false (게시판·프로젝터 누르기에서 씀)
-function flip(k) {                                                   // 앞 ↔ 뒤
-  rear = !rear; const from = goal ?? yaw, to = rear ? 180 : front(), d = ((k > 0 ? to - from : from - to) % 360 + 360) % 360;
-  goal = from + k * d; if (still.matches) { yaw = goal; goal = null; turn(); } else go();
+function flip(k) {                                                   // 앞 ↔ 뒤 (폰에서 밀어 돌린 뒤에도 지금 보는 쪽의 반대편으로)
+  const from = goal ?? yaw; rear = Math.abs(((180 - from) % 360 + 540) % 360 - 180) >= 90;
+  const to = rear ? 180 : front(), d = ((k > 0 ? to - from : from - to) % 360 + 360) % 360;
+  goal = from + k * d; speed = 0; if (still.matches) { yaw = goal; goal = null; turn(); } else go();
 }
+// ---- 밀어서 둘러보기 (폰처럼 세로로 긴 화면만): 2026-12-27 사용자 "balmingtiger.com 참고해서 모바일도" → 화면을 꽉 채우느라 잘린 양옆을 손가락으로 밀어서 봄. PC는 전처럼 화살표로만
+let drag = null, dragged = false;                                    // dragged = 방금 손가락을 밀었는지 (밀다가 뗀 걸 게시판·프로젝터 누르기로 치지 않게)
+view.addEventListener("pointerdown", e => { dragged = false; if (where === "room" && document.body.classList.contains("narrow") && !e.target.closest(".turn,#nav,#again")) { goal = null; speed = 0; drag = { x: e.clientX, x0: e.clientX, t: performance.now(), c: Math.round(yaw / 180) * 180 }; } });   // c = 지금 보는 쪽 가운데 (앞 0, 뒤 180)
+addEventListener("pointermove", e => {                               // 손가락이 움직인 만큼 그림도 따라 돎
+  if (!drag) return; const now = performance.now(), d = e.clientX - drag.x;
+  if (Math.abs(e.clientX - drag.x0) > 7) dragged = true; if (!dragged) return;
+  const deg = -d / (W * .714286) * 57.2958; yaw = clamp(yaw + deg, drag.c - pan, drag.c + pan); speed = speed * .6 + deg / Math.max(8, now - drag.t) * .4; drag.x = e.clientX; drag.t = now; turn();
+});
+for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => { if (!drag) return; if (performance.now() - drag.t > 90 || still.matches) speed = 0; drag = null; go(); });
 addEventListener("keydown", e => { if (where !== "room") return; if (e.key === "ArrowLeft") flip(-1); if (e.key === "ArrowRight") flip(1); });
 $("tl").onclick = () => flip(-1); $("tr").onclick = () => flip(1);
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => lookAt({ L: -22, C: 0, R: 22 }[b.dataset.x]));
