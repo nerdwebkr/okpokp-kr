@@ -11,5 +11,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000)
     # 2026-12-21: 화면을 확대해도 공의 원본 투영은 눈높이·배율 1을 유지한다.
     pg.evaluate('document.getElementById("world").classList.remove("move"); document.getElementById("world").style.transform="translate(0px,0px) scale(1)"')
+    # 2026-12-27: PC 화면을 멀리서 보게 바꾼 뒤(room.js FAR)로 그림이 화면보다 작아지고 다가가는 움직임도 생겨서, 찍을 때만 움직임을 끄고 그림 폭을 원본 크기(2240)로 맞춘다. 안 맞추면 공에서 의자가 두 겹으로 보임
+    pg.evaluate('(()=>{const s=document.getElementById("world").style; s.transition="none"; s.width="2240px"; s.height="1260px"; s.setProperty("--u","22.4px")})()')
     pg.add_style_tag(content=".turn,#proj i{display:none!important}")         # 화살표와 깜빡이는 불은 빼고
     pg.wait_for_timeout(300); pg.screenshot(path="frontshot.png"); b.close()

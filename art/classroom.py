@@ -178,27 +178,34 @@ def draw_classroom(for_globe=False):
     for k in range(11): x=-L+.05+k*.076; b.stroke([P0(x,-1.2,R.uniform(.8,.93)),P0(x+.01,-1.2,.5),P0(x,-1.2,R.uniform(.08,.3))],3,WOODD)
     b.poly([P0(-L,-1.2,.96),P0(L,-1.2,.96),P0(L,-1.2,0),P0(-L,-1.2,0)],8.5,None,0,6); b.line(P0(0,-1.2,.94),P0(0,-1.2,.09),4,0); b.line(P0(-L,-1.2,.08),P0(L,-1.2,.08),5,2); b.stroke([P0(.035,-1.2,.87),P0(.04,-1.2,.83)],8)
     b.poly([P0(-L-.05,-1.25,1.02),P0(L+.05,-1.25,1.02),P0(L+.05,-1.25,.955),P0(-L-.05,-1.25,.955)],7.5,WOODC,0,5)
+    def limb(q,A,W,col,lw):
+        """팔·다리·소매: 두께가 부드럽게 줄어드는 면 + 가는 외곽선. A=(x,y,z) 뼈대, W=반두께(m)"""
+        L,Rr=[],[]
+        for i,(x,y,z) in enumerate(A):
+            a,c=A[max(i-1,0)],A[min(i+1,len(A)-1)]; dx,dz=c[0]-a[0],c[2]-a[2]; d=math.hypot(dx,dz) or 1; nx,nz=-dz/d*W[i],dx/d*W[i]
+            L.append(q(x+nx,y,z+nz)); Rr.append(q(x-nx,y,z-nz))
+        b.fill(b.spline3(L)+b.spline3(Rr[::-1]),col); b.stroke(L,lw,wob=.5); b.stroke(Rr,lw,wob=.5)
     def student(X,Y,pose,hair,top,hc,lw):
-        """뒤에서 본 학생. 좌표는 미터, 의자 가운데가 x=0"""
+        """뒤에서 본 학생. 좌표는 미터, 의자 가운데가 x=0
+        2026-12-27 사용자 "너무 근육질의 학생들이야" → 가는 팔, 좁고 처진 어깨, 조금 큰 머리로 다시 그림. 등 가운데 선은 없앰."""
         q=lambda x,z:P(X+x,Y-.47,z); S=lambda A,w=1,c=INK:b.stroke([q(*p) for p in A],lw*w,c); F=lambda A,c,sm=True:b.fill([q(*p) for p in A],c,0,sm)
-        low={'write':-.045,'sleep':-.19,'chin':-.03}.get(pose,0); hx={'write':.015,'sleep':.1,'chin':.06,'turn':-.01}.get(pose,0); hz=1.15+low; sh=.985+low*.45
-        # 팔 (몸통보다 먼저)
-        def arm(s,E,H):
-            A=[(s*.15,sh),(s*.215,sh-.04),E,H]; k=lw*5.2/1.0; w=.085*1600/rho(X,Y-.47)
-            st=R.getstate(); b.stroke([q(*p) for p in A],w+lw*1.9,INK,wob=.6); R.setstate(st); b.stroke([q(*p) for p in A],w,top,wob=.6)
+        q3=lambda x,y,z:P(X+x,Y-.47+y,z); shade='#%02x%02x%02x'%tuple(int(int(top[k:k+2],16)*.86) for k in (1,3,5))
+        low={'write':-.03,'sleep':-.19,'chin':-.02}.get(pose,0); hx={'write':.012,'sleep':.1,'chin':.035,'turn':-.01}.get(pose,0); hz=1.15+low; sh=.972+low*.45; K=1.16
+        # 팔 (몸통보다 먼저): 어깨에서 팔꿈치까지 내려와 책상 위로 뻗음
         for s in (-1,1):
-            if pose=='hand' and s==1: continue
-            if pose=='chin' and s==1: arm(1,(.25,.80),(.12,1.0)); continue
-            arm(s,(s*(.30 if pose in('write','sleep') else .265),.80),(s*(.25 if pose!='sleep' else .34),.765))
-        if pose=='hand':
-            arm(1,(.275,1.12),(.265,1.30)); F([(.235,1.31),(.225,1.40),(.25,1.45),(.29,1.44),(.30,1.36),(.29,1.30)],PAPER); S([(.235,1.31),(.222,1.39),(.24,1.445)],.75); S([(.262,1.40),(.268,1.46),(.285,1.40)],.7); S([(.295,1.31),(.305,1.38),(.29,1.45)],.75)
+            if s==1 and pose=='chin': continue
+            limb(q3,[(s*.108,0,sh-.044),(s*.142,.01,sh-.075),(s*.176,.03,.87),(s*.205,.07,.80),(s*.15,.27,.775)],[.03,.035,.034,.031,.024],top,lw*.85)
         # 몸통
-        B=[(-.165,.44),(-.175,.7),(-.2,sh-.06),(-.13,sh+.005),(0,sh+.02),(.13,sh+.005),(.2,sh-.06),(.175,.7),(.165,.44)]
-        b.fill(b.spline3([q(*p) for p in B]),top); S(B[0:4]); S(B[5:]); S([(0,sh-.05),(.006,.8),(0,.66)],.5); S([(-.1,sh-.1),(-.06,.82)],.45)
-        # 목, 옷깃
-        F([(-.04+hx*.5,sh),(-.038+hx,hz-.08),(.038+hx,hz-.08),(.04+hx*.5,sh)],PAPER,False); S([(-.042+hx*.5,sh+.01),(-.036+hx,hz-.07)],.7); S([(.042+hx*.5,sh+.01),(.036+hx,hz-.07)],.7); S([(-.075,sh+.012),(0,sh-.018),(.075,sh+.012)],1.1)
+        B=[(-.135,.44),(-.14,.7),(-.148,.86),(-.15,sh-.075),(-.118,sh-.022),(-.05,sh+.012),(0,sh+.016),(.05,sh+.012),(.118,sh-.022),(.15,sh-.075),(.148,.86),(.14,.7),(.135,.44)]
+        b.fill(b.spline3([q(*p) for p in B]),top)
+        for s in (-1,1): S([(s*.045,sh+.013),(s*.09,sh-.006),(s*.13,sh-.026)],.85); S([(s*.118,sh-.06),(s*.13,.93),(s*.134,.86)],.55,shade)
+        # 목, 옷깃(짧은 머리는 후드티)
+        F([(-.032+hx*.5,sh),(-.031+hx,hz-.08),(.031+hx,hz-.08),(.032+hx*.5,sh)],PAPER,False); S([(-.034+hx*.5,sh+.01),(-.031+hx,hz-.07)],.6); S([(.034+hx*.5,sh+.01),(.031+hx,hz-.07)],.6)
+        if hair in ('short','messy'):
+            H=[(-.07,sh+.012),(-.082,sh-.03),(-.05,sh-.075),(0,sh-.09),(.05,sh-.075),(.082,sh-.03),(.07,sh+.012),(0,sh-.012)]; F(H,shade); S(H[:7],.65); S([H[0],H[7],H[6]],.65)
+        else: S([(-.055,sh+.014),(0,sh-.008),(.055,sh+.014)],.8)
         # 머리
-        h=lambda A:[(hx+x,hz+z) for x,z in A]; skull=[(-.08,.0),(-.076,.07),(-.04,.115),(.01,.122),(.055,.1),(.08,.05),(.078,-.02),(.055,-.075),(0,-.092),(-.055,-.072)]
+        h=lambda A:[(hx+x*K,hz+z*K) for x,z in A]; skull=[(-.08,.0),(-.076,.07),(-.04,.115),(.01,.122),(.055,.1),(.08,.05),(.078,-.02),(.055,-.075),(0,-.092),(-.055,-.072)]
         if hair in('short','messy','crop'):
             for s in (-1,1): F(h([(s*.078,.015),(s*.1,.02),(s*.098,-.03),(s*.076,-.035)]),PAPER); S(h([(s*.078,.018),(s*.103,.015),(s*.097,-.032),(s*.074,-.036)]),.6)
         b.fill(b.spline3([q(*p) for p in h(skull+skull[:1])]),PAPER if hair=='crop' else hc); S(h(skull+skull[:2]),.9)
@@ -207,13 +214,16 @@ def draw_classroom(for_globe=False):
         if hair=='short': F(h([(-.06,-.04),(-.045,-.095),(0,-.1),(.045,-.095),(.06,-.04)]),hc); [S(h([(x,.06),(x*1.25,-.05)]),.45,'#6a625a') for x in (-.04,.012,.045)]; S(h([(-.01,.12),(.03,.15),(.06,.135)]),1,hc)
         if hair=='messy':
             for k in range(13): a=R.uniform(-.3,3.4); S(h([(.06*math.cos(a),.02+.075*math.sin(a)),(.09*math.cos(a+.15),.02+.115*math.sin(a+.15)),(.112*math.cos(a+.4),.02+.125*math.sin(a+.4))]),1.1,hc)
-            F(h([(-.065,-.03),(-.05,-.1),(0,-.09),(.05,-.105),(.065,-.03)]),hc)
+            F(h([(-.065,-.03),(-.05,-.1),(0,-.09),(.05,-.105),(.065,-.03)]),hc); [S(h([(x*.5,.09),(x,.03)]),.4,'#5a5149') for x in (-.045,.01,.05)]
         if hair=='bob': F(h([(-.085,.04),(-.1,-.06),(-.092,-.125),(0,-.135),(.092,-.125),(.1,-.06),(.085,.04),(0,.08)]),hc); S(h([(-.095,-.125),(0,-.138),(.095,-.122)]),1,hc); [S(h([(x*.6,.09),(x*1.2,-.1)]),.5,'#6a625a') for x in (-.055,-.015,.04)]
-        if hair=='long': F(h([(-.085,.04),(-.105,-.1),(-.11,-.3),(-.04,-.33),(.05,-.32),(.108,-.29),(.104,-.1),(.085,.04),(0,.08)]),hc); [S(h([(x*.5,.09),(x,-.1),(x*1.15,-.31)]),.55,'#7a6a5c') for x in (-.065,-.02,.03,.07)]
-        if hair=='pony': S(h([(0,.03),(.035,-.02),(.028,-.14),(.0,-.26)]),4.2,hc); S(h([(-.028,.03),(.03,.035)]),1.3,RED); [S(h([(x,.1),(x*.3,.04)]),.5,'#6a625a') for x in (-.05,.05)]
+        if hair=='long': F(h([(-.082,.04),(-.095,-.08),(-.092,-.2),(-.06,-.265),(0,-.285),(.06,-.262),(.09,-.2),(.094,-.08),(.082,.04),(0,.08)]),hc); [S(h([(x*.5,.085),(x,-.08),(x*.9,-.22)]),.4,'#7a6a5c') for x in (-.05,.0,.055)]
+        if hair=='pony': S(h([(0,.03),(.035,-.02),(.028,-.14),(.0,-.26)]),4.2,hc); S(h([(-.028,.03),(.03,.035)]),1.3,RED); [S(h([(x,.085),(x*.35,.045)]),.4,'#6a625a') for x in (-.045,.0,.045)]
         if hair=='bun': b.blob(q(hx,hz+.125),lw*3,lw*.9,hc); S(h([(-.03,.095),(.03,.095)]),.6,'#7a6a5c'); [S(h([(x*1.2,-.06),(x*.4,.08)]),.5,'#7a6a5c') for x in (-.045,.045)]
         if hair=='hero':
             S(h([(0,.12),(.004,.03),(0,-.085)]),.9,GOLD); b.poly([q(*p) for p in h([(-.03,.108),(-.012,.15),(-.045,.185),(.035,.165),(.03,.108)])],lw*.8,GOLD,0,0)
+        if pose=='chin':   # 턱 괸 팔: 팔꿈치는 책상, 손은 볼에
+            limb(q3,[(.108,0,sh-.044),(.142,.01,sh-.075),(.178,.03,.87),(.2,.06,.80)],[.03,.035,.034,.03],top,lw*.85); limb(q3,[(.2,.06,.80),(.165,.05,.92),(.118+hx*.4,.03,1.035)],[.03,.026,.021],top,lw*.85)
+            F([(.1,1.03),(.092,1.075),(.115,1.095),(.142,1.07),(.14,1.03)],PAPER); S([(.142,1.03),(.144,1.07),(.117,1.097),(.096,1.08)],.6)
         if pose=='turn':   # 옆을 보는 얼굴: 코, 안경 없음, 무표정
             F(h([(-.03,.06),(-.078,.055),(-.083,.015),(-.103,-.015),(-.083,-.025),(-.083,-.06),(-.06,-.095),(-.02,-.075),(.0,-.02)]),PAPER); S(h([(-.076,.058),(-.083,.015),(-.105,-.015),(-.084,-.026),(-.086,-.05),(-.066,-.094),(-.02,-.078)]),.75); S(h([(-.068,.015),(-.056,.016)]),.9); S(h([(-.08,.037),(-.05,.04)]),.6); S(h([(-.084,-.048),(-.062,-.05)]),.55)
             S(h([(-.004,.0),(.02,.008),(.012,-.03),(-.002,-.032)]),.6)
@@ -269,8 +279,8 @@ def draw_classroom(for_globe=False):
     def wheel(p,lw):
         # 짧은 짙은 고무발만 그린다 (실제 사진에는 바퀴가 없음).
         p=b.proj([p])[0]; b.stroke([(p[0]-lw*.28,p[1]),(p[0]+lw*.28,p[1])],lw*.65,'#4b545a',wob=.18)
-    def desk(X,Y,who,mode='back',adult=False,front_right_photo=False,cat=False,bunny=False,nap_photo=False,front_layer=None,burger_photo=False,monkey_photo=False,patrick_photo=False,sponge_photo=False,bart_photo=False,chiikawa_photo=False,heart_photo=False,block_kind=None,side_person=None):
-        d=max(1.6,rho(X,Y)); lw=min(11.5,1600/d/44+.8); q=lambda x,y,z:P(X+x,Y+y,z); tw,td=.42,.27
+    def desk(X,Y,who,mode='back',adult=False,front_right_photo=False,cat=False,bunny=False,nap_photo=False,front_layer=None,burger_photo=False,monkey_photo=False,patrick_photo=False,sponge_photo=False,bart_photo=False,chiikawa_photo=False,heart_photo=False,block_kind=None,side_person=None,tw=.42):
+        d=max(1.6,rho(X,Y)); lw=min(11.5,1600/d/44+.8); q=lambda x,y,z:P(X+x,Y+y,z); td=.27
         if mode=='back':
             for s in (-1,1):                                  # 책상 다리와 바퀴
                 for yy in (.2,-.2): tube([q(s*.3,yy*.3,.7),q(s*.33,yy*1.15,.05)],lw*.85); wheel(q(s*.33,yy*1.15,.03),lw)
@@ -294,8 +304,8 @@ def draw_classroom(for_globe=False):
             if who:
                 photo = who[1] == 'hero' or who[0] == 'hand' or front_right_photo or bunny or cat or nap_photo  # 그림만 숨겨 기존 붓질의 난수 유지
                 if photo: hide_original(b)
-                for s in (-1,1): b.stroke([q(s*.09,-.3,.44),q(s*.1,-.2,.25),q(s*.11,-.22,.04)],lw*6,'#3f4650'); b.stroke([q(s*.09,-.25,.02),q(s*.15,-.17,.02)],lw*3.6,INK)
-                if mode=='back': student(X,Y,*who,lw*.92)
+                for s in (-1,1): b.stroke([q(s*.085,-.27,.025),q(s*.12,-.16,.025)],lw*2.8,INK); limb(q,[(s*.085,-.32,.44),(s*.09,-.24,.25),(s*.095,-.24,.06)],[.052,.044,.038],'#4a5260',lw*.7)
+                if mode=='back': student(X,Y,*who,lw*.78)
                 if photo: b.c.restore()
                 if front_right_photo: paint_seated_legs(b,X,Y,"front_right")
                 if bunny: paint_seated_legs(b,X,Y,"bunny")
@@ -311,7 +321,7 @@ def draw_classroom(for_globe=False):
             if block_kind: paint_block_student(b,X,Y,block_kind)
             if heart_photo: paint_heart_student(b,X,Y)
             b.poly([q(-.21,-.67,.47),q(.21,-.67,.47),q(.2,-.67,.4),q(-.2,-.67,.4)],lw*.8,DARK,0,2)
-            if not who:
+            if not who and not sponge_photo:
                 for s in (-1,1): b.stroke([q(s*.27,-.3,.66),q(s*.275,-.62,.66),q(s*.25,-.67,.5)],lw*2.1,DARK)
             # 실제 사진처럼 모서리가 둥근 짙은 청록색 플라스틱 등받이
             B=[(-.2,.5),(-.232,.66),(-.225,.83),(-.19,.865),(0,.875),(.19,.865),(.225,.83),(.232,.66),(.2,.5),(0,.49)]; pt=[q(x,-.71,z) for x,z in B]
@@ -408,14 +418,14 @@ def draw_classroom(for_globe=False):
             if who and (mode!='back' or who[0] in ('write','chin','sit')): b.poly([q(-.16,-.1,.74),q(.08,-.12,.74),q(.11,.1,.74),q(-.1,.12,.74)],lw*.6,'#f7f6f1',0,3); b.line(q(.17,-.1,.74),q(.22,.08,.74),lw*.6,0)
             if who: s_side(X,Y,*who,lw*.8)
 
-    def lecture(Y,S,mode='back',adult_x=None,front_right_x=None,cat_x=None,bunny_x=None,nap_x=None,sponge_x=None,heart_x=None):
+    def lecture(Y,S,mode='back',adult_x=None,front_right_x=None,cat_x=None,bunny_x=None,nap_x=None,sponge_x=None,heart_x=None,tw=.42):
         for X,who in S:
             if X==heart_x:
                 # 의자 좌표가 바뀌어도 다른 책걸상의 붓질 난수는 그대로.
                 same_random_after(lambda:desk(X,Y,who,mode,heart_photo=True),lambda:desk(X,Y,who,mode))
             elif mode=='back' and who and X not in (adult_x,front_right_x,cat_x,bunny_x,nap_x,sponge_x):
-                same_random_after(lambda:desk(X,Y,who,mode),lambda:desk(X,Y,None,mode))
-            else: desk(X,Y,who,mode,adult=(X==adult_x),front_right_photo=(X==front_right_x),cat=(X==cat_x),bunny=(X==bunny_x),nap_photo=(X==nap_x),sponge_photo=(X==sponge_x))
+                same_random_after(lambda:desk(X,Y,who,mode,tw=tw),lambda:desk(X,Y,None,mode,tw=tw))
+            else: desk(X,Y,who,mode,adult=(X==adult_x),front_right_photo=(X==front_right_x),cat=(X==cat_x),bunny=(X==bunny_x),nap_photo=(X==nap_x),sponge_photo=(X==sponge_x),tw=tw)
     # 2026-12-21 사용자 사진: 왼쪽 두 책상 붙임 | 중앙 통로 | 오른쪽 두 책상 붙임.
     # 2026-12-21 사용자 "두개씩 다섯줄로 만들어줘": (2+2열) × 5줄 = 20개.
     # 2026-12-21 사용자 "첫화면에선 2.5줄 뒤로 돌리면 2.5줄": 학교 버전처럼 카메라를 중앙 통로에 둔다.
@@ -431,31 +441,16 @@ def draw_classroom(for_globe=False):
         R.setstate(s0); b=Cyl(CW,CH,.02,0); b.r=R
         try: old()
         finally: b=real
-    # 2026-12-27 사용자: 고양이와 졸던 아이를 뒷자리로 옮김. 앞쪽 두 자리는 빈자리.
-    # 원래 책상 그리기의 난수 상태를 유지해 나머지 책상, 의자와 배경이 달라지지 않도록 한다.
-    def vacate_seat(x, y, who, block_kind=None, replacement=None, **flags):
-        before=R.getstate()
-        hide_original(b)
-        desk(x,y,who,**flags)
-        b.c.restore()
-        after=R.getstate()
-        R.setstate(before)
-        desk(x,y,replacement,block_kind=block_kind)
-        R.setstate(after)
-
-    # 2026-12-27 사용자 "앞면도 뒷면과 같이 좁히면서 전체적으로 뒷공간을 없애줄래? 공백이 너무 커" ("앞줄 화면에서 뒷자리 뒷공간")
-    # → 모든 줄의 좌우 간격을 뒷줄과 같게(SX) 좁히고, 앞 두 줄을 카메라 쪽으로 0.8m 당김(-2.0→-2.8, -4.65→-5.45).
-    # 칠판 쪽을 볼 때 두 번째 줄과 카메라 사이 빈 바닥이 3.9m→3.1m로 줄어 뒤 두 줄(카메라에서 2.45m·5.1m)과 비슷해짐.
-    SX=dict(zip((-1.79,1.79,-.93,.93),RX)); F1,F2=-2.0,-4.65   # 앞벽을 당기면서 카메라 기준 거리는 -2.8,-5.45 때와 같음   # 옛 X → 새 X (RX와 같은 간격)
-    def _front(x,y1,y2):                                  # x = 옛 X를 새 X로 바꾸는 함수
-        # 2026-12-27 사용자: 하트 포즈 학생을 빼고 빈자리 모두 공부하는 손그림 학생으로 채움.
-        lecture(y1,[(x(-1.79),('write','short','#71879a',BROWN)),(x(-.93),('sleep','messy','#8a9b84',INK)),
-                    (x(.93),('chin','bob','#c3ad92',INK)),(x(1.79),('write','bun',PINK,BROWN))],
-                front_right_x=x(1.79),bunny_x=x(-.93))
-        lecture(y2,[(x(-1.79),('write','long','#80948b',BROWN)),(x(-.93),None)],sponge_x=x(-.93))
-        vacate_seat(x(.93),y2,('sit','long',PAPER,INK),cat=True,replacement=('write','messy','#a28f87',INK))
-        vacate_seat(x(1.79),y2,('sleep','short','#8a9b84',BROWN),nap_photo=True,replacement=('chin','pony','#8297ac',BROWN))
-    same_random_after(lambda:_front(SX.get,F1,F2), lambda:_front(lambda v:v,-2.0,-4.65))
+    # 앞 두 줄 (칠판 쪽을 볼 때 보이는 여덟 자리)
+    # 2026-12-27 사용자 "앞쪽화면 학생들의 간격도 좁혀줘. 너무 멀다" → 좌우: 책상 폭 .84→.72m, 옆자리 .86→.74m.
+    # 앞뒤: 첫째 줄을 0.9m 당겨 줄 사이 2.65→1.75m. 둘째 줄은 그대로 둬서 카메라 앞 빈 바닥이 늘지 않게 함.
+    # 바깥 자리를 먼저 그려야 옆 책상 다리가 안쪽 의자 위로 올라오지 않음.
+    FX,F1,F2,FW=(-1.17,1.17,-.43,.43),-2.9,-4.65,.36
+    lecture(F1,[(FX[0],('write','short','#71879a',BROWN)),(FX[2],('sleep','messy','#8a9b84',INK)),
+                (FX[1],('write','bun',PINK,BROWN)),(FX[3],('chin','bob','#c3ad92',INK))],front_right_x=FX[1],bunny_x=FX[2],tw=FW)
+    lecture(F2,[(FX[0],('write','long','#80948b',BROWN)),(FX[2],None),
+                (FX[1],('chin','pony','#8297ac',BROWN)),(FX[3],('write','messy','#a28f87',INK))],sponge_x=FX[2],tw=FW)
+    R.seed(1227)   # 앞줄을 고쳐도 아래 뒷줄·가운데 줄의 붓질은 바뀌지 않게 여기서 난수를 새로 시작
     # 2026-12-27 사용자 "고양이 지금보다 한칸 앞으로 ... 남자애는 그 왼쪽자리 ... 테이블과 의자 ... 반듯하게".
     # 카메라 뒤편에선 X의 부호가 반대로 보인다. 4번째 줄, 통로 오른쪽 고양이 / 통로 왼쪽 아이.
     def rear_lecture(Y, cat_x=None, nap_x=None, burger_x=None, monkey_x=None, patrick_x=None, bart_x=None, chiikawa_x=None, xs=(-1.79,1.79,-.93,.93),fill_empty=False):
@@ -481,7 +476,7 @@ def draw_classroom(for_globe=False):
     # 폰으로 뒤를 볼 때 고양이와 아이가 화면 양끝에 잘리지 않고 가운데로 모여 보이게. (같은 날 앞·가운데 줄도 같은 간격으로 바꿈, 위 SX)
     def _rear_new():
         # 2026-12-27 사용자: 맨 뒷줄 원숭이 오른쪽 빈자리에 공부 중인 심슨.
-        rear_lecture(-12.85,burger_x=RX[3],monkey_x=-RX[3],bart_x=RX[0],xs=RX,fill_empty=True)                       # 12-27 앞벽 당김에 맞춰 0.8씩 (카메라 기준 그대로)
+        rear_lecture(-12.85,burger_x=RX[3],monkey_x=-RX[3],bart_x=RX[0],xs=RX)                       # 12-27 앞벽 당김에 맞춰 0.8씩 (카메라 기준 그대로)
         # 2026-12-27 사용자: 고양이와 피규어는 바깥쪽 옆자리로, 새 뚱이는 기존 고양이 자리로.
         # 2026-12-27 사용자: 졸고 있는 아이 왼쪽에 고양이를 옮김(책상 위 피규어도 함께).
         # 2026-12-27 사용자: 뚱이 오른쪽 자리에 공부하는 캐릭터를 가까이 배치.

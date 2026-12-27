@@ -43,8 +43,7 @@ function size() {                                                  // 화면을 
   const h = vh - (narrow ? FOOT : 0); W = narrow ? Math.max(vw, h / NEAR, Math.min(h / CLOSE, vw * WIDE)) : Math.min(Math.max(vw, h * RATIO), h / FAR); Ht = W / RATIO;
   half = Math.max(36.5, Math.atan(vw / 2 / (W * .714286)) * 57.2958 + 1.5);   // 멀리서 보면 옆으로 더 넓게 보이므로 그만큼 옆벽 조각도 그림
   zmin = narrow ? Math.max(vw, h / NEAR) / W : 1;
-  zm = 1; zx = zy = 0;                                                 // 창 크기가 바뀌면 손가락 확대는 처음으로
-  world.style.width = W + "px"; world.style.height = Ht + "px"; world.style.setProperty("--u", W / 100 + "px"); camera(false);
+  world.style.width = W + "px"; world.style.height = Ht + "px"; world.style.setProperty("--u", W / 100 + "px"); unzoom(false);   // 창 크기가 바뀌면 손가락 확대는 처음으로
 }
 function camera(move) {                                            // where 값에 맞는 곳을 비추기
   world.classList.toggle("move", move);
@@ -83,7 +82,7 @@ const lookAt = a => spinTo(yaw + gapTo(a));                           // a 방�
 // 2026-12-26 사용자 "직접 드래그해서 강의실을 돌리는 게 아니라 화살표를 누르면 뒷자석들이 보이게 해줘. 그래야만 앉아있는 캐릭터 하나 하나에 기능을 넣을 수 있으니까"
 // → 손으로 끌기·휠로 돌리기를 없애고, 보는 방향을 앞(칠판)과 뒤(뒷자리) 두 곳으로만 고정. 화살표 한 번 = 반 바퀴. ← 는 왼쪽으로, → 는 오른쪽으로 돌아서 감
 function flip(k) {                                                   // 앞 ↔ 뒤
-  unzoom(); const from = goal ?? yaw; rear = Math.abs(((180 - from) % 360 + 540) % 360 - 180) >= 90;
+  const from = goal ?? yaw; rear = Math.abs(((180 - from) % 360 + 540) % 360 - 180) >= 90; unzoom(true);
   const to = rear ? 180 : front(), d = ((k > 0 ? to - from : from - to) % 360 + 360) % 360;
   spinTo(from + k * d);
 }
@@ -100,7 +99,10 @@ function zoomBy(dx, dy, k, mx, my) {                                 // dx,dy만
   else { zx = clamp(zx, vw - vw * zm, 0); zy = clamp(zy, vh - vh * zm, 0); }
   camera(false);
 }
-function unzoom() { if (zm !== 1 || zx || zy) { zm = 1; zx = zy = 0; camera(false); } }
+// 처음 크기로. 2026-12-27 사용자 "뒤쪽화면만 조금 멀리서 보자. 조금은 잘려도 괜찮아" → 폰에서 뒤(뒷자리)를 볼 때만 REAR배로 멀리, 앞은 1배. PC는 그대로
+function unzoom(move) {
+  const REAR = .74; zm = rear && narrow ? clamp(REAR, zmin, 1) : 1; zx = vw * (1 - zm) / 2; zy = vh * (1 - zm) / 2; camera(move);
+}
 view.addEventListener("pointerdown", e => {
   if (!fingers.size) dragged = false;
   if (where !== "room" || !narrow || e.target.closest(".turn,#nav,#again")) return;
@@ -135,7 +137,7 @@ const roomy = () => vw / 2 + (POS.left[0] / 100 - .5) * W >= 236;     // 게시�
 function front() {                                                   // 앞을 볼 때의 방향. 폰: 게시판이 화면 밖에 있으니 왼쪽 끝에 보일 만큼만 살짝 돈 방향
   const F = .714286, deg = x => Math.atan(x / F) * 57.2958; return roomy() ? 0 : Math.min(0, deg(POS.left[0] / 100 - .5) - deg((16 - vw / 2) / W));
 }
-function aim() { rear = false; lookAt(front()); }                    // 안내 창: 앞을 봄
+function aim() { if (rear) { rear = false; unzoom(false); } lookAt(front()); }                    // 안내 창: 앞을 봄
 function place() {                                                   // 밝게 남길 자리를 뚫고, 설명을 그 옆에 놓기
   const box = (id, k) => { const r = $(id).getBoundingClientRect(); return { l: r.left - k, r: r.right + k, t: r.top - k, b: r.bottom + k, y: (r.top + r.bottom) / 2 }; };
   const B = box("pinL", 8), P = box("proj", 10), hole = r => `M${r.l} ${r.t}H${r.r}V${r.b}H${r.l}Z`, wires = [];
