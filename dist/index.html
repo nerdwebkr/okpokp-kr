@@ -280,7 +280,8 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 <style>
 #docBox{background:rgba(31,27,23,.45);padding:20px}
 /* 2026-12-28 네 창 모두 팜플렛 그대로: 종이 틀·제목줄 없이 X만. 바탕 #14294a는 팜플렛 그림의 바탕색과 같아 그림과 글자가 이어져 보임 */
-#doc{width:min(100%,990px);max-height:100%;overflow-y:auto;background:#14294a;color:#f7f9ff;transition:transform .3s cubic-bezier(.2,.9,.3,1.1);transform:translateY(40px) rotate(-2deg)}
+/* 2026-12-28 사용자 "창 크기를 조금 줄일 수 있을까" → 폭 990→820, 높이는 화면의 88%까지 (휴대폰은 글씨 때문에 그대로) */
+#doc{width:min(100%,820px);max-height:88vh;overflow-y:auto;background:#14294a;color:#f7f9ff;transition:transform .3s cubic-bezier(.2,.9,.3,1.1);transform:translateY(40px) rotate(-2deg)}
 #docB{container-type:inline-size;font-family:"Noto Sans KR","IBM Plex Sans KR",sans-serif;letter-spacing:-.05em}#docB img{display:block;width:100%;height:auto}
 .show #doc{transform:none}
 #doc header{display:flex;position:sticky;top:0;z-index:1;height:0;justify-content:flex-end}#doc header>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -299,7 +300,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
   .leaf em,.leaf .blue,.leaf .by{font-style:normal;color:#a9c6ff}.leaf .by{font-size:15px;font-weight:700;margin-bottom:-10px}.leaf .dark .by,.leaf .sign{text-align:right;margin-top:10px}
   .leaf hr{width:100%;margin:12px 0;border:0;border-top:2px solid #93b7ff}.leaf .phone{font-size:34px;font-weight:700;text-decoration:none}.leaf.only h4{margin:6px 0 -12px;font-size:15px}
   .months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:22px 24px}}
-@media(max-width:600px){.voices figure{grid-template-columns:1fr;gap:6px;padding:16px 0 22px}.voices figcaption{font-size:16px}.voices blockquote{font-size:15px}#chalk time{display:none}#docBox{padding:10px}}
+@media(max-width:600px){.voices figure{grid-template-columns:1fr;gap:6px;padding:16px 0 22px}.voices figcaption{font-size:16px}.voices blockquote{font-size:15px}#chalk time{display:none}#docBox{padding:10px}#doc{max-height:100%}}
 </style>
 <div class="shade" id="docBox" role="dialog" aria-modal="true" aria-labelledby="docT">
   <article id="doc"><header><div><h2 id="docT"></h2><p id="docS"></p></div><button class="close" data-close>닫기</button></header><div id="docB"></div></article>
