@@ -141,7 +141,7 @@ const VIDEO_TELL = "과목별 강의영상을 보실 수 있습니다";
 const DOCS = {
   reviews: {
     side: "L", at: [10.2, 5, 32.6, 41], c: "#14294a", p: "#a8534a", r: -0.8, title: "수강후기", tell: "학생들의 성적 변화와 실제 수업 후기입니다", sub: "재미로 시작해, 성적으로 증명하다",
-    // 2026-12-28 사용자 "임의대로 이모지를 만들지 말고 실제 pdf 기반으로 축소해서" → 그림 대신 팜플렛 5쪽을 통째로 줄인 것. 게시판 종이도 팜플렛 비율·바탕색으로
+    // 2026-12-28 사용자 "임의대로 이모지를 만들지 말고 실제 pdf 기반으로 축소해서" → 그림 대신 팜플렛 5쪽을 통째로 줄인 것. 게시판 종이도 팜플렛 비율·바탕색으로. 이어서 사용자 "응" → 나머지 3장도 커리큘럼 2쪽, 수업방식 3쪽, 강사 소개 4쪽 축소본
     mini: `<img src="pamphlet-reviews-mini.webp" alt="" draggable="false">`,
     // 2026-12-28 사용자 "수강후기 누르면 그냥 팜플렛 페이지가 나왔으면. 오른쪽 모서리에 X 하나, 실제 후기는 내가 보낸 걸로" → 팜플렛 5쪽을 위(제목·성과)와 아래(사진·안내) 원본 그림으로 나누고, 그 사이에 BOARD.reviews를 팜플렛과 같은 모양의 글자로 넣음
     leaflet: true,                                                                      // true면 종이 틀·제목줄 없이 팜플렛만 (index.html의 .leaflet)
@@ -150,8 +150,8 @@ const DOCS = {
       <img src="pamphlet-reviews-bottom.webp" width="1240" height="809" alt="양손 엄지를 든 강사 박기윤. 강사 제공 수강생 성과 및 실제 후기 발췌. 개인별 성적은 다를 수 있습니다.">`,
   },
   curriculum: {
-    side: "L", at: [52, 5, 43, 41], c: "#f5f2e8", p: "#5f7f93", r: 1.4, title: "1년 커리큘럼", tell: "학년별로 1년 동안 배우는 순서와 수업 요일입니다", sub: "2027 수학 정복 로드맵",
-    mini: `<svg viewBox="0 0 60 60"><path d="M4 10h26" stroke="#46614f" stroke-width="9"/><path d="M30 24h26" stroke="#5f7f93" stroke-width="9"/><path d="M12 38h10M40 38h10" stroke="#d19a9a" stroke-width="9"/><path d="M34 52h22" stroke="#c2a04e" stroke-width="9"/></svg>`,
+    side: "L", at: [57.2, 5, 32.6, 41], c: "#14294a", p: "#5f7f93", r: 1.4, title: "1년 커리큘럼", tell: "학년별로 1년 동안 배우는 순서와 수업 요일입니다", sub: "2027 수학 정복 로드맵",
+    mini: `<img src="pamphlet-curriculum-mini.webp" alt="" draggable="false">`,
     html: () => {
       const color = [["#46614f"], ["#5f7f93"], ["#c2a04e", "#1f1b17"]];                 // [막대색, 글자색(없으면 흰색)]
       const bar = ([a, n, t], i) => { const [c, k] = t === "내신" ? ["#e3bebb", "#1f1b17"] : color[Math.floor((a - 1) / 6) + (a === 12 ? 1 : 0)]; // 상반기 초록, 하반기 파랑, 12월 노랑, 내신 분홍
@@ -163,15 +163,15 @@ const DOCS = {
     },
   },
   teacher: {
-    side: "L", at: [5, 52, 43, 41], c: "#b9c8d1", p: "#46614f", r: 1.1, title: "강사 소개 및 교육철학", tell: "상담을 원하시면 클릭한 뒤 하단을 확인해주세요", sub: "수학은 사실 재미난 과목이다",
-    mini: `<svg viewBox="0 0 60 60"><circle cx="30" cy="16" r="11" fill="#1f1b17"/><path d="M9 46q3-18 21-18t21 18z" fill="#46614f"/><path d="M12 55h36" stroke="#1f1b17" stroke-width="2.800"/></svg>`,
+    side: "L", at: [10.2, 52, 32.6, 41], c: "#14294a", p: "#46614f", r: 1.1, title: "강사 소개 및 교육철학", tell: "상담을 원하시면 클릭한 뒤 하단을 확인해주세요", sub: "수학은 사실 재미난 과목이다",
+    mini: `<img src="pamphlet-teacher-mini.webp" alt="" draggable="false">`,
     html: () => { const t = BOARD.teacher, c = BOARD.contact; return `<div class="person"><img src="${esc(t.photo_path)}" alt="${esc(t.name)} 선생님 사진"><div><h3>${esc(t.name)}</h3><p>${esc(t.headline)}</p></div></div>
       <div class="letter"><p>학부모님께 드리는 편지</p><h3>${esc(t.letter_title)}</h3>${t.letter.map(p => p[0] === "*" ? `<p><strong>${esc(p.slice(1))}</strong></p>` : `<p>${esc(p)}</p>`).join("")}</div>
       <h3>수업 및 상담 문의</h3><ul class="rows"><li><time>전화</time><p><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></p></li><li><time>학원</time><p>${esc(c.academy)}</p></li><li><time>위치</time><p>${esc(c.address)}</p></li><li><time>유튜브</time><p><a href="${CHANNEL}" target="_blank" rel="noopener">${esc(c.youtube)}</a></p></li></ul>`; },
   },
   method: {
-    side: "L", at: [52, 52, 43, 41], c: "#e3d09a", p: "#c2a04e", r: -1.3, title: "수업방식", tell: "이렇게 수업합니다", sub: "재미로 시작한 수학, 꾸준한 관리로 성적 향상까지",
-    mini: `<svg viewBox="0 0 60 60" fill="none" stroke="#1f1b17" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h13v13H6zM6 24h13v13H6zM6 42h13v13H6z" fill="#f5f2e8"/><path d="m8 12 4 4 9-11M8 30l4 4 9-11" stroke="#a8534a" stroke-width="3.400"/><path d="M28 13h26M28 31h26M28 49h18"/></svg>`,
+    side: "L", at: [57.2, 52, 32.6, 41], c: "#14294a", p: "#c2a04e", r: -1.3, title: "수업방식", tell: "이렇게 수업합니다", sub: "재미로 시작한 수학, 꾸준한 관리로 성적 향상까지",
+    mini: `<img src="pamphlet-methods-mini.webp" alt="" draggable="false">`,
     html: () => `<ul class="rows">${BOARD.methods.map(m => `<li class="wide"><h3>${esc(m.title)}</h3><p>${esc(m.body)}</p></li>`).join("")}</ul>`,
   },
 };
