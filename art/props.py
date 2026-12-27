@@ -2,7 +2,7 @@
 from brush import *
 from PIL import Image
 # 2026-12-20 사용자 "그리지 말고 사진을 잘라서 넣어줘" → 위 그림 대신 cut.py로 오린 사진을 씀
-friend=Image.open('friend.png'); friend.save('../dist/teacher.webp',quality=90,method=6)
+friend=Image.open('friend.png'); friend.save('../dist/teacher.webp',lossless=True,quality=100,method=6)
 
 # ---- 빔프로젝터 (따로 누를 수 있게 한 장)
 p=Brush(320,290,2,3); p.c.translate(0,60); S=p.stroke; p.poly([(112,-50),(212,-50),(200,-36),(124,-36)],6,PAPER,0,5)

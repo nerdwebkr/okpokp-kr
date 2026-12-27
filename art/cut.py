@@ -13,8 +13,10 @@ a=np.where((m==1)|(m==3),255,0).astype(np.uint8)
 a=cv2.morphologyEx(a,cv2.MORPH_OPEN,np.ones((5,5),np.uint8)); n,l,s,_=cv2.connectedComponentsWithStats(a); a=np.where(l==1+s[1:,4].argmax(),255,0).astype(np.uint8)
 c,_=cv2.findContours(a,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); a[:]=0; cv2.drawContours(a,c,-1,255,-1)
 a[int(1285*sy):]=0                                   # 아래쪽 점 표시(인스타 넘김 점)는 잘라냄
-a=cv2.erode(a,np.ones((3,3),np.uint8)); soft=cv2.GaussianBlur(a,(0,0),1.1)
-cut=cv2.GaussianBlur(cv2.dilate(a,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,19))),(0,0),3); cut=np.clip((cut.astype(int)-110)*8,0,255).astype(np.uint8)  # 가위로 오린 듯한 종이 테두리
-A=soft[...,None]/255.; paper=np.array([0xe8,0xf2,0xf5],float); rgb=(im*A+paper*(1-A)).astype(np.uint8)
-o=np.dstack([rgb,np.maximum(cut,soft)]); ys,xs=np.where(o[...,3]>0); o=o[ys.min():ys.max()+1,xs.min():xs.max()+1]; cv2.imwrite('friend.png',o); print(o.shape)
+# 2026-12-28 사용자 "강사 이미지도 다른 캐릭터처럼 테두리 없애줘" → 흰 종이 테두리를 없애고 사람만. 가장자리에 밴 흰 벽 색은 바로 안쪽 색으로 바꿈
+ear=im[280:335,318:356].astype(int); a[280:335,318:356][(ear[...,0]>ear[...,2]-6)&(ear.max(2)>90)]=0   # 귀 밑에 남은 벽 그림자 (살색보다 푸른 곳)
+a=cv2.erode(a,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5))); soft=cv2.GaussianBlur(a,(0,0),1.1)
+core=cv2.erode(a,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7))); _,lab=cv2.distanceTransformWithLabels(255-core,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
+cy,cx=np.where(core>0); near=np.zeros((lab.max()+1,3),np.uint8); near[lab[cy,cx]]=im[cy,cx]; rgb=np.where(core[...,None]>0,im,near[lab])
+o=np.dstack([rgb,soft]); ys,xs=np.where(o[...,3]>0); o=o[ys.min():ys.max()+1,xs.min():xs.max()+1]; cv2.imwrite('friend.png',o); print(o.shape)
 g=np.full(o.shape[:2]+(3,),(0x4f,0x61,0x46),np.uint8); k=o[...,3:]/255.; cv2.imwrite('friend_prev.png',(o[...,:3]*k+g*(1-k)).astype(np.uint8))
