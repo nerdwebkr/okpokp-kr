@@ -72,12 +72,6 @@ const VIDEOS = {
 // 2026-12-22 내용 출처: 사용자가 준 "2027 오케이박 수학 팜플렛"
 // ⚠ 후기, 학생 이름과 사진은 본인(학생이면 보호자도) 동의를 받은 다음에만 넣기. 지어낸 후기는 넣지 않기. 저장소가 공개라 지워도 기록에 남음
 const BOARD = {
-  // 수강생 성과. 팜플렛에 있는 학생 한 명의 학교와 이름 일부는 개인정보라 뺌
-  results: [
-    { who: "중등 탑클래스반", what: "전원 90점대 이상", more: "100점 다수 배출" },
-    { who: "고1 수강생", what: "60점대 → 100점", more: "고1 중간고사 → 2학기 기말고사" },
-    { who: "광성고, 인명여고, 학익여고", what: "1등급 다수 배출", more: "2026년 공통수학2, 기하 100점" },
-  ],
   // 2026-12-28 사용자가 준 후기 3개로 교체. 학생이 쓴 글 그대로(\n은 줄바꿈), 이름 가운데는 사용자가 가려서 준 그대로
   reviews: [
     { author: "학익여고 이*아 학생", body: "쌤 수업 덕분에 수학이 재밌어진 거 같아요. 모르는 문제를 질문했을 때 이해할 때까지 잘 알려주셔서 좋았어요. 테스트를 통해 다양한 문제를 접할 수 있었던 거 같아요. 앞으로도 수학이 재밌어지게 해 주세요.", photo_path: "" },
@@ -148,9 +142,9 @@ const DOCS = {
   reviews: {
     side: "L", at: [5, 5, 43, 41], c: "#e3bebb", p: "#a8534a", r: -0.8, title: "수강후기", tell: "학생들의 성적 변화와 실제 수업 후기입니다", sub: "재미로 시작해, 성적으로 증명하다",
     mini: `<svg viewBox="0 0 60 60"><path d="M5 5h50v32H30L18 49V37H5z" fill="#f5f2e8" stroke="#1f1b17" stroke-width="2.6" stroke-linejoin="round"/><path d="m30 10 3.300 6.700 7.400 1.100-5.300 5.200 1.200 7.300L30 26.900l-6.600 3.400 1.200-7.300-5.300-5.200 7.400-1.100z" fill="#c2a04e"/><path d="M27 48h28M27 56h20" stroke="#1f1b17" stroke-width="2.600"/></svg>`,
-    html: () => `<div class="cols results" style="margin-top:0">${BOARD.results.map(r => `<div><p>${esc(r.who)}</p><h3>${esc(r.what)}</h3><p>${esc(r.more)}</p></div>`).join("")}</div>
-      <div class="cols reviews">${BOARD.reviews.map(r => `<figure class="review">${r.photo_path ? `<img src="${esc(r.photo_path)}" alt="${esc(r.author)} 후기 사진" loading="lazy">` : ""}<blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.author)}</figcaption></figure>`).join("")}</div>
-      <p class="sample" style="margin-top:18px">강사 제공 수강생 성과 및 실제 후기 발췌. 개인별 성적은 다를 수 있습니다.</p>`,
+    // 2026-12-28 사용자 "수강후기 누르면 팜플렛의 수강후기 부분이 나왔음 좋겠어. 그림 그대로" → 팜플렛 5쪽 원본 그림(성과 3개 포함)을 맨 위에, 새 후기 3개는 그 아래. 글자로 적던 성과 칸은 그림과 겹쳐서 뺌
+    html: () => `<img class="page" src="pamphlet-reviews.webp" width="1240" height="1754" alt="2027 팜플렛 수강후기. 수강생 성과: 중등 탑클래스반 전원 90점대 이상, 고1 중간고사 60점대에서 2학기 기말고사 100점, 광성고·인명여고·학익여고 1등급 다수 배출. 인명여고, 인성여고, 인항고 학생의 실제 후기. 강사 제공 수강생 성과 및 실제 후기 발췌, 개인별 성적은 다를 수 있습니다.">
+      <div class="cols reviews">${BOARD.reviews.map(r => `<figure class="review">${r.photo_path ? `<img src="${esc(r.photo_path)}" alt="${esc(r.author)} 후기 사진" loading="lazy">` : ""}<blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.author)}</figcaption></figure>`).join("")}</div>`,
   },
   curriculum: {
     side: "L", at: [52, 5, 43, 41], c: "#f5f2e8", p: "#5f7f93", r: 1.4, title: "1년 커리큘럼", tell: "학년별로 1년 동안 배우는 순서와 수업 요일입니다", sub: "2027 수학 정복 로드맵",
