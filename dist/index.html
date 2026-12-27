@@ -10,7 +10,7 @@
 <meta name="claude:search" content="수학 강사 홈페이지. 흰 화면에 1%부터 100%까지 값이 같은 수식이 나오는 로딩 화면으로 시작한다. 이어서 우주에 태양과 행성, 강의실 그림을 감은 공이 떠 있고, 공을 누르면 펼쳐지면서 강의실 안으로 들어간다. 빔프로젝터를 누르면 영상이 카테고리별로 나오고, 게시판의 종이를 누르면 수강후기, 1년 커리큘럼, 강사 소개 및 교육철학, 수업방식이 열린다. 화살표를 누르면 강의실 앞과 뒷자리를 번갈아 본다. 클릭형 강의실 웹사이트.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" as="image" href="solar-system-s.webp?v=20261226-01" fetchpriority="high">
-<link rel="preload" as="image" href="globe-s.webp?v=20261227-15" fetchpriority="high">
+<link rel="preload" as="image" href="globe-s.webp?v=20261228-01" fetchpriority="high">
 <link rel="preload" as="image" href="caps.webp?v=20261221-24" fetchpriority="high">
 <link id="katexCss" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media='all'"> <!-- 2026-12-22 글씨체·수식 파일을 기다리지 않고 우주부터 바로 보이게 (media 속임수) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'">
@@ -148,6 +148,8 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 .pin:hover,.pin:focus-visible{transform:rotate(0) translateY(calc(var(--u)*-.25)) scale(1.08);z-index:3}
 .pin b{font-weight:600;font-size:max(10px,calc(var(--u)*.95));line-height:1.1;white-space:nowrap}
 .pin svg{flex:1;width:100%;min-height:0;display:block}
+/* 2026-12-28 팜플렛을 줄여 붙인 종이와 안내 창 그림: 여백 없이 꽉 차게 */
+.pin.sheet{padding:0}.sheet img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;pointer-events:none}
 /* 시계 바늘 */
 #clock line{stroke:#1f1b17;stroke-linecap:round}
 /* 폰: 좌우 이동 버튼 */
@@ -209,7 +211,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #wires{fill:none;stroke:var(--paper);stroke-width:3;stroke-linecap:round}
 .tip{position:absolute;left:0;top:0;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;text-align:left;padding:11px 14px 11px 12px;background:var(--paper);border:3px solid var(--ink);line-height:1.35;transition:background .15s}
 .tip:hover{background:#dcc78f}.show .tip,.show #enterRoom{pointer-events:auto}
-.tip i{width:40px;height:40px;padding:4px;border:2px solid var(--ink)}.tip i svg{display:block;width:100%;height:100%}
+.tip i{width:40px;height:40px;padding:4px;border:2px solid var(--ink)}.tip i svg{display:block;width:100%;height:100%}.tip i.sheet{height:55px;padding:0}
 .tip b{display:block;font-size:17px;font-weight:600}.tip small{display:block;font-size:14px;color:#4a4338;text-wrap:balance}
 #enterRoom{position:absolute;right:16px;top:14px;width:60px;height:60px}
 #enterRoom svg{width:100%;height:100%;display:block;fill:none;stroke-linecap:round;transition:transform .15s}#enterRoom:hover svg{transform:scale(1.12)}
@@ -217,7 +219,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 /* 2026-12-27 사용자 "화살표를 의자랑 안겹치게 더 내려주고" → 세로 화면은 책상·의자 아래 빈 바닥 높이로. 그림 크기가 화면 높이에 비례해서 기기마다 같은 % 자리 */
 .narrow .turn{top:88%}
 @media(max-width:760px){.turn{top:68%} /* 화살표가 게시판 종이를 가리지 않게 아래로 */
-  .tip{grid-template-columns:32px 1fr;gap:9px;padding:8px 9px}.tip i{width:32px;height:32px;padding:3px}.tip b{font-size:16px}.tip small{font-size:13px}#enterRoom{right:8px;top:8px;width:52px;height:52px}}
+  .tip{grid-template-columns:32px 1fr;gap:9px;padding:8px 9px}.tip i{width:32px;height:32px;padding:3px}.tip i.sheet{height:44px;padding:0}.tip b{font-size:16px}.tip small{font-size:13px}#enterRoom{right:8px;top:8px;width:52px;height:52px}}
 </style>
 <section id="guide" role="dialog" aria-label="강의실 안내">
   <svg aria-hidden="true"><path id="shadow"/><path id="wires"/></svg>
@@ -312,9 +314,9 @@ table{width:100%;border-collapse:collapse}td{text-align:left;padding:12px 8px;bo
 
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
-<script src="content.js?v=20261228-03"></script>
+<script src="content.js?v=20261228-04"></script>
 <script src="hourglass.js?v=20261227-11"></script>
-<script src="globe.js?v=20261227-15"></script>
-<script src="room.js?v=20261228-01"></script>
+<script src="globe.js?v=20261228-01"></script>
+<script src="room.js?v=20261228-02"></script>
 </body>
 </html>

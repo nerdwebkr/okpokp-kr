@@ -39,7 +39,9 @@ for d in data.values():
     paper=Image.new('RGBA',(pw,ph),d['c']); draw=ImageDraw.Draw(paper)
     draw.rectangle((1,1,pw-2,ph-2),outline='#1f1b17',width=max(2,int(W*.0018)))
     pad=max(8,int(W*.004)); mw,mh=pw-2*pad,ph-2*pad
-    paper.alpha_composite(svg(d['mini'],mw,mh),(pad,pad))
+    if d['mini'].startswith('<img'):   # 팜플렛 축소본: 여백 없이 테두리 안쪽을 채움
+        b=max(2,int(W*.0018)); paper.paste(Image.open(D/re.search(r'src="([^"]+)"',d['mini']).group(1)).convert('RGBA').resize((pw-2*b,ph-2*b),Image.Resampling.LANCZOS),(b,b))
+    else: paper.alpha_composite(svg(d['mini'],mw,mh),(pad,pad))
     paper=paper.rotate(-d['r'],Image.Resampling.BICUBIC,expand=True)
     out.alpha_composite(paper,(px-(paper.width-pw)//2,py-(paper.height-ph)//2))
     ImageDraw.Draw(out).ellipse((px+pw/2-5,py-5,px+pw/2+5,py+5),fill=d['p'],outline='#1f1b17',width=2)

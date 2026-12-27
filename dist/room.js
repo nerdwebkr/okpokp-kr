@@ -16,7 +16,7 @@ put($("chalk"), POS.board); put($("lit"), POS.board); put($("pinL"), POS.left); 
 
 // 게시판에 문서 붙이기
 for (const [id, d] of Object.entries(DOCS)) {
-  const b = document.createElement("button"); b.className = "pin"; b.setAttribute("aria-label", d.title); b.innerHTML = `<b>${d.title}</b>${d.mini}`; put(b, d.at);
+  const b = document.createElement("button"); b.className = d.leaflet ? "pin sheet" : "pin"; b.setAttribute("aria-label", d.title); b.innerHTML = `<b>${d.title}</b>${d.mini}`; put(b, d.at);
   b.style.cssText += `--c:${d.c};--p:${d.p};--r:${d.r}deg`; b.onclick = () => { if (!dragged) location.hash = id; };
   $("pinL").append(b);
 }
@@ -130,7 +130,7 @@ window.roomEye = () => { const m = new DOMMatrix(world.style.transform); return 
 // ---- 안내 창: 교실을 살짝 어둡게 하고 버튼마다 무엇인지 알려 줌
 // 2026-12-22 사용자 "매번 띄우는 걸로" → 모래시계나 지구본에서 들어올 때마다 guide = true, X를 눌러야 false
 let guide = true, wait;
-const tips = [...Object.entries(DOCS).map(([id, d]) => ({ id, ...d, icon: `<i style="background:${d.c}">${d.mini}</i>` })), { id: "video", title: "영상 수업", tell: VIDEO_TELL, icon: `<i style="background:#f7f4ea url(projector.webp) center/88% auto no-repeat"></i>` }].map(t => {
+const tips = [...Object.entries(DOCS).map(([id, d]) => ({ id, ...d, icon: `<i${d.leaflet ? ' class="sheet"' : ""} style="background:${d.c}">${d.mini}</i>` })), { id: "video", title: "영상 수업", tell: VIDEO_TELL, icon: `<i style="background:#f7f4ea url(projector.webp) center/88% auto no-repeat"></i>` }].map(t => {
   const b = document.createElement("button"); b.className = "tip"; b.innerHTML = `${t.icon}<span><b>${t.title}</b><small>${t.tell}</small></span>`; b.onclick = () => { location.hash = t.id; }; $("tips").append(b); return b;
 });
 const roomy = () => vw / 2 + (POS.left[0] / 100 - .5) * W >= 236;     // 게시판 왼쪽에 설명 놓을 자리가 있는지 (폰은 없음)
