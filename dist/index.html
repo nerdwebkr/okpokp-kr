@@ -13,7 +13,7 @@
 <link rel="preload" as="image" href="globe-s.webp?v=20261227-15" fetchpriority="high">
 <link rel="preload" as="image" href="caps.webp?v=20261221-24" fetchpriority="high">
 <link id="katexCss" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media='all'"> <!-- 2026-12-22 글씨체·수식 파일을 기다리지 않고 우주부터 바로 보이게 (media 속임수) -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* 2026-12-20 사용자 "학교 말고 강의실 느낌으로" → --board는 화이트보드 흰색, --chalk는 마커 먹색 */
 /* 2026-12-20 사용자 "루멕처럼 러프한 손그림으로" → 종이색 바탕 + 먹선 + 색은 몇 군데만 */
@@ -292,18 +292,19 @@ table{width:100%;border-collapse:collapse}td{text-align:left;padding:12px 8px;bo
 .rows li{padding:16px 0;border-bottom:2px solid var(--ink);display:grid;grid-template-columns:104px 1fr;gap:4px 16px}
 .rows time{color:#5c5447;font-size:15px}.rows p{font-size:15px;color:#4a4338}
 /* 2026-12-22 게시판 4종: 후기 카드, 강사 사진 */
-.review{margin:0;border:3px solid var(--ink);background:#f5f2e8;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
-/* 2026-12-28 팜플렛 그림 한 쪽: 창 폭에 꽉 차게 */
-.page{display:block;width:100%;height:auto;background:#152849}
-/* 2026-12-28 긴 후기 때문에 옆 칸이 비지 않게: 넓은 화면은 두 칸, 홀수로 남는 마지막 후기는 한 줄 전체 */
-.reviews{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.review:last-child:nth-child(odd){grid-column:1/-1}
-.review img{width:100%;height:auto;display:block}.review blockquote{margin:0;font-size:16px}.review figcaption{margin-top:auto;font-size:14px;color:#5c5447}
+/* 2026-12-28 수강후기 = 팜플렛 한 쪽 그대로. 바탕 #14294a는 팜플렛 그림의 바탕색과 같아 그림과 글자가 이어져 보임. 크기는 팜플렛 폭 1240 기준 비율(cqw) */
+#doc.leaflet{padding:0;border:0;background:#14294a}.leaflet #docB{container-type:inline-size}.leaflet img{display:block;width:100%;height:auto}
+#doc.leaflet header{position:sticky;top:0;z-index:1;height:0;margin:0;padding:0;border:0;justify-content:flex-end}#doc.leaflet header>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.leaflet .close{width:48px;height:48px;min-width:0;padding:0;margin:8px 8px 0 0;font-size:0;background:#14294a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M15 15l18 18M33 15L15 33' stroke='%23f7f9ff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center/100%}.leaflet .close:hover{background-color:#2b4777}.leaflet .close:focus-visible{outline-color:#a9c6ff;outline-offset:-3px}
+.voices{margin:1.4cqw 4.4cqw 0 4.7cqw;color:#f7f9ff;font-family:"Noto Sans KR","IBM Plex Sans KR",sans-serif;letter-spacing:-.06em}
+.voices figure{margin:0;display:grid;grid-template-columns:20.9cqw 1fr;padding:2.4cqw 0 4cqw;border-top:2px solid #49658d}.voices figure:first-child{border-color:#93b7ff}
+.voices figcaption{color:#a9c6ff;font-size:max(14px,2.15cqw);font-weight:700;line-height:1.35}.voices blockquote{margin:0;font-size:max(14px,2.02cqw);line-height:1.5}.voices blockquote::before{content:"“\a0"}.voices blockquote::after{content:"\a0”"}
 .person{display:grid;grid-template-columns:minmax(96px,170px) 1fr;gap:20px;align-items:end;border-bottom:2px solid var(--ink)}.person img{width:100%;height:auto;display:block}.person>div{padding-bottom:18px}
 /* 2026-12-22 팜플렛 내용: 학년별 막대표, 편지 */
 .gantt b{grid-column:1/-1;font-size:14px;line-height:1;margin-top:8px;font-weight:600}.mon{white-space:nowrap;vertical-align:top;width:64px}td p{font-size:15px}
 .letter{padding:26px 0 30px;display:grid;gap:14px}.letter h3{margin-bottom:4px}.letter p{max-width:62ch}.letter>p:first-child{color:#5c5447;font-size:15px;margin-bottom:-10px}
 .rows a{color:inherit;font-weight:600;font-size:18px}.rows .wide{grid-template-columns:1fr}
-@media(max-width:600px){.page{width:calc(100% + 40px);max-width:none;margin-inline:-20px}.gantt i,#chalk time{display:none}#docBox{padding:10px}.gantt div{padding:7px 5px;font-size:13px}.gantt .t{word-break:break-all;line-height:1.1;border-width:2px;padding:4px 0!important}.gantt span{font-size:13px}.rows li{grid-template-columns:1fr}td{padding:10px 4px;font-size:15px}}
+@media(max-width:600px){.voices figure{grid-template-columns:1fr;gap:6px;padding:16px 0 22px}.voices figcaption{font-size:16px}.voices blockquote{font-size:15px}.gantt i,#chalk time{display:none}#docBox{padding:10px}.gantt div{padding:7px 5px;font-size:13px}.gantt .t{word-break:break-all;line-height:1.1;border-width:2px;padding:4px 0!important}.gantt span{font-size:13px}.rows li{grid-template-columns:1fr}td{padding:10px 4px;font-size:15px}}
 </style>
 <div class="shade" id="docBox" role="dialog" aria-modal="true" aria-labelledby="docT">
   <article id="doc" class="rough"><header><div><h2 id="docT"></h2><p id="docS"></p></div><button class="close" data-close>닫기</button></header><div id="docB"></div></article>
@@ -311,9 +312,9 @@ table{width:100%;border-collapse:collapse}td{text-align:left;padding:12px 8px;bo
 
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
-<script src="content.js?v=20261228-02"></script>
+<script src="content.js?v=20261228-03"></script>
 <script src="hourglass.js?v=20261227-11"></script>
 <script src="globe.js?v=20261227-15"></script>
-<script src="room.js?v=20261227-13"></script>
+<script src="room.js?v=20261228-01"></script>
 </body>
 </html>

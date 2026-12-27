@@ -210,7 +210,7 @@ function route() {
   // 2026-12-22 사용자 "확대하지 말고 그 자리에서 창을 띄우자" → 다가가거나 돌아보지 않고, 보던 화면 위에 바로 창을 띄움
   where = "popup"; camera(true); const box = $(h === "video" ? "tvBox" : "docBox");
   if (h === "video") tv();
-  else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; }
+  else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("doc").classList.toggle("leaflet", !!d.leaflet); $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; }
   box.classList.add("show"); box.querySelector(".close").focus();
 }
 const close = () => location.replace("#room");                     // 닫기 = 교실로
