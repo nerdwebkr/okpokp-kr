@@ -10,3 +10,6 @@ art/caps.png
 # 2026-12-22 사용자 결정: 공개 저장소이므로 원본 사진(PNG)과 옛 인수인계 문서는 내 컴퓨터에만 보관
 art/*.png
 docs/CLAUDE-original-20261220.md
+
+# 2026-12-27 사용자 제공 원본 이미지 (로컬 보관)
+art/student_*.webp
