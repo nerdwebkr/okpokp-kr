@@ -78,10 +78,11 @@ const BOARD = {
     { who: "고1 수강생", what: "60점대 → 100점", more: "고1 중간고사 → 2학기 기말고사" },
     { who: "광성고, 인명여고, 학익여고", what: "1등급 다수 배출", more: "2026년 공통수학2, 기하 100점" },
   ],
+  // 2026-12-28 사용자가 준 후기 3개로 교체. 학생이 쓴 글 그대로(\n은 줄바꿈), 이름 가운데는 사용자가 가려서 준 그대로
   reviews: [
-    { author: "인명여고 학생", body: "반복적인 오답 풀이를 통해 취약한 유형이 무엇인지 파악할 수 있었고 대비할 수 있었습니다.", photo_path: "" },
-    { author: "인성여고 학생", body: "수업 내용의 이해가 쉽게 되고 선생님이 너무 재밌게 수업을 해주셔서 수업시간이 지루하지 않았습니다.", photo_path: "" },
-    { author: "인항고 학생", body: "놓친 부분이나 까먹은 학생들이 있다면 이를 위해 동영상을 올려주셔서 혼자서도 복습할 수 있었습니다.", photo_path: "" },
+    { author: "학익여고 이*아 학생", body: "쌤 수업 덕분에 수학이 재밌어진 거 같아요. 모르는 문제를 질문했을 때 이해할 때까지 잘 알려주셔서 좋았어요. 테스트를 통해 다양한 문제를 접할 수 있었던 거 같아요. 앞으로도 수학이 재밌어지게 해 주세요.", photo_path: "" },
+    { author: "인성여고 김*아 학생", body: "수업 내용 이해가 쉽게 된다.\n쌤이 재밌어서 수업시간이 지루하지 않다.\n모르는 문제를 질문하면 자다 일어나서라도 답해준다.\n항상 친구처럼 친근하게 해줘서 가벼운 마음으로 학원에 갈 수 있게 된다.", photo_path: "" },
+    { author: "인항고 임*민 학생", body: "통솔력과 설득력이 높으셔서 반 관리를 수월하게 하신다\n수업이 항상 지루하지 않고 재밌는 수업으로 이어진다.\n문제 하나 하나 알려주실때 열정이 넘치신다\n기초공식을 이해하기 쉽게 설명 해주시고 까먹은 사람들을 위해 동영상을 올려주셔서 까먹을 일이 없다.\n풍부한 경험으로 시험 준비 등에 최적화된 전략을 잘 전달해주신다.\n진도가 늦어지는 사람이 있어도 보충 수업을 만들어서 진도를 따라 잡아주신다.\n수학을 알려주시는 것 뿐이 아니라 수학이라는 과목에게서 흥미를 잃지 않게 해주신다.\n학생과의 친밀한 관계를 항상 형성 하려고 하신다.\n목표를 정하시고 맞춤형 수업을 해주신다.\n학생 유형에 따른 피드백을 여러개 제공해주신다.\n복습 문제, 복습 주제 등 학습 계획을 지정해 관리해주신다.", photo_path: "" },
   ],
   // 막대표: [시작 달, 몇 달, 이름]
   bars: {
@@ -148,7 +149,7 @@ const DOCS = {
     side: "L", at: [5, 5, 43, 41], c: "#e3bebb", p: "#a8534a", r: -0.8, title: "수강후기", tell: "학생들의 성적 변화와 실제 수업 후기입니다", sub: "재미로 시작해, 성적으로 증명하다",
     mini: `<svg viewBox="0 0 60 60"><path d="M5 5h50v32H30L18 49V37H5z" fill="#f5f2e8" stroke="#1f1b17" stroke-width="2.6" stroke-linejoin="round"/><path d="m30 10 3.300 6.700 7.400 1.100-5.300 5.200 1.200 7.300L30 26.900l-6.600 3.400 1.200-7.300-5.300-5.200 7.400-1.100z" fill="#c2a04e"/><path d="M27 48h28M27 56h20" stroke="#1f1b17" stroke-width="2.600"/></svg>`,
     html: () => `<div class="cols results" style="margin-top:0">${BOARD.results.map(r => `<div><p>${esc(r.who)}</p><h3>${esc(r.what)}</h3><p>${esc(r.more)}</p></div>`).join("")}</div>
-      <div class="cols">${BOARD.reviews.map(r => `<figure class="review">${r.photo_path ? `<img src="${esc(r.photo_path)}" alt="${esc(r.author)} 후기 사진" loading="lazy">` : ""}<blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.author)}</figcaption></figure>`).join("")}</div>
+      <div class="cols reviews">${BOARD.reviews.map(r => `<figure class="review">${r.photo_path ? `<img src="${esc(r.photo_path)}" alt="${esc(r.author)} 후기 사진" loading="lazy">` : ""}<blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.author)}</figcaption></figure>`).join("")}</div>
       <p class="sample" style="margin-top:18px">강사 제공 수강생 성과 및 실제 후기 발췌. 개인별 성적은 다를 수 있습니다.</p>`,
   },
   curriculum: {

@@ -293,6 +293,8 @@ table{width:100%;border-collapse:collapse}td{text-align:left;padding:12px 8px;bo
 .rows time{color:#5c5447;font-size:15px}.rows p{font-size:15px;color:#4a4338}
 /* 2026-12-22 게시판 4종: 후기 카드, 강사 사진 */
 .review{margin:0;border:3px solid var(--ink);background:#f5f2e8;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+/* 2026-12-28 긴 후기 때문에 옆 칸이 비지 않게: 넓은 화면은 두 칸, 홀수로 남는 마지막 후기는 한 줄 전체 */
+.reviews{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.review:last-child:nth-child(odd){grid-column:1/-1}
 .review img{width:100%;height:auto;display:block}.review blockquote{margin:0;font-size:16px}.review figcaption{margin-top:auto;font-size:14px;color:#5c5447}
 .person{display:grid;grid-template-columns:minmax(96px,170px) 1fr;gap:20px;align-items:end;border-bottom:2px solid var(--ink)}.person img{width:100%;height:auto;display:block}.person>div{padding-bottom:18px}
 /* 2026-12-22 팜플렛 내용: 성과, 학년별 막대표, 편지 */
@@ -308,7 +310,7 @@ table{width:100%;border-collapse:collapse}td{text-align:left;padding:12px 8px;bo
 
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
-<script src="content.js?v=20261222-08"></script>
+<script src="content.js?v=20261228-01"></script>
 <script src="hourglass.js?v=20261227-11"></script>
 <script src="globe.js?v=20261227-15"></script>
 <script src="room.js?v=20261227-13"></script>
