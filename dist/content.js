@@ -78,14 +78,6 @@ const BOARD = {
     { author: "인성여고 김*아 학생", body: "수업 내용 이해가 쉽게 된다.\n쌤이 재밌어서 수업시간이 지루하지 않다.\n모르는 문제를 질문하면 자다 일어나서라도 답해준다.\n항상 친구처럼 친근하게 해줘서 가벼운 마음으로 학원에 갈 수 있게 된다." },
     { author: "인항고 임*민 학생", body: "통솔력과 설득력이 높으셔서 반 관리를 수월하게 하신다\n수업이 항상 지루하지 않고 재밌는 수업으로 이어진다.\n문제 하나 하나 알려주실때 열정이 넘치신다\n기초공식을 이해하기 쉽게 설명 해주시고 까먹은 사람들을 위해 동영상을 올려주셔서 까먹을 일이 없다.\n풍부한 경험으로 시험 준비 등에 최적화된 전략을 잘 전달해주신다.\n진도가 늦어지는 사람이 있어도 보충 수업을 만들어서 진도를 따라 잡아주신다.\n수학을 알려주시는 것 뿐이 아니라 수학이라는 과목에게서 흥미를 잃지 않게 해주신다.\n학생과의 친밀한 관계를 항상 형성 하려고 하신다.\n목표를 정하시고 맞춤형 수업을 해주신다.\n학생 유형에 따른 피드백을 여러개 제공해주신다.\n복습 문제, 복습 주제 등 학습 계획을 지정해 관리해주신다." },
   ],
-  // 막대표: [시작 달, 몇 달, 이름]
-  bars: {
-    "중2": [[1, 3, "중3-1 선행"], [4, 1, "내신"], [5, 1, "중3-1"], [6, 1, "내신"], [7, 2, "중3-2 선행"], [9, 1, "내신"], [10, 1, "중3-2"], [11, 1, "내신"], [12, 1, "공수1"]],
-    "고1": [[1, 6, "공통수학1"], [7, 5, "공통수학2"], [12, 1, "대수"]],
-    "고2": [[1, 6, "대수"], [7, 5, "미적분1"], [12, 1, "확통"]],
-    "고3 확통": [[3, 4, "확통"], [7, 1, "종강"]],
-    "고3 정시": [[7, 5, "미적분1, 확통 준비"]],
-  },
   // 월별 진도: 1월부터 12월까지 한 줄에 한 달
   months: [
     { "중2": "중3-1 선행 + 중2-1 심화", "고1": "공통수학1 개념 및 유형별 문제 풀이 + 공통수학2 특강", "고2": "대수 개념 및 유형별 문제 풀이 + 미적분1·기하 특강" },
@@ -103,7 +95,7 @@ const BOARD = {
   ],
   days: { "중2 탑클래스": "월수금 / 화목", "고1": "월수금 / 화목", "고2": "월수", "고3 확통": "금토" },
   teacher: {
-    name: "박기윤", headline: "수학의힘 용현캠퍼스 수학 강사, 오케이박", photo_path: "teacher.webp",
+    name: "박기윤",
     // 학부모님께 드리는 편지. *로 시작하는 줄은 강조
     letter_title: "저도 처음부터 수학을 잘했던 학생은 아니었습니다.",
     letter: [
@@ -124,7 +116,7 @@ const BOARD = {
   },
   contact: { phone: "010-8477-1056", academy: "수학의힘 용현캠퍼스", address: "인천 미추홀구 독배로 309, 7층", youtube: "오케이박의 재미난 수학" },
   methods: [
-    { title: "정규 수업과 영상 보강", body: "개념을 이해하는 재미를 느끼고 다양한 문제를 풀어 봅니다. 불가피한 결석은 유튜브 녹화 강의로 보강해 다음 수업의 공백을 줄입니다." },
+    { title: "정규 수업 & 영상 보강", body: "개념을 이해하는 재미를 느끼고 다양한 문제를 풀어 봅니다. 불가피한 결석은 유튜브 녹화 강의로 보강해 다음 수업의 공백을 줄입니다." },
     { title: "데일리 테스트", body: "매 수업마다 테스트를 실시해 학생들이 수업을 잘 따라오고 있는지 점검합니다." },
     { title: "숙제 검사 및 인증", body: "숙제 풀이 과정을 검사하고 인증하며 꾸준히 공부하는 수학 습관을 만들어 갑니다." },
     { title: "오답노트 3회 작성", body: "틀린 문제를 세 번 다시 풀며 같은 실수를 줄이고 스스로 해결하는 힘을 기릅니다." },
@@ -138,13 +130,17 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const VIDEO_TELL = "과목별 강의영상을 보실 수 있습니다";
 
 // 3) 게시판 종이: at = 게시판 안 위치 [왼쪽%, 위%, 너비%, 높이%], c = 종이색, p = 압정색, r = 기울기
+// 2026-12-28 사용자 "다른 페이지들도 팜플렛 대체 해줄래" → 네 창 모두 팜플렛. 넓은 화면(.whole)은 팜플렛 원본 쪽 그림 그대로,
+// 좁은 화면(.leaf, 폭 760 미만)은 글씨가 안 보여서 같은 사진과 BOARD의 글을 팜플렛 모양으로 세로 배치.
+// ⚠ 넓은 화면은 그림이라 BOARD를 고쳐도 안 바뀜. 내용이 바뀌면 새 팜플렛에서 dist/pamphlet-*.webp도 다시 뽑기
+const whole = n => `<img class="whole" src="pamphlet-${n}.webp" width="1240" height="1754" loading="lazy" alt="">`;              // 글은 아래 .leaf를 화면 낭독기가 읽음
+const by = '<p class="by">강사 박기윤</p>';
 const DOCS = {
   reviews: {
     side: "L", at: [10.2, 5, 32.6, 41], c: "#14294a", p: "#a8534a", r: -0.8, title: "수강후기", tell: "학생들의 성적 변화와 실제 수업 후기입니다", sub: "재미로 시작해, 성적으로 증명하다",
     // 2026-12-28 사용자 "임의대로 이모지를 만들지 말고 실제 pdf 기반으로 축소해서" → 그림 대신 팜플렛 5쪽을 통째로 줄인 것. 게시판 종이도 팜플렛 비율·바탕색으로. 이어서 사용자 "응" → 나머지 3장도 커리큘럼 2쪽, 수업방식 3쪽, 강사 소개 4쪽 축소본
     mini: `<img src="pamphlet-reviews-mini.webp" alt="" draggable="false">`,
     // 2026-12-28 사용자 "수강후기 누르면 그냥 팜플렛 페이지가 나왔으면. 오른쪽 모서리에 X 하나, 실제 후기는 내가 보낸 걸로" → 팜플렛 5쪽을 위(제목·성과)와 아래(사진·안내) 원본 그림으로 나누고, 그 사이에 BOARD.reviews를 팜플렛과 같은 모양의 글자로 넣음
-    leaflet: true,                                                                      // true면 종이 틀·제목줄 없이 팜플렛만 (index.html의 .leaflet)
     html: () => `<img src="pamphlet-reviews-top.webp" width="1240" height="530" alt="재미로 시작해, 성적으로 증명하다. 수강생 성과: 중등 탑클래스반 전원 90점대 이상, 학익여고 고1 학생 중간고사 60점대에서 2학기 기말고사 100점, 광성고·인명여고·학익여고 1등급 다수 배출. 수강생의 실제 후기">
       <div class="voices">${BOARD.reviews.map(r => `<figure><figcaption>${esc(r.author)}</figcaption><blockquote>${esc(r.body)}</blockquote></figure>`).join("")}</div>
       <img src="pamphlet-reviews-bottom.webp" width="1240" height="809" alt="양손 엄지를 든 강사 박기윤. 강사 제공 수강생 성과 및 실제 후기 발췌. 개인별 성적은 다를 수 있습니다.">`,
@@ -152,26 +148,26 @@ const DOCS = {
   curriculum: {
     side: "L", at: [57.2, 5, 32.6, 41], c: "#14294a", p: "#5f7f93", r: 1.4, title: "1년 커리큘럼", tell: "학년별로 1년 동안 배우는 순서와 수업 요일입니다", sub: "2027 수학 정복 로드맵",
     mini: `<img src="pamphlet-curriculum-mini.webp" alt="" draggable="false">`,
-    html: () => {
-      const color = [["#46614f"], ["#5f7f93"], ["#c2a04e", "#1f1b17"]];                 // [막대색, 글자색(없으면 흰색)]
-      const bar = ([a, n, t], i) => { const [c, k] = t === "내신" ? ["#e3bebb", "#1f1b17"] : color[Math.floor((a - 1) / 6) + (a === 12 ? 1 : 0)]; // 상반기 초록, 하반기 파랑, 12월 노랑, 내신 분홍
-        return `<div class="${n === 1 ? "t" : ""}" style="--a:${a};--n:${n};--c:${c};${k ? `--t:${k};` : ""}${n === 1 ? "padding-inline:0;text-align:center" : ""}">${esc(t)}</div>`; };
-      const names = Array.from({ length: 12 }, (_, i) => `<span>${i + 1}<i>월</i></span>`).join("");           // 맨 윗줄 달 이름
-      return `<div class="gantt">${names}${Object.entries(BOARD.bars).map(([g, b]) => `<b>${esc(g)}</b>${b.map(bar).join("")}`).join("")}</div>
-        <h3 style="margin-top:30px">월별 진도</h3><table><tbody>${BOARD.months.map((m, i) => `<tr><td class="mon">${i + 1}월</td><td>${Object.entries(m).map(([g, t]) => `<p><b>${esc(g)}</b> ${esc(t)}</p>`).join("")}</td></tr>`).join("")}</tbody></table>
-        <h3 style="margin-top:30px">수업 요일</h3><table><tbody>${Object.entries(BOARD.days).map(([g, d]) => `<tr><td>${esc(g)}</td><td>${esc(d)}</td></tr>`).join("")}</tbody></table>`;
-    },
+    html: () => `${whole("curriculum")}<div class="leaf">${by}<h3><em>2027</em> 수학 정복 로드맵</h3>
+      <img src="pamphlet-curriculum-photo.webp" width="626" height="1228" loading="lazy" alt="수학은 재미부터! 활짝 웃는 강사 박기윤" style="max-width:300px">
+      <div class="months">${BOARD.months.map((m, i) => `<section><h4>${String(i + 1).padStart(2, "0")}월</h4>${Object.entries(m).map(([g, t]) => `<p><b>${esc(g)}</b> ${esc(t)}</p>`).join("")}</section>`).join("")}
+      <section><h4>수업 요일</h4>${Object.entries(BOARD.days).map(([g, d]) => `<p><b>${esc(g)}</b> ${esc(d)}</p>`).join("")}</section></div></div>`,
   },
   teacher: {
     side: "L", at: [10.2, 52, 32.6, 41], c: "#14294a", p: "#46614f", r: 1.1, title: "강사 소개 및 교육철학", tell: "상담을 원하시면 클릭한 뒤 하단을 확인해주세요", sub: "수학은 사실 재미난 과목이다",
     mini: `<img src="pamphlet-teacher-mini.webp" alt="" draggable="false">`,
-    html: () => { const t = BOARD.teacher, c = BOARD.contact; return `<div class="person"><img src="${esc(t.photo_path)}" alt="${esc(t.name)} 선생님 사진"><div><h3>${esc(t.name)}</h3><p>${esc(t.headline)}</p></div></div>
-      <div class="letter"><p>학부모님께 드리는 편지</p><h3>${esc(t.letter_title)}</h3>${t.letter.map(p => p[0] === "*" ? `<p><strong>${esc(p.slice(1))}</strong></p>` : `<p>${esc(p)}</p>`).join("")}</div>
-      <h3>수업 및 상담 문의</h3><ul class="rows"><li><time>전화</time><p><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></p></li><li><time>학원</time><p>${esc(c.academy)}</p></li><li><time>위치</time><p>${esc(c.address)}</p></li><li><time>유튜브</time><p><a href="${CHANNEL}" target="_blank" rel="noopener">${esc(c.youtube)}</a></p></li></ul>`; },
+    // 편지(4쪽) 아래에 문의(6쪽). 넓은 화면은 그림 속 유튜브·전화번호 자리에 투명한 링크를 겹침
+    html: () => { const t = BOARD.teacher, c = BOARD.contact, tel = `href="tel:${esc(c.phone)}"`, yt = `href="${CHANNEL}" target="_blank" rel="noopener"`; return `${whole("teacher")}<div class="leaf dark"><img class="hero" src="pamphlet-teacher-photo.webp" width="734" height="1309" loading="lazy" alt="정장을 입은 강사 박기윤">
+      ${by}<h3>학부모님께 드리는 편지</h3><h3 class="blue">${esc(t.letter_title)}</h3>${t.letter.map(p => p[0] === "*" ? `<p class="blue"><b>${esc(p.slice(1))}</b></p>` : `<p>${esc(p)}</p>`).join("")}<p class="blue sign"><b>수학의힘 강사 박기윤 드림</b></p></div>
+      <div class="whole spot"><img src="pamphlet-contact.webp" width="1240" height="1754" loading="lazy" alt="수업 및 상담 문의. 학원: ${esc(c.academy)}. 위치: ${esc(c.address)}. 연락처: ${esc(c.phone)}"><a ${yt} aria-label="유튜브 채널 ${esc(c.youtube)}" style="left:6%;top:26%;width:46%;height:10%"></a><a ${tel} aria-label="전화 ${esc(c.phone)}" style="left:6%;top:76%;width:48%;height:6%"></a></div>
+      <div class="leaf only"><h3 class="big">오케이박의<br>재미난 수학</h3><p><a ${yt} class="blue"><b>▶ 유튜브 채널</b></a></p><p>유튜브에서 ‘${esc(c.youtube)}’을 검색하세요.</p><hr>
+      <h3>수업 및 상담 문의</h3><h4>학원</h4><p><b>${esc(c.academy)}</b></p><h4>위치</h4><p>${esc(c.address)}</p><h4>연락처</h4><p><a ${tel} class="blue phone">${esc(c.phone)}</a></p><p>상담신청 | 위 연락처로 문의 바랍니다.</p></div>`; },
   },
   method: {
     side: "L", at: [57.2, 52, 32.6, 41], c: "#14294a", p: "#c2a04e", r: -1.3, title: "수업방식", tell: "이렇게 수업합니다", sub: "재미로 시작한 수학, 꾸준한 관리로 성적 향상까지",
     mini: `<img src="pamphlet-methods-mini.webp" alt="" draggable="false">`,
-    html: () => `<ul class="rows">${BOARD.methods.map(m => `<li class="wide"><h3>${esc(m.title)}</h3><p>${esc(m.body)}</p></li>`).join("")}</ul>`,
+    html: () => { const m = BOARD.methods.slice(0, -1), mvp = BOARD.methods.at(-1); return `${whole("methods")}<div class="leaf">${by}<h3><em>2027</em> 수업부터 관리까지</h3><p><b>재미로 시작한 수학, 꾸준한 관리로 성적 향상까지</b></p>
+      <img src="pamphlet-methods-photo.webp" width="867" height="1065" loading="lazy" alt="수학 그래프가 나오는 텔레비전 위에 앉은 강사 박기윤">
+      ${m.map(x => `<section><h4>${esc(x.title)}</h4><p>${esc(x.body)}</p></section>`).join("")}<hr><p class="blue">2027 NEW</p><h3 class="big blue">${esc(mvp.title)}</h3><p>${esc(mvp.body)}</p><p><b>한 달의 노력이 다음 달의 자신감으로!</b></p></div>`; },
   },
 };

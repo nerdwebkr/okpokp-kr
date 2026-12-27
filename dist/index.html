@@ -279,44 +279,37 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 <!-- ============ 4. 게시판 문서를 크게 펼친 화면 ============ -->
 <style>
 #docBox{background:rgba(31,27,23,.45);padding:20px}
-#doc{width:min(100%,860px);max-height:100%;overflow-y:auto;padding:clamp(20px,4vw,44px);transition:transform .3s cubic-bezier(.2,.9,.3,1.1);transform:translateY(40px) rotate(-2deg)}
+/* 2026-12-28 네 창 모두 팜플렛 그대로: 종이 틀·제목줄 없이 X만. 바탕 #14294a는 팜플렛 그림의 바탕색과 같아 그림과 글자가 이어져 보임 */
+#doc{width:min(100%,990px);max-height:100%;overflow-y:auto;background:#14294a;color:#f7f9ff;transition:transform .3s cubic-bezier(.2,.9,.3,1.1);transform:translateY(40px) rotate(-2deg)}
+#docB{container-type:inline-size;font-family:"Noto Sans KR","IBM Plex Sans KR",sans-serif;letter-spacing:-.05em}#docB img{display:block;width:100%;height:auto}
 .show #doc{transform:none}
-#doc header{display:flex;justify-content:space-between;align-items:start;gap:16px;border-bottom:4px solid var(--ink);padding-bottom:16px;margin-bottom:20px}
-#doc h2{font-size:clamp(26px,4vw,36px);font-weight:600;line-height:1.2}
-#doc header p{margin-top:8px;font-size:15px;color:#5c5447}
-#doc h3{font-size:20px;font-weight:600;line-height:1.35}
-.gantt{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));row-gap:8px;background:repeating-linear-gradient(90deg,#cfc7b4 0 1px,transparent 1px calc(100%/12))}
-.gantt i{font-style:normal}.gantt span{text-align:center;font-size:14px;font-weight:500;color:#5c5447}
-.gantt div{grid-column:var(--a)/span var(--n);background:var(--c);color:var(--t,#fff);border:3px solid var(--ink);padding:6px 8px;font-size:15px;font-weight:600;line-height:1.25}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:20px 28px;margin-top:24px}
-.cols p{font-size:15px}
-table{width:100%;border-collapse:collapse}td{text-align:left;padding:12px 8px;border-bottom:2px solid var(--ink);font-size:16px}
-.rows li{padding:16px 0;border-bottom:2px solid var(--ink);display:grid;grid-template-columns:104px 1fr;gap:4px 16px}
-.rows time{color:#5c5447;font-size:15px}.rows p{font-size:15px;color:#4a4338}
-/* 2026-12-22 게시판 4종: 후기 카드, 강사 사진 */
-/* 2026-12-28 수강후기 = 팜플렛 한 쪽 그대로. 바탕 #14294a는 팜플렛 그림의 바탕색과 같아 그림과 글자가 이어져 보임. 크기는 팜플렛 폭 1240 기준 비율(cqw) */
-#doc.leaflet{padding:0;border:0;background:#14294a}.leaflet #docB{container-type:inline-size}.leaflet img{display:block;width:100%;height:auto}
-#doc.leaflet header{position:sticky;top:0;z-index:1;height:0;margin:0;padding:0;border:0;justify-content:flex-end}#doc.leaflet header>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.leaflet .close{width:48px;height:48px;min-width:0;padding:0;margin:8px 8px 0 0;font-size:0;background:#14294a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M15 15l18 18M33 15L15 33' stroke='%23f7f9ff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center/100%}.leaflet .close:hover{background-color:#2b4777}.leaflet .close:focus-visible{outline-color:#a9c6ff;outline-offset:-3px}
-.voices{margin:1.4cqw 4.4cqw 0 4.7cqw;color:#f7f9ff;font-family:"Noto Sans KR","IBM Plex Sans KR",sans-serif;letter-spacing:-.06em}
+#doc header{display:flex;position:sticky;top:0;z-index:1;height:0;justify-content:flex-end}#doc header>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#doc .close{width:48px;height:48px;min-width:0;padding:0;margin:8px 8px 0 0;font-size:0;background:#14294a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M15 15l18 18M33 15L15 33' stroke='%23f7f9ff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center/100%}#doc .close:hover{background-color:#2b4777}#doc .close:focus-visible{outline-color:#a9c6ff;outline-offset:-3px}
+/* 수강후기: 가운데 후기만 글자. 크기는 팜플렛 폭 1240 기준 비율(cqw) */
+.voices{margin:1.4cqw 4.4cqw 0 4.7cqw;letter-spacing:-.06em}
 .voices figure{margin:0;display:grid;grid-template-columns:20.9cqw 1fr;padding:2.4cqw 0 4cqw;border-top:2px solid #49658d}.voices figure:first-child{border-color:#93b7ff}
 .voices figcaption{color:#a9c6ff;font-size:max(14px,2.15cqw);font-weight:700;line-height:1.35}.voices blockquote{margin:0;font-size:max(14px,2.02cqw);line-height:1.5}.voices blockquote::before{content:"“\a0"}.voices blockquote::after{content:"\a0”"}
-.person{display:grid;grid-template-columns:minmax(96px,170px) 1fr;gap:20px;align-items:end;border-bottom:2px solid var(--ink)}.person img{width:100%;height:auto;display:block}.person>div{padding-bottom:18px}
-/* 2026-12-22 팜플렛 내용: 학년별 막대표, 편지 */
-.gantt b{grid-column:1/-1;font-size:14px;line-height:1;margin-top:8px;font-weight:600}.mon{white-space:nowrap;vertical-align:top;width:64px}td p{font-size:15px}
-.letter{padding:26px 0 30px;display:grid;gap:14px}.letter h3{margin-bottom:4px}.letter p{max-width:62ch}.letter>p:first-child{color:#5c5447;font-size:15px;margin-bottom:-10px}
-.rows a{color:inherit;font-weight:600;font-size:18px}.rows .wide{grid-template-columns:1fr}
-@media(max-width:600px){.voices figure{grid-template-columns:1fr;gap:6px;padding:16px 0 22px}.voices figcaption{font-size:16px}.voices blockquote{font-size:15px}.gantt i,#chalk time{display:none}#docBox{padding:10px}.gantt div{padding:7px 5px;font-size:13px}.gantt .t{word-break:break-all;line-height:1.1;border-width:2px;padding:4px 0!important}.gantt span{font-size:13px}.rows li{grid-template-columns:1fr}td{padding:10px 4px;font-size:15px}}
+/* 나머지 세 창: 넓으면 원본 쪽 그림(.whole), 폭 760 미만이면 휴대폰용 배치(.leaf). 안 보이는 .leaf 글은 화면 낭독기용으로 남김 */
+.leaf{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.leaf img,.leaf.only{display:none!important}
+.spot{position:relative}.spot a{position:absolute;border-radius:6px}.spot a:hover{background:rgba(169,198,255,.14)}.spot a:focus-visible{outline-color:#a9c6ff}
+@container(max-width:759px){.whole{display:none!important}
+  .leaf{position:static;width:auto;height:auto;clip-path:none;padding:22px 20px 34px;display:grid;gap:14px;font-size:16px;line-height:1.6}.leaf.only{display:grid!important}.leaf img{display:block!important}.leaf>img{margin:4px auto;max-width:460px}
+  .leaf.dark{background:#091322;padding-top:0}.leaf .hero{width:calc(100% + 40px)!important;max-width:none;margin:0 -20px -40px;max-height:125vw;object-fit:cover;object-position:50% 0;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
+  .leaf h3{font-size:25px;font-weight:700;line-height:1.35}.leaf .big{font-size:34px;line-height:1.25}.leaf h4{margin:0 0 4px;font-size:19px;font-weight:700;line-height:1.4;color:#a9c6ff}.leaf b{font-weight:700}
+  .leaf em,.leaf .blue,.leaf .by{font-style:normal;color:#a9c6ff}.leaf .by{font-size:15px;font-weight:700;margin-bottom:-10px}.leaf .dark .by,.leaf .sign{text-align:right;margin-top:10px}
+  .leaf hr{width:100%;margin:12px 0;border:0;border-top:2px solid #93b7ff}.leaf .phone{font-size:34px;font-weight:700;text-decoration:none}.leaf.only h4{margin:6px 0 -12px;font-size:15px}
+  .months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:22px 24px}}
+@media(max-width:600px){.voices figure{grid-template-columns:1fr;gap:6px;padding:16px 0 22px}.voices figcaption{font-size:16px}.voices blockquote{font-size:15px}#chalk time{display:none}#docBox{padding:10px}}
 </style>
 <div class="shade" id="docBox" role="dialog" aria-modal="true" aria-labelledby="docT">
-  <article id="doc" class="rough"><header><div><h2 id="docT"></h2><p id="docS"></p></div><button class="close" data-close>닫기</button></header><div id="docB"></div></article>
+  <article id="doc"><header><div><h2 id="docT"></h2><p id="docS"></p></div><button class="close" data-close>닫기</button></header><div id="docB"></div></article>
 </div>
 
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
-<script src="content.js?v=20261228-05"></script>
+<script src="content.js?v=20261228-06"></script>
 <script src="hourglass.js?v=20261227-11"></script>
 <script src="globe.js?v=20261228-02"></script>
-<script src="room.js?v=20261228-03"></script>
+<script src="room.js?v=20261228-04"></script>
 </body>
 </html>
