@@ -12,7 +12,7 @@
   <div id="sgMessage" class="sg-message" tabindex="-1" aria-live="polite"><h2 id="sgTitle">바닷속 수학 달리기</h2><p id="sgHint"></p><section id="sgRank" class="sg-collection sg-rank" hidden></section><section id="sgCollection" class="sg-collection" hidden></section><button id="sgStart" class="sg-start">시작하기</button></div>
   <div id="sgQuiz" class="sg-quiz" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sgQuestion" hidden>
     <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" aria-label="남은 하트">♥♥♥</div></div><h2 id="sgQuestion"></h2>
-    <div id="sgAnswers" class="sg-answers"></div><p id="sgFeedback" role="status" aria-live="polite"></p>
+    <div id="sgAnswers" class="sg-answers"></div><div id="sgMark" class="sg-mark" aria-hidden="true"></div><p id="sgFeedback" role="status" aria-live="polite"></p>
   </div>
   <div id="sgSpeciesDetail" class="sg-detail-overlay" role="dialog" aria-modal="true" aria-labelledby="sgSpeciesName" hidden>
     <article class="sg-detail"><button id="sgSpeciesClose" class="sg-detail-close" aria-label="생물 정보 닫기">×</button>
@@ -27,9 +27,12 @@
   const message = el("sgMessage"), startButton = el("sgStart"), duckButton = el("sgDuck");
   const SCORE_KEY = "okpokp_undersea_best_v1", CATCH_KEY="okpokp_undersea_last_catches_v1";
   const species=window.spongeSpecies, byId=Object.fromEntries(species.map(s=>[s.id,s]));
+  // 2026-12-28 사용자 "10000점 기준으로 다음 스테이지": target = 다음 바다로 가는 누적 점수
+  const QUIZ_CHANCE=.4; // 사용자 "40% 확률로 문제": 나머지는 잡으면 바로 생물 점수, 몸에 닿으면 그냥 지나감
+  const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
   const stages=[
-    {name:"얕은 바다",depth:"0–200 m",target:1200,speed:310,max:405,accel:4.0,gap:[1.02,1.34],fish:.48,house:"rock"},
-    {name:"중층 바다",depth:"200–1,000 m",target:3000,speed:425,max:520,accel:5.0,gap:[.87,1.17],fish:.51,house:"pineapple"},
+    {name:"얕은 바다",depth:"0–200 m",target:10000,speed:310,max:405,accel:4.0,gap:[1.02,1.34],fish:.48,house:"rock"},
+    {name:"중층 바다",depth:"200–1,000 m",target:20000,speed:425,max:520,accel:5.0,gap:[.87,1.17],fish:.51,house:"pineapple"},
     {name:"심해",depth:"수심 1,000 m+",target:null,speed:540,max:680,accel:6.0,gap:[.74,1.00],fish:.54}
   ];
   // 사용자가 보내 준 애니메이션 참조 이미지의 실제 픽셀만 사용한다.
@@ -202,7 +205,7 @@
   function open(){
     if(phase!=="closed")return;
     phase="ready";reset();game.hidden=false;
-    showMessage("바닷속 수학 달리기","산호 충돌이나 수학 오답은 하트 −1!\n생물에 닿거나 Z로 잡으면 수학 퀴즈\n정답 +1,000점 · 포획 보너스 별도","시작하기");
+    showMessage("바닷속 수학 달리기","산호 충돌이나 수학 오답은 하트 −1!\nZ로 생물을 잡으면 점수, 가끔 수학 퀴즈!\n정답 +1,000점 · 10,000점마다 다음 바다","시작하기");
     loadAssets();resize();startButton.focus({preventScroll:true});
   }
   function close(){
@@ -357,7 +360,7 @@
       // 낮은 수산물은 서 있는 그물에 닿고, 높은 수산물은 점프 포획을 유도한다.
       const high=Math.random()<.24+stageIndex*.12;
       const clearance=high?rand(173,205):rand(130,143);
-      obstacles.push({kind,name:sp.id,x,w:sp.w,h:sp.h,clearance,wave:rand(0,6.28),bob:1.5+stageIndex*2,high});
+      obstacles.push({kind,name:sp.id,x,w:sp.w,h:sp.h,clearance,wave:rand(0,6.28),bob:1.5+stageIndex*2,high,quiz:Math.random()<QUIZ_CHANCE});
     }else{
       const choices=coralTypes.filter(t=>t.type!==previousCoral&&!(stageIndex===2&&t.type==="greenkelp"));
       const type=choices[Math.floor(Math.random()*choices.length)];previousCoral=type.type;
@@ -428,10 +431,22 @@
   function tickCapture(now){
     if(phase!=="caught"||!captureFx)return;
     const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;captureFx.age+=dt;
-    if(captureFx.age>=CATCH_TIME){const o=captureFx.o;captureFx=null;askQuestion(o,true);return;}
+    if(captureFx.age>=CATCH_TIME){const o=captureFx.o;captureFx=null;if(o.quiz===false)keepFish(o);else askQuestion(o,true);return;}
     draw();frame=requestAnimationFrame(tickCapture);
   }
+  // 문제가 없는 생물: 생물 점수와 도감만 얻고 바로 이어서 달린다.
+  function keepFish(o){
+    catchFish(o);score=Math.floor(distance/13)+bonus;el("sgScore").textContent=String(score);saveCatchRecord();
+    swing=0;cooldown=0;catchButton.setAttribute("aria-pressed","false");phase="playing";stepRemainder=0;last=performance.now();updateStage();
+    if(!maybeAdvance())frame=requestAnimationFrame(tick);
+  }
+  // 채점 표시: 정답은 빨간 O, 오답은 빨간 X와 창 흔들림 (2026-12-28 사용자 요청)
+  const MARKS={right:'<svg viewBox="0 0 100 100"><path d="M55 9C27 6 9 27 10 52c1 25 20 40 42 39 24-1 40-19 39-42C90 25 73 9 47 12"/></svg>',wrong:'<svg viewBox="0 0 100 100"><path d="M15 13Q48 46 87 88"/><path d="M86 11Q54 44 13 89"/></svg>'};
+  function showMark(kind){
+    quiz.classList.remove("right","wrong");el("sgMark").innerHTML=kind?MARKS[kind]:"";if(kind)quiz.classList.add(kind);
+  }
   function askQuestion(o,captured=false){
+    showMark("");
     phase="quiz";currentQuestion=nextQuestion();currentEncounter={o,captured};answered=false;quizBorn=performance.now();
     cancelAnimationFrame(frame);frame=0;stepRemainder=0;
     obstacles=obstacles.filter(b=>b!==o);swing=0;catchButton.setAttribute("aria-pressed","false");
@@ -457,6 +472,7 @@
       el("sgScore").textContent=String(score);updateStage();saveCatchRecord();
     }else loseHeart("오답 · 하트 −1");
     el("sgFeedback").textContent=correct?(captured?"정답! 포획 성공 +"+(1000+byId[o.name].points).toLocaleString("ko-KR")+"점":"정답! +1,000점"):"정답: "+currentQuestion.a[currentQuestion.correct]+" · 하트 −1";
+    showMark(correct?"right":"wrong");
     [...answers.children].forEach((b,i)=>{b.disabled=true;if(i===currentQuestion.correct)b.classList.add("correct");else if(i===index)b.classList.add("wrong");});
     quizTimer=setTimeout(()=>{
       if(phase!=="quiz")return;
@@ -464,7 +480,7 @@
       if(hearts===0){finish("하트를 모두 잃었어!");draw();return;}
       cooldown=0;phase="playing";stepRemainder=0;last=performance.now();updateStage();if(!maybeAdvance())frame=requestAnimationFrame(tick);
       canvas.focus({preventScroll:true});
-    },850);
+    },correct?RIGHT_WAIT:WRONG_WAIT);
   }
   // 렌더 프레임과 분리한 짧은 물리 스텝으로 빠른 장애물이 판정 사이를 통과하는 것을 방지한다.
   function step(dt){
@@ -488,7 +504,7 @@
     // 수산물: 적극적으로 망에 잡힌 경우가 일반 접촉보다 우선.
     const captured=obstacles.filter(o=>checkCatch(o,pose,priorNet)).sort((a,b)=>Math.abs(a.x-pose.x)-Math.abs(b.x-pose.x))[0];
     if(captured){beginCapture(captured,pose);return;}
-    const encounter=obstacles.find(o=>o.kind==="fish"&&(hits(o,p)||netTouches(o,pose,priorNet)));
+    const encounter=obstacles.find(o=>o.kind==="fish"&&o.quiz!==false&&(hits(o,p)||netTouches(o,pose,priorNet)));
     if(encounter){askQuestion(encounter,false);return;}
     maybeAdvance();
   }

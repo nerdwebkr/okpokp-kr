@@ -109,3 +109,15 @@
 #spongeGame .sg-rank-list .me{background:#f9dfa0;border-radius:6px}
 #spongeGame .sg-rank-list .sg-rank-empty{display:block;color:#47606a}
 @media(max-width:600px){#spongeGame .sg-rank-list{display:block}}
+
+/* 2026-12-28 사용자 "오답이면 빨간 X, 창이 흔들리고 정답 칸이 반짝 / 정답이면 빨간 O". 표시는 크게 찍힌 뒤 옅어져서 정답 칸이 보인다 */
+#spongeGame .sg-mark{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2}
+#spongeGame .sg-mark svg{width:min(64%,230px);height:86%;fill:none;stroke:#e0202c;stroke-width:9;stroke-linecap:round;opacity:.9}
+#spongeGame .sg-quiz.right .sg-mark svg{animation:sg-stamp .28s ease-out both}
+#spongeGame .sg-quiz.wrong .sg-mark svg{opacity:.16;animation:sg-stamp .28s ease-out,sg-fade 1s ease-in .28s both}
+#spongeGame .sg-quiz.wrong{animation:sg-shake .5s linear}
+#spongeGame .sg-quiz.wrong .sg-answer.correct{animation:sg-blink .5s ease-in-out .3s 4;box-shadow:0 0 0 3px #ffd21f,0 0 18px 5px #ffd21fb0}
+@keyframes sg-stamp{from{transform:scale(1.9);opacity:0}to{transform:none;opacity:.9}}
+@keyframes sg-fade{0%,45%{opacity:.9}to{opacity:.16}}
+@keyframes sg-shake{0%,to{transform:translate(-50%,-50%)}12%,44%,76%{transform:translate(calc(-50% - 11px),-50%) rotate(-.7deg)}28%,60%,90%{transform:translate(calc(-50% + 11px),-50%) rotate(.7deg)}}
+@keyframes sg-blink{50%{background:#fff3a1;box-shadow:0 0 0 5px #ffd21f,0 0 34px 14px #ffd21f}}

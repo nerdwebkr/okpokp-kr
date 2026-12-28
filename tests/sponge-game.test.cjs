@@ -15,6 +15,16 @@ function harness(){
   return {g:sandbox.window.spongeRun,advance:ms=>{clock+=ms;return clock},runTimeout:()=>timeout(),key:(key,code)=>listeners.keydown({key,code,preventDefault:noop,target:{tagName:"CANVAS"}}),get,storage};
 }
 (async()=>{
+{ // 문제가 없는 생물(60%): 닿으면 그냥 지나가고, 그물로 잡으면 생물 점수만 얻고 바로 이어 달린다.
+  const h=harness(),g=h.g;g.open();g.start();const s=g.state();g.setSpawn(1e9);
+  const f={kind:"fish",name:"clown",x:s.playerX,w:76,h:45,clearance:65,wave:0,bob:0,quiz:false};
+  g.setObstacles([f]);g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,3);assert.equal(g.state().bonus,0);
+  g.setSwing(.24*.65);const n=g.netPose();g.setObstacles([{...f,x:n.x,clearance:s.ground-n.y-22.5}]);g.step(1/120);assert.equal(g.state().phase,"caught");
+  for(let i=0;i<6;i++)g.tickCapture(h.advance(50));
+  assert.equal(g.state().phase,"playing");assert.equal(g.state().bonus,10);assert.equal(g.state().catches.clown,1);
+  let quiz=0,all=0;for(let i=0;i<20000;i++){g.setObstacles([]);g.createObstacle();const o=g.state().obstacles[0];if(o.kind==="fish"){all++;if(o.quiz)quiz++;}}
+  assert(Math.abs(quiz/all-.4)<.02);console.log("PASS — quiz chance",(quiz/all*100).toFixed(1)+"%, no-quiz fish pass by or score only");
+}
 const h=harness(),g=h.g;g.open();g.start();let st=g.state();
 assert.equal(g.species.length,14);assert.equal(g.coralTypes.length,11);assert.equal(g.state().hearts,3);
 assert.equal(new Set(g.species.map(s=>s.points)).size,14);assert.equal(Math.min(...g.species.map(s=>s.points)),10);assert.equal(Math.max(...g.species.map(s=>s.points)),300);
@@ -38,9 +48,9 @@ g.setObstacles([passive]);g.step(1/120);assert.equal(g.state().phase,"quiz");ass
 h.advance(350);g.answerQuestion((g.state().currentQuestion.correct+1)%4);assert.equal(g.state().hearts,2);assert.equal(g.state().bonus,1010);h.runTimeout();assert.equal(g.state().phase,"playing");
 // Same obstacle is removed, so subsequent ticks don't deduct more hearts.
 g.step(1/120);assert.equal(g.state().hearts,2);
-g.setScore(1200);assert(g.maybeAdvance());assert.equal(g.state().transition.house,"rock");
+g.setScore(9999);assert(!g.maybeAdvance());g.setScore(10000);assert(g.maybeAdvance());assert.equal(g.state().transition.house,"rock");
 for(let i=0;i<52;i++)g.tickTransition(h.advance(60));assert.equal(g.state().stageIndex,1);assert.equal(g.state().speed,425);assert.equal(g.state().hearts,2);
-g.setScore(3000);assert(g.maybeAdvance());assert.equal(g.state().transition.house,"pineapple");
+g.setScore(19999);assert(!g.maybeAdvance());g.setScore(20000);assert(g.maybeAdvance());assert.equal(g.state().transition.house,"pineapple");
 for(let i=0;i<52;i++)g.tickTransition(h.advance(60));assert.equal(g.state().stageIndex,2);assert.equal(g.state().speed,540);assert.equal(g.state().hearts,2);
 g.setScore(99999);assert(!g.maybeAdvance());
 console.log("PASS — Z, active catch quiz +1000+species reward once, net-only encounter, life persists across both houses");
