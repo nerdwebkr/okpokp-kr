@@ -18,16 +18,16 @@ function harness(){
 { // 문제가 없는 생물(60%): 닿으면 그냥 지나가고, 그물로 잡으면 생물 점수만 얻고 바로 이어 달린다.
   const h=harness(),g=h.g;g.open();g.start();const s=g.state();g.setSpawn(1e9);
   const f={kind:"fish",name:"clown",x:s.playerX,w:76,h:45,clearance:65,wave:0,bob:0,quiz:false};
-  g.setObstacles([f]);g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,3);assert.equal(g.state().bonus,0);
+  g.setObstacles([f]);g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,5);assert.equal(g.state().bonus,0);
   g.setSwing(.24*.65);const n=g.netPose();g.setObstacles([{...f,x:n.x,clearance:s.ground-n.y-22.5}]);g.step(1/120);assert.equal(g.state().phase,"caught");
   for(let i=0;i<6;i++)g.tickCapture(h.advance(50));
   assert.equal(g.state().phase,"playing");assert.equal(g.state().bonus,10);assert.equal(g.state().catches.clown,1);
-  let quiz=0,all=0;for(let i=0;i<20000;i++){g.setObstacles([]);g.createObstacle();const o=g.state().obstacles[0];if(o.kind==="fish"){all++;if(o.quiz)quiz++;}}
+  let quiz=0,all=0;for(let i=0;i<20000;i++){g.setObstacles([]);g.createObstacle();for(const o of g.state().obstacles)if(o.kind==="fish"){all++;if(o.quiz)quiz++;}}
   assert(Math.abs(quiz/all-.4)<.02);console.log("PASS — quiz chance",(quiz/all*100).toFixed(1)+"%, no-quiz fish pass by or score only");
 }
 const h=harness(),g=h.g;g.open();g.start();let st=g.state();
-assert.equal(g.species.length,14);assert.equal(g.coralTypes.length,11);assert.equal(g.state().hearts,3);
-assert.equal(new Set(g.species.map(s=>s.points)).size,14);assert.equal(Math.min(...g.species.map(s=>s.points)),10);assert.equal(Math.max(...g.species.map(s=>s.points)),300);
+assert.equal(g.species.length,26);assert.equal(g.coralTypes.length,11);assert.equal(g.state().hearts,5);
+assert.equal(new Set(g.species.map(s=>s.points)).size,26);assert.equal(Math.min(...g.species.map(s=>s.points)),10);assert.equal(Math.max(...g.species.map(s=>s.points)),300);
 h.key("x","KeyX");assert.equal(g.state().swing,0);h.key("ㅊ","KeyZ");assert(g.state().swing>0);
 g.setSpawn(1e9);
 const makeFish=(n,clearance=null)=>({kind:"fish",name:"clown",x:n.x,w:76,h:45,clearance:clearance??st.ground-n.y-22.5,wave:0,bob:0});
@@ -40,52 +40,55 @@ assert.equal(g.state().bonus,0);assert.equal(Object.keys(g.state().catches).leng
 const right=g.state().currentQuestion.correct;g.answerQuestion(right);assert.equal(g.state().bonus,0);
 h.advance(350);g.answerQuestion(right);assert.equal(g.state().bonus,1010);assert.equal(g.state().catches.clown,1);
 g.answerQuestion(right);assert.equal(g.state().bonus,1010);h.runTimeout();assert.equal(g.state().phase,"playing");
-assert.equal(g.state().hearts,3);
+assert.equal(g.state().hearts,5);
 // 몸이나 가만히 든 채에 닿아도 자동으로 잡히지 않는다.
 g.setSwing(0);st=g.state();const idle=g.netPose(),passive=makeFish(idle);assert(g.netTouches(passive,idle,idle));
-g.setObstacles([passive,{...passive,x:st.playerX,clearance:20}]);for(let i=0;i<20;i++)g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,3);assert.equal(g.state().bonus,1010);
-g.askQuestion(f);h.advance(350);g.answerQuestion((g.state().currentQuestion.correct+1)%4);assert.equal(g.state().hearts,2);assert.equal(g.state().bonus,1010);h.runTimeout();assert.equal(g.state().phase,"playing");
+g.setObstacles([passive,{...passive,x:st.playerX,clearance:20}]);for(let i=0;i<20;i++)g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,5);assert.equal(g.state().bonus,1010);
+g.askQuestion(f);h.advance(350);g.answerQuestion((g.state().currentQuestion.correct+1)%4);assert.equal(g.state().hearts,4);assert.equal(g.state().bonus,1010);h.runTimeout();assert.equal(g.state().phase,"playing");
 // Same obstacle is removed, so subsequent ticks don't deduct more hearts.
-g.step(1/120);assert.equal(g.state().hearts,2);
+g.step(1/120);assert.equal(g.state().hearts,4);
 g.setScore(9999);assert(!g.maybeAdvance());g.setScore(10000);assert(g.maybeAdvance());assert.equal(g.state().transition.house,"rock");
-for(let i=0;i<52;i++)g.tickTransition(h.advance(60));assert.equal(g.state().stageIndex,1);assert.equal(g.state().speed,425);assert.equal(g.state().hearts,2);
+for(let i=0;i<52;i++)g.tickTransition(h.advance(60));assert.equal(g.state().stageIndex,1);assert.equal(g.state().speed,425);assert.equal(g.state().hearts,4);
 g.setScore(19999);assert(!g.maybeAdvance());g.setScore(20000);assert(g.maybeAdvance());assert.equal(g.state().transition.house,"pineapple");
-for(let i=0;i<52;i++)g.tickTransition(h.advance(60));assert.equal(g.state().stageIndex,2);assert.equal(g.state().speed,540);assert.equal(g.state().hearts,2);
+for(let i=0;i<52;i++)g.tickTransition(h.advance(60));assert.equal(g.state().stageIndex,2);assert.equal(g.state().speed,540);assert.equal(g.state().hearts,4);
 g.setScore(99999);assert(!g.maybeAdvance());
 console.log("PASS — Z, active catch quiz +1000+species reward once, no automatic catch, life persists across both houses");
 
 const c=harness(),a=c.g;a.open();a.start();a.setSpawn(1e9);let ss=a.state();
 const contact={kind:"fish",name:"clown",x:ss.playerX,w:76,h:45,clearance:65,wave:0,bob:0};
 const coral={kind:"coral",x:ss.playerX,w:51,h:65,type:"goldtube"};
-a.setObstacles([coral]);a.step(1/120);assert.equal(a.state().hearts,2);assert.equal(a.state().phase,"playing");a.step(1/120);assert.equal(a.state().hearts,2);
+a.setObstacles([coral]);a.step(1/120);assert.equal(a.state().hearts,4.5);assert.equal(a.state().phase,"playing");a.step(1/120);assert.equal(a.state().hearts,4.5);
 // 채만 닿는 산호는 괜찮다.
 const np=a.netPose(),stem={kind:"coral",x:np.px+18,w:28,h:89,type:"goldtube"};
-a.setObstacles([stem]);assert(!a.hitsCoral(stem));a.step(1/120);assert.equal(a.state().hearts,2);
+a.setObstacles([stem]);assert(!a.hitsCoral(stem));a.step(1/120);assert.equal(a.state().hearts,4.5);
 // 덤비는 생물: 안 잡으면 하트 반 개, 한 번만. 휘둘러 잡으면 피해 없음.
 const wild={kind:"fish",name:"shark",x:ss.playerX+200,w:136,h:58,clearance:135,wave:0,bob:0,attack:true,quiz:false};
-a.setObstacles([{...wild}]);for(let i=0;i<240;i++)a.step(1/120);assert.equal(a.state().hearts,1.5);assert.equal(a.state().obstacles.length,0);
+a.setObstacles([{...wild}]);for(let i=0;i<240;i++)a.step(1/120);assert.equal(a.state().hearts,4);assert.equal(a.state().obstacles.length,0);
 a.setObstacles([{...wild}]);let caught=false;for(let i=0;i<240&&!caught;i++){const o=a.state().obstacles[0];if(o&&o.x-o.w*.42<ss.playerX+75)a.catchNet();a.step(1/120);caught=a.state().phase==="caught";}
-assert(caught);for(let i=0;i<6;i++)a.tickCapture(c.advance(50));assert.equal(a.state().hearts,1.5);assert.equal(a.state().catches.shark,1);
-a.askQuestion(contact);c.advance(350);a.answerQuestion((a.state().currentQuestion.correct+1)%4);assert.equal(a.state().hearts,.5);c.runTimeout();assert.equal(a.state().phase,"playing");
+assert(caught);for(let i=0;i<6;i++)a.tickCapture(c.advance(50));assert.equal(a.state().hearts,4);assert.equal(a.state().catches.shark,1);
+a.askQuestion(contact);c.advance(350);a.answerQuestion((a.state().currentQuestion.correct+1)%4);assert.equal(a.state().hearts,3);c.runTimeout();assert.equal(a.state().phase,"playing");
+for(let i=0;i<5;i++){a.setObstacles([{...coral}]);a.step(1/120);}assert.equal(a.state().hearts,.5);assert.equal(a.state().phase,"playing");
 a.setObstacles([{...wild}]);for(let i=0;i<240&&a.state().phase==="playing";i++)a.step(1/120);assert.equal(a.state().hearts,0);assert.equal(a.state().phase,"over");
 assert.equal(JSON.parse(c.storage.okpokp_undersea_last_catches_v1).hearts,0);assert(!c.get("sgCollection").hidden);
-a.start();assert.equal(a.state().hearts,3);assert(c.get("sgCollection").hidden);assert.equal(Object.keys(a.state().catches).length,0);
-for(let i=0;i<3;i++){a.setObstacles([coral]);a.step(1/120);}
+a.start();assert.equal(a.state().hearts,5);assert(c.get("sgCollection").hidden);assert.equal(Object.keys(a.state().catches).length,0);
+for(let i=0;i<10;i++){assert.equal(a.state().phase,"playing");a.setObstacles([coral]);a.step(1/120);}
 assert.equal(a.state().hearts,0);assert.equal(a.state().phase,"over"); 
-console.log("PASS — single coral heart damage, net never hits coral, attack costs half a heart unless caught, no hearts ends, restart reset");
+console.log("PASS — coral costs half a heart once, five hearts, net never hits coral, attack costs half a heart unless caught, no hearts ends, restart reset");
 
 for(let j=0;j<3;j++){
-  const x=harness(),t=x.g;t.open();t.start();t.setStage(j);const types=new Set(),animals=new Set(),gaps=[];let prev="",run=0,fishCount=0;
+  const x=harness(),t=x.g;t.open();t.start();t.setStage(j);const types=new Set(),animals={},gaps=[];let prev="",run=0,fishCount=0,time=0;
   t.setClock(100);assert.equal(t.state().speed,t.stages[j].max);
   for(let i=0;i<400;i++){
-    t.createObstacle();const o=t.state().obstacles.at(-1);assert(["coral","fish"].includes(o.kind));
-    run=o.kind===prev?run+1:1;assert(run<=2);prev=o.kind;
-    if(o.kind==="fish"){assert.equal(t.species.find(s=>s.id===o.name).stage,j);assert(o.clearance>=130&&o.clearance<=205);if(o.attack)assert(o.clearance<=143);animals.add(o.name);fishCount++;}
-    if(o.kind==="coral"){assert(o.h>=29&&o.h<=89);types.add(o.type);}
-    const interval=t.state().spawn/t.state().speed;assert(interval>=t.stages[j].gap[0]-.001&&interval<=t.stages[j].gap[1]+.051);gaps.push(interval);
+    t.setObstacles([]);t.createObstacle();const all=t.state().obstacles,first=all[0];assert(all.length<=2);assert(["coral","fish"].includes(first.kind));
+    run=first.kind===prev?run+1:1;assert(run<=(first.kind==="fish"?3:2));prev=first.kind;
+    for(const o of all){if(o!==first)assert(o.kind==="fish"&&!o.attack);
+    if(o.kind==="fish"){assert.equal(t.species.find(s=>s.id===o.name).stage,j);assert(o.clearance>=130&&o.clearance<=205);if(o.attack)assert(o.clearance<=143);animals[o.name]=(animals[o.name]||0)+1;fishCount++;}
+    if(o.kind==="coral"){assert(o.h>=29&&o.h<=89);types.add(o.type);}}
+    const interval=t.state().spawn/t.state().speed;assert(interval>=t.stages[j].gap[0]-.001&&interval<=t.stages[j].gap[1]+.051);gaps.push(interval);time+=interval;
   }
-  assert(animals.size===t.species.filter(s=>s.stage===j).length);assert(types.size>9);assert(fishCount>=140&&fishCount<=260);
-  console.log("PASS — stage",j+1,"species",animals.size,"coral forms",types.size,"average interval",(gaps.reduce((a,b)=>a+b,0)/gaps.length).toFixed(2));
+  const mine=t.species.filter(s=>s.stage===j);assert.equal(Object.keys(animals).length,mine.length);assert(types.size>9);
+  for(const w of [true,false]){const n=mine.filter(s=>!!s.attack===w).map(s=>animals[s.id]);assert(Math.max(...n)-Math.min(...n)<=1);} // 종류마다 고르게
+  console.log("PASS — stage",j+1,"species",mine.length,"fish per minute",(fishCount/time*60).toFixed(0),"coral forms",types.size,"average interval",(gaps.reduce((a,b)=>a+b,0)/gaps.length).toFixed(2));
 }
 // Test actual animated net geometry at duck and standing positions, and jump clearances.
 const j=harness(),t=j.g;t.open();t.start();t.setSpawn(1e9);let js=t.state();
@@ -94,10 +97,10 @@ assert(t.netTouches(overhead,t.netPose()));t.setDuck(true);assert(!t.netTouches(
 t.jump();let peak=0,air=0;
 for(let i=0;i<150;i++){t.step(1/120);peak=Math.max(peak,t.state().elevation);if(t.state().elevation>0)air+=1/120;}
 assert(peak>135&&peak<150);assert(air>.50&&air<.57);
-const long=t.species.slice().sort((a,b)=>a.size-b.size);for(let i=1;i<long.length;i++)assert(long[i].w>=long[i-1].w);
+const long=t.species.slice().sort((a,b)=>a.size-b.size);for(let i=1;i<long.length;i++)assert(Math.max(long[i].w,long[i].h)>=Math.max(long[i-1].w,long[i-1].h)-.001);
 for(const [stage,w,h] of [[0,67,82],[1,77,84],[2,78,89]]){
  const sim=harness(),a=sim.g;a.open();a.start();a.setStage(stage);a.setClock(100);a.setSpawn(1e9);const st=a.state();
- a.setObstacles([{kind:"coral",x:st.playerX+st.speed*.27,w,h,type:"goldtube"}]);a.jump();for(let i=0;i<100;i++)a.step(1/120);assert.equal(a.state().hearts,3);
+ a.setObstacles([{kind:"coral",x:st.playerX+st.speed*.27,w,h,type:"goldtube"}]);a.jump();for(let i=0;i<100;i++)a.step(1/120);assert.equal(a.state().hearts,5);
 }
 const z=harness(),u=z.g;u.open();u.start();u.setSpawn(1e9);u.askQuestion(contact);z.advance(350);u.answerQuestion(u.state().currentQuestion.correct);z.runTimeout();u.finish("test");await u.openSpecies("clown");
 assert.equal(z.get("sgSpeciesName").textContent,"흰동가리");assert(z.get("sgSpeciesDescription").textContent.includes("말미잘"));

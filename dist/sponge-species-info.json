@@ -138,5 +138,125 @@
     "credit": "D. Ross Robertson et al.",
     "source": "https://commons.wikimedia.org/wiki/File:Melanocetus_johnsoni.png",
     "info": "https://commons.wikimedia.org/wiki/File:Melanocetus_johnsoni.png"
+  },
+  "moorish": {
+    "name": "깃대돔",
+    "latin": "Zanclus cornutus",
+    "habitat": "얕은 인도태평양 산호초",
+    "description": "등지느러미가 실처럼 길게 뻗고 검정·노랑·흰 줄무늬가 뚜렷한 물고기. 긴 입으로 바위틈의 해면을 뜯어 먹는다.",
+    "points": 20,
+    "credit": "Diego Delso",
+    "source": "https://commons.wikimedia.org/wiki/File:%C3%8Ddolo_moro_(Zanclus_cornutus),_Anilao,_Filipinas,_2023-08-22,_DD_189.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:%C3%8Ddolo_moro_(Zanclus_cornutus),_Anilao,_Filipinas,_2023-08-22,_DD_189.jpg"
+  },
+  "lionfish": {
+    "name": "쏠배감펭",
+    "latin": "Pterois volitans",
+    "habitat": "얕은 바다의 산호초와 암초",
+    "description": "화려한 부채 같은 지느러미를 가진 물고기. 등지느러미 가시에 독이 있어 만지면 위험하다.",
+    "points": 35,
+    "credit": "Lewis Hulbert",
+    "source": "https://commons.wikimedia.org/wiki/File:Pterois_volitans_400.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Pterois_volitans_400.jpg"
+  },
+  "turtle": {
+    "name": "푸른바다거북",
+    "latin": "Chelonia mydas",
+    "habitat": "따뜻한 연안의 해초밭과 산호초",
+    "description": "다 자라면 주로 해초와 바닷말을 먹는 바다거북. 숨을 쉬러 물 위로 올라오고, 알은 모래 해변에 낳는다.",
+    "points": 60,
+    "credit": "Charles J. Sharp",
+    "source": "https://commons.wikimedia.org/wiki/File:Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg"
+  },
+  "barracuda": {
+    "name": "큰꼬치고기",
+    "latin": "Sphyraena barracuda",
+    "habitat": "따뜻한 바다의 산호초와 연안",
+    "description": "바라쿠다라고도 한다. 날카로운 이빨과 순간적으로 튀어 나가는 속도로 작은 물고기를 사냥한다.",
+    "points": 80,
+    "credit": "Hectonichus",
+    "source": "https://commons.wikimedia.org/wiki/File:Sphyraenidae_-_Sphyraena_barracuda_(Great_barracuda).JPG",
+    "info": "https://commons.wikimedia.org/wiki/File:Sphyraenidae_-_Sphyraena_barracuda_(Great_barracuda).JPG"
+  },
+  "nautilus": {
+    "name": "앵무조개",
+    "latin": "Nautilus pompilius",
+    "habitat": "인도태평양의 깊은 산호초 비탈, 수심 수백 m까지",
+    "description": "방이 여러 칸으로 나뉜 소용돌이 껍데기를 가진 두족류. 방에 든 가스와 물의 양을 조절해 뜨고 가라앉는다.",
+    "points": 125,
+    "credit": "J. Baecker",
+    "source": "https://commons.wikimedia.org/wiki/File:Nautilus-JB-01.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Nautilus-JB-01.jpg"
+  },
+  "mola": {
+    "name": "개복치",
+    "latin": "Mola mola",
+    "habitat": "외해 표층에서 수심 수백 m까지",
+    "description": "꼬리가 잘린 듯한 둥근 몸을 가진 커다란 물고기. 먹이를 찾아 깊이 잠수한 뒤 수면에서 몸을 데운다.",
+    "points": 140,
+    "credit": "Per-Ola Norman",
+    "source": "https://commons.wikimedia.org/wiki/File:Sunfish2.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Sunfish2.jpg"
+  },
+  "cookie": {
+    "name": "쿠키커터상어",
+    "latin": "Isistius brasiliensis",
+    "habitat": "낮에는 깊은 바다, 밤에는 얕은 곳으로 이동",
+    "description": "큰 물고기나 고래의 살을 쿠키 틀로 찍은 듯 동그랗게 떼어 먹는 작은 상어. 배에서 빛을 낸다. 연구 표본 사진.",
+    "points": 155,
+    "credit": "Hugues Evano (IFREMER, DOI, RBE)",
+    "source": "https://commons.wikimedia.org/wiki/File:Squalelet_f%C3%A9roce_(Isistius_brasiliensis)_(Ifremer_00764-87574).jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Squalelet_f%C3%A9roce_(Isistius_brasiliensis)_(Ifremer_00764-87574).jpg"
+  },
+  "swordfish": {
+    "name": "황새치",
+    "latin": "Xiphias gladius",
+    "habitat": "외해 표층에서 수심 500m 이상까지",
+    "description": "칼처럼 길고 납작한 주둥이를 휘둘러 먹이를 잡는 대형 어류. 낮에는 깊은 곳까지 내려가 사냥한다. 연구 표본 사진.",
+    "points": 175,
+    "credit": "Hugues Evano (IFREMER, DOI, RBE)",
+    "source": "https://commons.wikimedia.org/wiki/File:Espadon_(Xiphias_gladius)_(Ifremer_00764-87622).jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Espadon_(Xiphias_gladius)_(Ifremer_00764-87622).jpg"
+  },
+  "seapig": {
+    "name": "바다돼지",
+    "latin": "Scotoplanes globosa",
+    "habitat": "깊은 바다의 진흙 바닥",
+    "description": "통통한 관 모양 다리로 바닥을 걸어 다니는 해삼류. 진흙 속 유기물을 먹는다.",
+    "points": 195,
+    "credit": "NOAA/MBARI",
+    "source": "https://commons.wikimedia.org/wiki/File:Scotoplanes_globosa_and_crab_(cropped).jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Scotoplanes_globosa_and_crab_(cropped).jpg"
+  },
+  "tripod": {
+    "name": "긴촉수매퉁이류",
+    "latin": "Bathypterois atricolor",
+    "habitat": "깊은 바다의 바닥",
+    "description": "길게 뻗은 가슴지느러미를 더듬이처럼 펼쳐 물의 움직임을 느끼며 먹이를 기다리는 심해어.",
+    "points": 225,
+    "credit": "NOAA Okeanos Explorer",
+    "source": "https://commons.wikimedia.org/wiki/File:Bathypterois_atricolor_Samoa.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Bathypterois_atricolor_Samoa.jpg"
+  },
+  "frilled": {
+    "name": "주름상어",
+    "latin": "Chlamydoselachus anguineus",
+    "habitat": "대륙붕 바깥과 깊은 비탈, 주로 수심 500–1,000m",
+    "description": "목에 주름진 아가미가 있고 뱀장어처럼 몸이 긴 상어. 세 갈래로 갈라진 이빨이 수백 개 있다. 이 그림은 실물을 바탕으로 만든 삽화다.",
+    "points": 260,
+    "credit": "Citron / CC-BY-SA-3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chlamydoselachus_anguineus2.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Chlamydoselachus_anguineus2.jpg"
+  },
+  "goblin": {
+    "name": "마귀상어",
+    "latin": "Mitsukurina owstoni",
+    "habitat": "깊은 바다의 비탈과 해산",
+    "description": "고블린상어라고도 한다. 길고 납작한 주둥이로 먹이의 전기 신호를 느끼고 턱을 앞으로 튕겨 내밀어 문다. 표본 사진.",
+    "points": 280,
+    "credit": "Dianne J. Bray / Museum Victoria",
+    "source": "https://commons.wikimedia.org/wiki/File:Mitsukurina_owstoni_Fishes_of_Australia.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Mitsukurina_owstoni_Fishes_of_Australia.jpg"
   }
 }

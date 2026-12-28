@@ -1,5 +1,5 @@
 // 2026-12-28 사용자: Claude 참고 버전의 속도·간격·점프 로직을 반영한다.
-// 2026-12-28: 물방울을 제거. 생물과 몸/그물의 접촉 시 수학 퀴즈, 하트 3개로 진행.
+// 2026-12-28: 물방울을 제거. 생물과 몸/그물의 접촉 시 수학 퀴즈, 하트로 진행.
 // 교실의 그림, DB 및 외부 서비스는 건드리지 않는다. 게임은 브라우저 안에서만 동작한다.
 (() => {
   "use strict";
@@ -7,11 +7,11 @@
   // 게임 화면 뼈대. 2026-12-28 사용자 "인터넷 끊겼을 때도 스폰지밥 게임으로" → index.html과 offline.html이 같이 쓰도록 여기 한 곳에만 둔다.
   if (!el("spongeGame")) document.body.insertAdjacentHTML("beforeend", `<section id="spongeGame" role="dialog" aria-modal="true" aria-label="바닷속 수학 달리기" hidden>
   <div class="sg-stage"><canvas id="sgCanvas" tabindex="-1" aria-label="산호를 피하고 해양생물을 그물로 잡아 수학 퀴즈 풀기"></canvas></div>
-  <header class="sg-top"><div class="sg-stage-info"><div class="sg-name" id="sgStage">1/3 · 얕은 바다</div><div class="sg-depth" id="sgDepth">0–200 m</div><div class="sg-goal" id="sgGoal"></div><div class="sg-progress-track"><div id="sgProgress"></div></div></div><div class="sg-scorebox"><div id="sgHearts" class="sg-hearts" role="img" aria-label="남은 하트 3개 / 3개"><span>♥</span><span>♥</span><span>♥</span></div><div><small>점수</small><strong id="sgScore">0</strong></div><div><small>최고 기록</small><strong id="sgBest">0</strong></div><button id="sgClose" class="sg-close" aria-label="게임 닫고 교실로 돌아가기">×</button></div></header>
+  <header class="sg-top"><div class="sg-stage-info"><div class="sg-name" id="sgStage">1/3 · 얕은 바다</div><div class="sg-depth" id="sgDepth">0–200 m</div><div class="sg-goal" id="sgGoal"></div><div class="sg-progress-track"><div id="sgProgress"></div></div></div><div class="sg-scorebox"><div id="sgHearts" class="sg-hearts" role="img" aria-label="남은 하트 5개 / 5개"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div><div><small>점수</small><strong id="sgScore">0</strong></div><div><small>최고 기록</small><strong id="sgBest">0</strong></div><button id="sgClose" class="sg-close" aria-label="게임 닫고 교실로 돌아가기">×</button></div></header>
   <a class="sg-credits" href="sponge-photo-credits.html" target="_blank" rel="noopener">사진 출처</a>
   <div id="sgMessage" class="sg-message" tabindex="-1" aria-live="polite"><h2 id="sgTitle">바닷속 수학 달리기</h2><p id="sgHint"></p><section id="sgRank" class="sg-collection sg-rank" hidden></section><section id="sgCollection" class="sg-collection" hidden></section><button id="sgStart" class="sg-start">시작하기</button></div>
   <div id="sgQuiz" class="sg-quiz" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sgQuestion" hidden>
-    <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" role="img" aria-label="남은 하트"><span>♥</span><span>♥</span><span>♥</span></div></div><h2 id="sgQuestion"></h2>
+    <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" role="img" aria-label="남은 하트"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div></div><h2 id="sgQuestion"></h2>
     <div id="sgAnswers" class="sg-answers"></div><div id="sgMark" class="sg-mark" aria-hidden="true"></div><p id="sgFeedback" role="status" aria-live="polite"></p>
   </div>
   <div id="sgSpeciesDetail" class="sg-detail-overlay" role="dialog" aria-modal="true" aria-labelledby="sgSpeciesName" hidden>
@@ -28,14 +28,14 @@
   const SCORE_KEY = "okpokp_undersea_best_v1", CATCH_KEY="okpokp_undersea_last_catches_v1";
   const species=window.spongeSpecies, byId=Object.fromEntries(species.map(s=>[s.id,s]));
   // 2026-12-28 사용자 "실제 크기에 비례해서": 실제로는 범고래가 흰동가리의 60배가 넘어 그대로는 화면에 못 담는다. 크기 순서는 지키고 차이만 눌러서(약 4.5배) 보여 준다.
-  for(const s of species){const ratio=s.h/s.w;s.w=48*(s.size/.1)**.36;s.h=s.w*ratio;}
+  for(const s of species){const ratio=s.h/s.w,long=48*(s.size/.1)**.36;s.w=long/Math.max(1,ratio);s.h=s.w*ratio;} // 세로로 긴 그림(개복치)은 세로가 기준
   // 2026-12-28 사용자 "10000점 기준으로 다음 스테이지": target = 다음 바다로 가는 누적 점수
   const QUIZ_CHANCE=.4; // 사용자 "40% 확률로 문제": 나머지는 잡으면 바로 생물 점수, 몸에 닿으면 그냥 지나감
   const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
   const stages=[
-    {name:"얕은 바다",depth:"0–200 m",target:10000,speed:310,max:405,accel:4.0,gap:[1.02,1.34],fish:.48,house:"rock"},
-    {name:"중층 바다",depth:"200–1,000 m",target:20000,speed:425,max:520,accel:5.0,gap:[.87,1.17],fish:.51,house:"pineapple"},
-    {name:"심해",depth:"수심 1,000 m+",target:null,speed:540,max:680,accel:6.0,gap:[.74,1.00],fish:.54}
+    {name:"얕은 바다",depth:"0–200 m",target:10000,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.62,house:"rock"},
+    {name:"중층 바다",depth:"200–1,000 m",target:20000,speed:425,max:520,accel:5.0,gap:[.82,1.08],fish:.64,house:"pineapple"},
+    {name:"심해",depth:"수심 1,000 m+",target:null,speed:540,max:680,accel:6.0,gap:[.71,.95],fish:.66}
   ];
   // 사용자가 보내 준 애니메이션 참조 이미지의 실제 픽셀만 사용한다.
   // 두 개의 원본 스프라이트 시트 + 열한 개의 독립 실루엣. 다른 게임 에셋을 재현하지 않는다.
@@ -53,7 +53,8 @@
     {type:"crimsontube",sheet:2,w:[45,65],h:[46,73],tone:"#d88431",crop:[136,370,118,190],path:"M143 412 Q145 389 168 382 Q202 366 229 376 Q253 385 252 404 Q246 437 229 468 Q213 508 204 560 L136 559 Q143 533 145 499 Q153 448 143 412 Z"}
   ];
   const coralAssets={};
-  let sameKind=0,hearts=3,damageFlash=0,damageText="",currentEncounter=null;
+  const MAX_HEARTS=5; // 2026-12-28 사용자 "하트는 5개로". 바꾸면 맨 위 HTML의 ♥ 개수(두 곳)도 맞춘다
+  let sameKind=0,hearts=MAX_HEARTS,fishBags={},damageFlash=0,damageText="",currentEncounter=null;
   let lastHud="",stageIndex=0,stageElapsed=0,stageStartScore=0,transition=null,catches={},fishFx=[],caughtThisSwing=false,previousCoral="",detailToken=0,detailData=null;
   const collection=el("sgCollection"),detail=el("sgSpeciesDetail");
   // 생물과 만날 때 한 바퀴 섞인 고교 기초 공식에서 무작위 출제.
@@ -90,7 +91,7 @@
   // 2026-12-28 사용자 "점프하고 떨어지는 속도도 늘려줘": 체공 0.63 → 0.54초, 높이 129 → 146
   const GRAVITY=3500, FALL_GRAVITY=4800, JUMP_SPEED=1010, START_SPEED=310;
   const HURT_TIME=1; // 하트가 깎이면 스폰지밥이 이 시간(초) 동안 빨갛게 세 번 반짝
-  const ATTACK_TIME=.3, ATTACK_CHANCE=.45; // 덤벼드는 데 걸리는 시간, 공격하는 생물이 나올 확률
+  const ATTACK_TIME=.3, ATTACK_CHANCE=.36; // 덤벼드는 데 걸리는 시간, 공격하는 생물이 나올 확률
   const SWING_TIME=.24, SWING_COOLDOWN=.30, CATCH_TIME=.19;
   // 실제 촬영 사진의 외곽만 캔버스로 잘라내서 배경 없이 쓴다.
   const silhouettes={
@@ -117,6 +118,7 @@
       if(info.flip){gc.translate(w,0);gc.scale(-1,1);}
       gc.translate(-x,-y);gc.clip(new Path2D(info.path));gc.drawImage(img,0,0);return cut;
     }
+    if(!info.outline){cut.width=img.naturalWidth;cut.height=img.naturalHeight;gc.drawImage(img,0,0);return cut;} // 이미 배경을 지운 그림(.webp)
     const points=info.outline.map(([x,y])=>[x*img.naturalWidth/100,y*img.naturalHeight/100]);
     const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.floor(Math.min(...xs)),y=Math.floor(Math.min(...ys));
     cut.width=Math.ceil(Math.max(...xs)-x);cut.height=Math.ceil(Math.max(...ys)-y);
@@ -199,7 +201,7 @@
   }
   function reset(){
     clearTimeout(quizTimer);quiz.hidden=true;currentQuestion=null;answered=false;catchButton.setAttribute("aria-pressed","false");bonus=0;swing=0;cooldown=0;obstacles=[];distance=0;score=0;spawn=390;spawnCount=0;velocity=0;elevation=0;elapsed=0;
-    lastHud="";stageIndex=0;stageElapsed=0;stageStartScore=0;transition=null;catches={};fishFx=[];caughtThisSwing=false;previousCoral="";sameKind=0;hearts=3;damageFlash=0;damageText="";currentEncounter=null;updateHearts();
+    lastHud="";stageIndex=0;stageElapsed=0;stageStartScore=0;transition=null;catches={};fishFx=[];caughtThisSwing=false;previousCoral="";sameKind=0;hearts=MAX_HEARTS;fishBags={};damageFlash=0;damageText="";currentEncounter=null;updateHearts();
     speed=START_SPEED;stepRemainder=0;previousKind="";lastFish="";captureFx=null;questionBag=[];setDuck(false);
     collection.hidden=true;collection.replaceChildren();el("sgRank").hidden=true;el("sgRank").replaceChildren();closeDetail(false);message.classList.remove("results");updateStage();
     el("sgScore").textContent="0";el("sgBest").textContent=String(best);
@@ -210,7 +212,7 @@
   function open(){
     if(phase!=="closed")return;
     phase="ready";reset();game.hidden=false;
-    showMessage("바닷속 수학 달리기","산호 충돌이나 수학 오답은 하트 −1!\n느낌표(!) 생물은 못 잡으면 공격 · 하트 반 개\nZ로 생물을 잡으면 점수, 가끔 수학 퀴즈!\n정답 +1,000점 · 10,000점마다 다음 바다","시작하기");
+    showMessage("바닷속 수학 달리기","산호에 닿으면 하트 반 개, 수학 오답은 하트 −1!\n느낌표(!) 생물은 못 잡으면 공격 · 하트 반 개\nZ로 생물을 잡으면 점수, 가끔 수학 퀴즈!\n정답 +1,000점 · 10,000점마다 다음 바다","시작하기");
     loadAssets();resize();startButton.focus({preventScroll:true});
   }
   function close(){
@@ -231,7 +233,7 @@
     // 2026-12-28 하트가 반씩도 깎인다: 꽉 참 / 반(half) / 빈 하트(lost)
     for(const box of [el("sgHearts"),el("sgQuizHearts")]){
       [...box.children].forEach((h,i)=>{const left=hearts-i;h.classList.toggle("lost",left<=0);h.classList.toggle("half",left===.5);h.textContent=left>0?"♥":"♡";});
-      box.setAttribute("aria-label","남은 하트 "+hearts+"개 / 3개");
+      box.setAttribute("aria-label","남은 하트 "+hearts+"개 / "+MAX_HEARTS+"개");
     }
   }
   function loseHeart(reason,amount=1){
@@ -257,13 +259,13 @@
     const sp=byId[id];if(!sp)return;
     const token=++detailToken;detail.hidden=false;
     el("sgSpeciesName").textContent=sp.name;el("sgSpeciesLatin").textContent=sp.latin;
-    el("sgSpeciesImage").src=sp.file;el("sgSpeciesImage").alt=sp.name+" 실물 사진";
+    el("sgSpeciesImage").src=sp.file;el("sgSpeciesImage").alt=sp.name+" 모습";
     el("sgSpeciesHabitat").textContent=sp.habitat;el("sgSpeciesDescription").textContent="정보 불러오는 중…";
     el("sgSpeciesValue").textContent=sp.points+"점 / 마리 · "+(catches[id]||0)+"마리 포획";
     el("sgSpeciesSource").href="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(sp.source);
     el("sgSpeciesCredit").textContent=sp.credit;el("sgSpeciesClose").focus({preventScroll:true});
     // HTTP로 실행 시 로컬 JSON을 비동기 로드한다. file:// 또는 오프라인에서는 내장 데이터 사용.
-    if(!detailData)detailData=fetch("sponge-species-info.json?v=ocean3").then(r=>{if(!r.ok)throw Error("info");return r.json();}).catch(()=>({}));
+    if(!detailData)detailData=fetch("sponge-species-info.json?v=ocean4").then(r=>{if(!r.ok)throw Error("info");return r.json();}).catch(()=>({}));
     const info=(await detailData)[id]||sp;
     if(token!==detailToken||detail.hidden)return;
     el("sgSpeciesDescription").textContent=info.description;
@@ -350,21 +352,35 @@
     const length=duck?72:81;
     return {px,py,angle:pose.angle,arm:pose.arm,length,x:px+length*Math.cos(pose.angle),y:py+length*Math.sin(pose.angle),r:25};
   }
+  // 2026-12-28 사용자 "수산물 빈도를 좀 더 늘려줘. 다양한 종류와 함께": 얌전한 생물은 둘이 같이 나오거나 산호 위에도 떠 있다.
+  const FRIEND_CHANCE=.35, OVER_CORAL_CHANCE=.35;
+  // 그 바다의 생물을 섞어 한 바퀴 다 내보낸 뒤 다시 섞는다. 그래서 모든 종류가 고르게 나온다.
+  function pickFish(attack){
+    const key=stageIndex+(attack?"!":"");
+    if(!fishBags[key]?.length){
+      const bag=shuffle(species.filter(sp=>sp.stage===stageIndex&&!!sp.attack===attack));
+      if(bag.length>1&&bag.at(-1).id===lastFish)bag.unshift(bag.pop());
+      fishBags[key]=bag;
+    }
+    const sp=fishBags[key].pop();lastFish=sp.id;return sp;
+  }
+  function addFish(x,attack,high=Math.random()<.24+stageIndex*.12){
+    const sp=pickFish(attack);if(attack)high=false; // 덤비는 생물은 땅에서도 잡을 수 있는 높이로만
+    // 낮은 수산물은 서 있는 그물에 닿고, 높은 수산물은 점프 포획을 유도한다.
+    const o={kind:"fish",name:sp.id,x,w:sp.w,h:sp.h,clearance:high?rand(173,205):rand(130,143),wave:rand(0,6.28),bob:1.5+stageIndex*2,high,attack,quiz:Math.random()<QUIZ_CHANCE};
+    obstacles.push(o);return o;
+  }
   function createObstacle(){
     const d=difficulty(),st=stages[stageIndex];
     let kind=spawnCount===0?"coral":spawnCount===1?"fish":Math.random()<st.fish?"fish":"coral";
-    if(previousKind===kind&&sameKind>=2)kind=kind==="fish"?"coral":"fish";
+    if(previousKind===kind&&sameKind>=(kind==="fish"?3:2))kind=kind==="fish"?"coral":"fish";
     sameKind=kind===previousKind?sameKind+1:1;previousKind=kind;spawnCount++;
     const x=W+95;
     if(kind==="fish"){
-      const names=species.filter(sp=>sp.stage===stageIndex&&sp.id!==lastFish),wild=names.filter(sp=>sp.attack);
-      const pool=wild.length&&Math.random()<ATTACK_CHANCE?wild:names.filter(sp=>!sp.attack),sp=pool[Math.floor(Math.random()*pool.length)];
-      lastFish=sp.id;
-      // 물고기 배 아래를 이전 49–72px에서 130–206px로 높인다.
-      // 낮은 수산물은 서 있는 그물에 닿고, 높은 수산물은 점프 포획을 유도한다.
-      const high=!sp.attack&&Math.random()<.24+stageIndex*.12; // 덤비는 생물은 땅에서도 잡을 수 있는 높이로만
-      const clearance=high?rand(173,205):rand(130,143);
-      obstacles.push({kind,name:sp.id,x,w:sp.w,h:sp.h,clearance,wave:rand(0,6.28),bob:1.5+stageIndex*2,high,attack:!!sp.attack,quiz:Math.random()<QUIZ_CHANCE});
+      const o=addFish(x,Math.random()<ATTACK_CHANCE);
+      if(!o.attack&&Math.random()<FRIEND_CHANCE){ // 다른 종류가 다른 높이로 뒤따른다. 큰 생물끼리 겹치지 않게 몸길이만큼 띄운다
+        const f=addFish(x,false,!o.high);f.x+=Math.max(rand(.30,.42)*speed,(o.w+f.w)*.5+12);
+      }
     }else{
       const choices=coralTypes.filter(t=>t.type!==previousCoral&&!(stageIndex===2&&t.type==="greenkelp"));
       const type=choices[Math.floor(Math.random()*choices.length)];previousCoral=type.type;
@@ -372,6 +388,7 @@
       const grow=stageIndex?1:clamp(.8+.2*(speed-START_SPEED)/(st.max-START_SPEED),.8,1);
       const w=rand(type.w[0],type.w[1]*grow),h=Math.min(89,rand(type.h[0],type.h[1]*grow)+stageIndex*1.5);
       obstacles.push({kind:"coral",x,w,h,type:type.type,tone:type.tone});
+      if(spawnCount>2&&Math.random()<OVER_CORAL_CHANCE)addFish(x+rand(-.05,.12)*speed,false,true);
     }
     // 단계마다 총 등장 빈도를 약 30–40% 증가시키되 연속 산호는 정상 점프 후 착지할 시간 보장.
     let gap=rand(st.gap[0]+.10*(1-d),st.gap[1]+.05*(1-d));
@@ -533,10 +550,10 @@
     if(phase!=="playing")return;
     obstacles=obstacles.filter(o=>o.x+o.w/2> -24);
     const pose=netPose();
-    // 산호: 그림 모양대로 몸에 닿으면 하트 하나 차감. 같은 산호는 즉시 제거해 중복 차감 방지.
+    // 산호: 그림 모양대로 몸에 닿으면 하트 반 개 차감(2026-12-28 사용자 "산호초에 닿으면 반칸만"). 같은 산호는 즉시 제거해 중복 차감 방지.
     const coralHit=obstacles.find(o=>o.kind==="coral"&&hitsCoral(o));
     if(coralHit){
-      obstacles=obstacles.filter(o=>o!==coralHit);loseHeart("산호 충돌 · 하트 −1");
+      obstacles=obstacles.filter(o=>o!==coralHit);loseHeart("산호 충돌 · 하트 반 개",.5);
       if(hearts<=0){finish("산호에 부딪혀 하트를 모두 잃었어!");return;}
     }
     // 수산물: Z로 휘둘러 망에 닿을 때만 잡힌다. 몸이나 가만히 든 채에 닿는 것은 그냥 지나간다. (2026-12-28 사용자 "자동으로 낚아채지는 것은 막아주고")
