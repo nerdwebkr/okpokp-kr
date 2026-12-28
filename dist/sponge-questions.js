@@ -233,13 +233,14 @@ function parse(s) {
       else out.push(box(two === "_{" ? "m-sub" : "m-sup", ...parse(x)));
     } else {
       const m = /^(sin|cos|tan|sec|log|ln|lim)|^[a-z]′*″*|^[∫Σ]|^[^@_^a-z∫Σ]+|^./.exec(s.slice(i))[0]; i += m.length;
-      out.push(/^[∫Σ]$/.test(m) ? box("m-op", m) : /^[a-z]′*″*$/.test(m) ? box(/[′″]/.test(m) ? "m-var m-prime" : "m-var", m) : m);
+      out.push(/^[∫Σ]$/.test(m) ? box(m === "∫" ? "m-op m-int" : "m-op", m) : /^[a-z]′*″*$/.test(m) ? box(/[′″]/.test(m) ? "m-var m-prime" : "m-var", m) : m);
     }
   }
   return out;
 }
 const plain = s => { let t; do { t = s; s = s.replace(/@f\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)").replace(/@r\{([^{}]*)\}/g, "루트($1)").replace(/@[vlm]\{([^{}]*)\}/g, "$1").replace(/\^\{([^{}]*)\}/g, "^($1)").replace(/_\{([^{}]*)\}/g, "_$1"); } while (t !== s); return s; };
+// 픽셀 글꼴은 "이"가 "0ㅣ"처럼 보여 "x=2이면"이 "x=20ㅣ면"으로 읽힌다 → 숫자·식과 한글 사이를 띄운다 (2026-12-29)
 // 괄호 안(좌표 등)은 줄 끝에서 갈라지지 않게 붙는 빈칸으로 바꾼다
-const show = (el, s, before = "") => { el.replaceChildren(); el.append(before, ...parse(s.replace(/\([^()가-힣]*\)/g, m => m.replace(/ /g, "\u00a0")))); };
+const show = (el, s, before = "") => { el.replaceChildren(); el.append(before, ...parse(s.replace(/\([^()가-힣]*\)/g, m => m.replace(/ /g, "\u00a0")).replace(/([^\s가-힣‘“(\u00a0])(?=[가-힣])/g, "$1\u00a0"))); };
 window.spongeMath = { types, build, next, show, plain };
 })();

@@ -7,12 +7,15 @@
   // 게임 화면 뼈대. 2026-12-28 사용자 "인터넷 끊겼을 때도 스폰지밥 게임으로" → index.html과 offline.html이 같이 쓰도록 여기 한 곳에만 둔다.
   if (!el("spongeGame")) document.body.insertAdjacentHTML("beforeend", `<section id="spongeGame" role="dialog" aria-modal="true" aria-label="바닷속 수학 달리기" hidden>
   <div class="sg-stage"><canvas id="sgCanvas" tabindex="-1" aria-label="산호를 피하고 해양생물을 그물로 잡아 수학 퀴즈 풀기"></canvas></div>
-  <header class="sg-top"><div class="sg-stage-info"><div class="sg-name" id="sgStage">Stage 1 얕은 수심</div><div class="sg-progress-track"><div id="sgProgress"></div><span id="sgGoal"></span></div></div><div class="sg-scorebox"><div id="sgHearts" class="sg-hearts" role="img" aria-label="남은 하트 5개 / 5개"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div><div><small>점수</small><strong id="sgScore">0</strong></div><div><small>최고 기록</small><strong id="sgBest">0</strong></div><button id="sgClose" class="sg-close" aria-label="게임 닫고 교실로 돌아가기">×</button></div></header>
+  <header class="sg-top"><div class="sg-stage-info"><div class="sg-name" id="sgStage">얕은 수심</div><div class="sg-progress-track"><div id="sgProgress"></div><span id="sgGoal"></span></div></div><div class="sg-scorebox"><div id="sgHearts" class="sg-hearts" role="img" aria-label="남은 하트 5개 / 5개"><span></span><span></span><span></span><span></span><span></span></div><div><small>점수</small><strong id="sgScore">0</strong></div><div><small>최고 기록</small><strong id="sgBest">0</strong></div><button id="sgClose" class="sg-close" aria-label="게임 닫고 교실로 돌아가기">×</button></div></header>
   <a class="sg-credits" href="sponge-photo-credits.html" target="_blank" rel="noopener">사진 출처</a>
-  <div id="sgMessage" class="sg-message" tabindex="-1" aria-live="polite"><h2 id="sgTitle">바닷속 수학 달리기</h2><p id="sgHint"></p><section id="sgRank" class="sg-collection sg-rank" hidden></section><section id="sgCollection" class="sg-collection" hidden></section><button id="sgStart" class="sg-start">시작하기</button></div>
+  <div id="sgMessage" class="sg-message" tabindex="-1" aria-live="polite"><h2 id="sgTitle">바닷속 수학 달리기</h2><p id="sgHint"></p><section id="sgRank" class="sg-collection sg-rank" hidden></section><div class="sg-buttons"><button id="sgStart" class="sg-start">시작하기</button><button id="sgQuit" class="sg-start sg-quit" hidden>종료</button></div><button id="sgFishOpen" class="sg-fish-open" hidden>내가 잡은 물고기 보기</button></div>
   <div id="sgQuiz" class="sg-quiz" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sgQuestion" hidden>
-    <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" role="img" aria-label="남은 하트"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div></div><div class="sg-quiz-time"><span id="sgTopic"></span><div class="sg-time-track"><div id="sgTimeBar"></div></div><b id="sgTime" role="timer" aria-label="남은 시간(초)">10</b></div><h2 id="sgQuestion"></h2>
+    <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" role="img" aria-label="남은 하트"><span></span><span></span><span></span><span></span><span></span></div></div><div class="sg-quiz-time"><span id="sgTopic"></span><div class="sg-time-track"><div id="sgTimeBar"></div></div><b id="sgTime" role="timer" aria-label="남은 시간(초)">10</b></div><h2 id="sgQuestion"></h2>
     <div id="sgAnswers" class="sg-answers"></div><div id="sgMark" class="sg-mark" aria-hidden="true"></div><p id="sgFeedback" role="status" aria-live="polite"></p>
+  </div>
+  <div id="sgCollectionBox" class="sg-detail-overlay" role="dialog" aria-modal="true" aria-label="내가 잡은 물고기" hidden>
+    <article class="sg-detail"><button id="sgFishClose" class="sg-detail-close" aria-label="물고기 창 닫기">×</button><section id="sgCollection" class="sg-collection"></section></article>
   </div>
   <div id="sgSpeciesDetail" class="sg-detail-overlay" role="dialog" aria-modal="true" aria-labelledby="sgSpeciesName" hidden>
     <article class="sg-detail"><button id="sgSpeciesClose" class="sg-detail-close" aria-label="생물 정보 닫기">×</button>
@@ -21,7 +24,7 @@
       <p class="sg-source"><a id="sgSpeciesInfoLink" target="_blank" rel="noopener">생물 정보</a> · <a id="sgSpeciesSource" target="_blank" rel="noopener">사진 출처</a> <span id="sgSpeciesCredit"></span></p></div>
     </article>
   </div>
-  <div class="sg-controls"><button id="sgDuck" class="sg-control" aria-pressed="false" aria-label="숙이기, 아래 화살표">↓ 숙이기</button><button id="sgJump" class="sg-control" aria-label="점프, 스페이스바 또는 위 화살표">↑ 점프</button><button id="sgCatch" class="sg-control sg-catch" aria-pressed="false" aria-label="잠자리채로 잡기, Z 키">Z 잡기</button></div>
+  <div class="sg-controls"><div class="sg-pad"><button id="sgJump" class="sg-control" aria-label="점프, W 키"><kbd>W</kbd><i>▲</i>점프</button><button id="sgDuck" class="sg-control" aria-pressed="false" aria-label="숙이기, D 키"><kbd>D</kbd><i>▼</i>숙이기</button></div><button id="sgCatch" class="sg-control sg-catch" aria-pressed="false" aria-label="잠자리채로 잡기, 스페이스바"><kbd>Space</kbd>잡기</button></div>
 </section>`);
   const game = el("spongeGame"), canvas = el("sgCanvas"), ctx = canvas.getContext("2d");
   const message = el("sgMessage"), startButton = el("sgStart"), duckButton = el("sgDuck");
@@ -36,9 +39,9 @@
   // time = 문제 푸는 제한 시간(초). 2026-12-29 사용자 "10초", 이어서 "중간은 15초 심화는 20초". 넘기면 오답과 같다
   const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
   const stages=[
-    {name:"얕은 수심",time:10,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.62},
-    {name:"중간 수심",time:15,speed:425,max:520,accel:5.0,gap:[.82,1.08],fish:.64},
-    {name:"깊은 수심",time:20,speed:540,max:680,accel:6.0,gap:[.71,.95],fish:.66}
+    {name:"얕은 수심",time:10,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.25},
+    {name:"중간 수심",time:15,speed:425,max:520,accel:5.0,gap:[.82,1.08],fish:.27},
+    {name:"깊은 수심",time:20,speed:540,max:680,accel:6.0,gap:[.71,.95],fish:.30}
   ];
   // 사용자가 보내 준 애니메이션 참조 이미지의 실제 픽셀만 사용한다.
   // 두 개의 원본 스프라이트 시트 + 열한 개의 독립 실루엣. 다른 게임 에셋을 재현하지 않는다.
@@ -56,10 +59,10 @@
     {type:"crimsontube",sheet:2,w:[45,65],h:[46,73],tone:"#d88431",crop:[136,370,118,190],path:"M143 412 Q145 389 168 382 Q202 366 229 376 Q253 385 252 404 Q246 437 229 468 Q213 508 204 560 L136 559 Q143 533 145 499 Q153 448 143 412 Z"}
   ];
   const coralAssets={};
-  const MAX_HEARTS=5; // 2026-12-28 사용자 "하트는 5개로". 바꾸면 맨 위 HTML의 ♥ 개수(두 곳)도 맞춘다
+  const MAX_HEARTS=5; // 2026-12-28 사용자 "하트는 5개로". 바꾸면 맨 위 HTML의 하트 칸(span) 개수(두 곳)도 맞춘다
   let sameKind=0,hearts=MAX_HEARTS,fishBags={},damageFlash=0,currentEncounter=null;
   let lastHud="",stageIndex=0,stageElapsed=0,stageStartScore=0,stageAge=Infinity,enterSpeed=0,catches={},fishFx=[],caughtThisSwing=false,previousCoral="",detailToken=0,detailData=null;
-  const collection=el("sgCollection"),detail=el("sgSpeciesDetail");
+  const collection=el("sgCollection"),fishBox=el("sgCollectionBox"),detail=el("sgSpeciesDetail");
   // 생물과 만날 때 한 바퀴 섞인 고교 기초 공식에서 무작위 출제.
   // 문제는 sponge-questions.js(window.spongeMath)에 있다. 바다(stageIndex)마다 과목과 난이도가 다르다.
   const quiz=el("sgQuiz"), answers=el("sgAnswers"), catchButton=el("sgCatch");
@@ -175,7 +178,7 @@
     clearTimeout(quizTimer);quiz.hidden=true;currentQuestion=null;answered=false;catchButton.setAttribute("aria-pressed","false");bonus=0;swing=0;cooldown=0;obstacles=[];distance=0;score=0;spawn=390;spawnCount=0;velocity=0;elevation=0;elapsed=0;
     lastHud="";stageIndex=0;stageElapsed=0;stageStartScore=0;stageAge=Infinity;catches={};fishFx=[];caughtThisSwing=false;previousCoral="";sameKind=0;hearts=MAX_HEARTS;fishBags={};damageFlash=0;currentEncounter=null;updateHearts();
     speed=START_SPEED;stepRemainder=0;previousKind="";lastFish="";captureFx=null;setDuck(false);
-    collection.hidden=true;collection.replaceChildren();el("sgRank").hidden=true;el("sgRank").replaceChildren();closeDetail(false);message.classList.remove("results");updateStage();
+    fishBox.hidden=true;el("sgFishOpen").hidden=true;el("sgQuit").hidden=true;game.classList.remove("over");collection.replaceChildren();el("sgRank").hidden=true;el("sgRank").replaceChildren();closeDetail(false);message.classList.remove("results");updateStage();
     el("sgScore").textContent="0";el("sgBest").textContent=String(best);
   }
   function showMessage(title,body,button){
@@ -184,7 +187,8 @@
   function open(){
     if(phase!=="closed")return;
     phase="ready";reset();game.hidden=false;
-    showMessage("바닷속 수학 달리기","산호는 피하고, 해양생물은 Z로 잡아 봐!\n느낌표(!) 생물은 못 잡으면 덤벼들어\n가끔 나오는 수학 문제는 정답 +1,000점\n제한 시간은 스테이지마다 10초 · 15초 · 20초\n"+STAGE_STEP.toLocaleString("ko-KR")+"점마다 다음 스테이지","시작하기");
+    showMessage("바닷속 수학 달리기","산호는 피하고 생물은 그물로 잡아!\n느낌표(!) 생물은 못 잡으면 덤벼들어\n수학 문제 정답은 +1,000점\n제한 시간 10초 · 15초 · 20초\n"+STAGE_STEP.toLocaleString("ko-KR")+"점마다 다음 스테이지","시작하기");
+    document.fonts?.load('700 24px "SG Pixel"',"수심 GAME +1").then(()=>{if(phase!=="closed")draw();},()=>{}); // 캔버스 글씨도 픽셀 글꼴로
     loadAssets();resize();startButton.focus({preventScroll:true});
   }
   function close(){
@@ -204,7 +208,7 @@
   function updateHearts(){
     // 2026-12-28 하트가 반씩도 깎인다: 꽉 참 / 반(half) / 빈 하트(lost)
     for(const box of [el("sgHearts"),el("sgQuizHearts")]){
-      [...box.children].forEach((h,i)=>{const left=hearts-i;h.classList.toggle("lost",left<=0);h.classList.toggle("half",left===.5);h.textContent=left>0?"♥":"♡";});
+      [...box.children].forEach((h,i)=>{const left=hearts-i;h.classList.toggle("lost",left<=0);h.classList.toggle("half",left===.5);});
       box.setAttribute("aria-label","남은 하트 "+hearts+"개 / "+MAX_HEARTS+"개");
     }
   }
@@ -214,7 +218,7 @@
   function updateStage(){
     const final=stageIndex===stages.length-1,got=Math.min(STAGE_STEP,score-stageStartScore);
     const key=stageIndex+":"+stageStartScore+":"+score;if(lastHud===key)return;lastHud=key;
-    el("sgStage").textContent="Stage "+(stageIndex+1)+" "+stages[stageIndex].name;
+    el("sgStage").textContent=stages[stageIndex].name;
     el("sgGoal").textContent=final?"마지막 스테이지":got+"/"+STAGE_STEP; // 스테이지마다 0부터 다시 찬다
     el("sgProgress").style.width=(final?100:got/STAGE_STEP*100)+"%";
     game.dataset.depth=String(stageIndex+1);
@@ -226,6 +230,9 @@
     detailToken++;detail.hidden=true;
     if(focus&&phase==="over")el("sgCollection").querySelector(".sg-species")?.focus({preventScroll:true});
   }
+  // 2026-12-29 사용자 "제일 아래 내가 잡은 물고기 보기 → 눌러서 보게"
+  function openFish(){fishBox.hidden=false;el("sgFishClose").focus({preventScroll:true});}
+  function closeFish(){fishBox.hidden=true;el("sgFishOpen").focus({preventScroll:true});}
   async function openSpecies(id){
     const sp=byId[id];if(!sp)return;
     const token=++detailToken;detail.hidden=false;
@@ -244,10 +251,10 @@
     el("sgSpeciesInfoLink").href=info.info||"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(sp.source);
   }
   function renderCollection(){
-    collection.replaceChildren();collection.hidden=false;
+    collection.replaceChildren();
     const caught=species.filter(s=>catches[s.id]);
-    const title=document.createElement("h3");title.textContent="이번 탐험의 도감 · "+caught.reduce((a,s)=>a+catches[s.id],0)+"마리 / "+caught.length+"종";collection.append(title);
-    if(!caught.length){const p=document.createElement("p");p.textContent="잡은 해양생물이 아직 없어. Z로 그물을 휘둘러 봐!";collection.append(p);return;}
+    const title=document.createElement("h3");title.textContent="내가 잡은 물고기 · "+caught.reduce((a,s)=>a+catches[s.id],0)+"마리 / "+caught.length+"종";collection.append(title);
+    if(!caught.length){const p=document.createElement("p");p.textContent="잡은 해양생물이 아직 없어. 그물을 휘둘러 봐!";collection.append(p);return;}
     const grid=document.createElement("div");grid.className="sg-collection-grid";
     for(const sp of caught){
       const b=document.createElement("button");b.type="button";b.className="sg-species";b.setAttribute("aria-label",sp.name+" 정보 보기");
@@ -263,8 +270,10 @@
     if(score>best){best=score;try{localStorage.setItem(SCORE_KEY,String(best));}catch(_){}}
     el("sgBest").textContent=String(best);catchButton.setAttribute("aria-pressed","false");
     saveCatchRecord();renderCollection();window.spongeRank?.mount(el("sgRank"),score);message.classList.add("results");
-    showMessage("탐험 종료",score.toLocaleString("ko-KR")+"점  ·  "+stages[stageIndex].name,"다시 하기");
-    message.scrollTop=0;message.focus({preventScroll:true}); // 버튼에 초점을 주면 점프하던 스페이스가 바로 다시 시작시켜 랭킹을 못 적는다
+    game.classList.add("over");el("sgQuit").hidden=false;el("sgFishOpen").hidden=false;
+    showMessage("",score.toLocaleString("ko-KR")+"점  ·  "+stages[stageIndex].name,"다시 하기");
+    const over=document.createElement("img");over.src="sponge-gameover.png";over.alt="GAME OVER";el("sgTitle").replaceChildren(over);
+    message.scrollTop=0;message.focus({preventScroll:true}); // 버튼에 초점을 주면 그물을 휘두르던 스페이스가 바로 다시 시작시켜 랭킹을 못 적는다
   }
   const difficulty=()=>clamp((speed-stages[stageIndex].speed)/(stages[stageIndex].max-stages[stageIndex].speed),0,1);
   // 2026-12-29 사용자 "10000점 모이면 자연스럽게 이동": 멈추거나 집에 들어가는 장면 없이 달리는 채로 물빛과 속도만 서서히 바뀐다.
@@ -309,7 +318,7 @@
     return {px,py,angle:pose.angle,arm:pose.arm,length,x:px+length*Math.cos(pose.angle),y:py+length*Math.sin(pose.angle),r:25};
   }
   // 2026-12-28 사용자 "수산물 빈도를 좀 더 늘려줘. 다양한 종류와 함께": 얌전한 생물은 둘이 같이 나오거나 산호 위에도 떠 있다.
-  const FRIEND_CHANCE=.35, OVER_CORAL_CHANCE=.35;
+  const FRIEND_CHANCE=.55, OVER_CORAL_CHANCE=.55; // 2026-12-29 사용자 "산호초 빈도를 조금 더": 산호 차례를 늘리고(stages의 fish = 생물이 나올 확률), 생물은 산호 위와 짝으로 나와 수는 그대로다
   // 그 바다의 생물을 섞어 한 바퀴 다 내보낸 뒤 다시 섞는다. 그래서 모든 종류가 고르게 나온다.
   function pickFish(attack){
     const key=stageIndex+(attack?"!":"");
@@ -697,16 +706,16 @@
       if(!o.attack||o.flee)continue;
       const y=fishY(o)-o.h/2-17,r=11*(1+.12*Math.sin(elapsed*14));
       ctx.save();ctx.fillStyle="#e0202c";ctx.strokeStyle="#fff";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(o.x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#fff";ctx.font="900 16px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("!",o.x,y+1);ctx.restore();
+      ctx.fillStyle="#fff";ctx.font='700 16px "SG Pixel",sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("!",o.x,y+1);ctx.restore();
     }
   }
   function drawFishEffects(){
-    for(const f of fishFx){const t=f.age/.85;ctx.save();ctx.globalAlpha=1-t;ctx.fillStyle="#ffed91";ctx.strokeStyle="#173a50";ctx.lineWidth=3;ctx.textAlign="center";ctx.font="bold 21px system-ui,sans-serif";ctx.strokeText("+"+f.points,f.x-45*t,f.y-20-44*t);ctx.fillText("+"+f.points,f.x-45*t,f.y-20-44*t);ctx.restore();}
+    for(const f of fishFx){const t=f.age/.85;ctx.save();ctx.globalAlpha=1-t;ctx.fillStyle="#ffed91";ctx.strokeStyle="#173a50";ctx.lineWidth=3;ctx.textAlign="center";ctx.font='700 22px "SG Pixel",sans-serif';ctx.strokeText("+"+f.points,f.x-45*t,f.y-20-44*t);ctx.fillText("+"+f.points,f.x-45*t,f.y-20-44*t);ctx.restore();}
   }
   function drawStageLabel(){
     if(stageAge>=LABEL_TIME||phase==="quiz")return;
     ctx.save();ctx.globalAlpha=clamp(Math.min(stageAge/.35,(LABEL_TIME-stageAge)/.6),0,1);ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";
-    ctx.font="800 44px "+(getComputedStyle(game).fontFamily||"sans-serif");ctx.strokeStyle="#123142";ctx.lineWidth=7;ctx.fillStyle="#fffae9";
+    ctx.font='700 44px "SG Pixel",sans-serif';ctx.strokeStyle="#123142";ctx.lineWidth=7;ctx.fillStyle="#fffae9";
     const label="스테이지 "+(stageIndex+1)+". "+stages[stageIndex].name;ctx.strokeText(label,W/2,H*.3);ctx.fillText(label,W/2,H*.3);ctx.restore();
   }
   function draw(){
@@ -727,6 +736,8 @@
   }
 
   el("sgSpeciesClose").addEventListener("click",()=>closeDetail());detail.addEventListener("click",e=>{if(e.target===detail)closeDetail();});
+  el("sgFishOpen").addEventListener("click",openFish);el("sgFishClose").addEventListener("click",closeFish);fishBox.addEventListener("click",e=>{if(e.target===fishBox)closeFish();});
+  el("sgQuit").addEventListener("click",()=>el("sgClose").click()); // 종료 = ×와 같다
   startButton.addEventListener("click",start);el("sgClose").addEventListener("click",()=>location.replace("#room"));
   el("sgJump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
   el("sgJump").addEventListener("click",e=>{if(e.detail===0)jump();});
@@ -738,6 +749,8 @@
   catchButton.addEventListener("pointerdown",e=>{e.preventDefault();catchNet();});
   catchButton.addEventListener("click",e=>{if(e.detail===0)catchNet();});
   canvas.addEventListener("pointerdown",e=>{e.preventDefault();jump();});
+  // 2026-12-29 사용자 "점프는 w, 채 휘두르는 건 스페이스바, 숙이는 건 d". 한글 입력 상태에서도 되게 글쇠 자리(code)로 본다. 화살표 ↑↓도 그대로 된다.
+  const isJump=e=>e.code==="KeyW"||["ArrowUp","w","W"].includes(e.key),isDuck=e=>e.code==="KeyD"||["ArrowDown","d","D"].includes(e.key);
   addEventListener("keydown",e=>{
     if(phase==="closed"||e.ctrlKey||e.metaKey||e.altKey)return;
     if(phase==="quiz"){
@@ -746,13 +759,14 @@
       return;
     }
     if(!detail.hidden&&e.key==="Escape"){e.preventDefault();closeDetail();return;}
+    if(!fishBox.hidden&&e.key==="Escape"){e.preventDefault();closeFish();return;}
     if(phase==="caught"||phase==="over")return;
-    if(e.code==="KeyZ"||["z","Z"].includes(e.key)){e.preventDefault();if(!e.repeat)catchNet();return;}
     if(e.target===el("sgClose")&&(e.key===" "||e.key==="Enter"))return;
-    if([" ","ArrowUp","w","W"].includes(e.key)){e.preventDefault();if(!e.repeat)jump();}
-    else if(["ArrowDown","s","S"].includes(e.key)){e.preventDefault();if(phase==="playing")setDuck(true);}
+    if(e.code==="Space"||e.key===" "){if(phase==="ready")return;e.preventDefault();if(!e.repeat)catchNet();}
+    else if(isJump(e)){e.preventDefault();if(!e.repeat)jump();}
+    else if(isDuck(e)){e.preventDefault();if(phase==="playing")setDuck(true);}
   });
-  addEventListener("keyup",e=>{if(phase!=="closed"&&["ArrowDown","s","S"].includes(e.key)){e.preventDefault();setDuck(false);}});
+  addEventListener("keyup",e=>{if(phase!=="closed"&&phase!=="over"&&isDuck(e)){e.preventDefault();setDuck(false);}});
   addEventListener("blur",()=>setDuck(false));
   addEventListener("resize",resize);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)setDuck(false);last=performance.now();stepRemainder=0;});
