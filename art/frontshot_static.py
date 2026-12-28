@@ -27,7 +27,8 @@ def svg(s,w,h):
 # 화면의 수학 그래프는 웹과 같은 내용·색
 html=(D/'index.html').read_text()
 graph=re.search(r'<div class="at(?: hand)?" id="chalk">\s*(<svg.*?</svg>)',html,re.S).group(1)
-graph=graph.replace('<svg ','<svg fill="none" stroke="#c9d6da" stroke-width="2" ',1)
+graph=graph.replace('<svg ','<svg fill="none" stroke="#22262b" stroke-width="1.5" ',1)
+asset('board.webp','ebd')   # 전자칠판 사진 먼저, 그 위에 그래프
 x,y,w,h=rect(nums('board'));gw,gh=round(w*.33),round(h*.70)
 overlay(svg(graph,gw,gh),(x+round(w*.08),y+round(h*.12),gw,gh))
 # content.js에 있는 종이 위치, 색, 미니 그림을 그대로 사용

@@ -9,11 +9,12 @@ const $ = id => document.getElementById(id);
 // 2026-12-21 사진과 동일한 좌우 두 자리씩 배치에 맞춰 앞벽의 클릭 영역 유지.
 // 2026-12-27 앞벽을 0.8m 당기며(art/draw360.py EYE 8.55→7.75) 깊이별로 눈높이 점 중심 확대: 벽 위 물건(칠판·게시판·시계) ×8.51/7.71, 교탁 뒤 강사 ×7.55/6.75, 천장 프로젝터 ×4.56/3.76
 // 2026-12-28 사용자 "강사 이미지도 다른 캐릭터처럼 테두리 없애줘, 크기를 아주 살짝 키워도" → 테두리 없는 teacher.webp(art/cut.py), 아래쪽을 고정하고 6% 크게
-const POS = { board: [38.327, 37.208, 25.106, 19.764], left: [27.024, 34.409, 9.357, 18.776], projector: [46.726, 0.125, 6.549, 10.551], teacher: [63.533, 40.457, 8.513, 26.355], lens: [50.0, 9.827], clock: [51.319, 28.518, 2.365, 4.205] };
+// 2026-12-28 ebd = 전자칠판 사진 전체(테두리 포함), board = 그 안의 화면. 크기는 예전 검은 칠판과 같다
+const POS = { ebd: [37.277, 35.635, 26.652, 24.048], board: [38.327, 37.208, 25.106, 19.764], left: [27.024, 34.409, 9.357, 18.776], projector: [46.726, 0.125, 6.549, 10.551], teacher: [63.533, 40.457, 8.513, 26.355], lens: [50.0, 9.827], clock: [51.319, 28.518, 2.365, 4.205] };
 const FOOT = document.body.classList.contains("notext") ? 0 : 66;   // 폰 아래 버튼 줄 높이 (글씨를 숨기면 버튼 줄도 없음)
 const world = $("world"), view = $("view"), RATIO = 16 / 9;
 const put = (el, [l, t, w, h]) => Object.assign(el.style, { left: l + "%", top: t + "%", width: w + "%", height: h + "%" }); // 물건 자리에 놓기
-put($("chalk"), POS.board); put($("lit"), POS.board); put($("pinL"), POS.left); put($("proj"), POS.projector); put($("teacher"), POS.teacher); put($("clock"), POS.clock);
+put($("ebd"), POS.ebd); put($("chalk"), POS.board); put($("lit"), POS.board); put($("pinL"), POS.left); put($("proj"), POS.projector); put($("teacher"), POS.teacher); put($("clock"), POS.clock);
 
 // 게시판에 문서 붙이기
 for (const [id, d] of Object.entries(DOCS)) {
