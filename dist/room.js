@@ -15,7 +15,7 @@ const POS = { ebd: [37.277, 35.635, 26.652, 24.048], board: [38.327, 37.208, 25.
 const FOOT = document.body.classList.contains("notext") ? 0 : 66;   // 폰 아래 버튼 줄 높이 (글씨를 숨기면 버튼 줄도 없음)
 const world = $("world"), view = $("view"), RATIO = 16 / 9;
 const put = (el, [l, t, w, h]) => Object.assign(el.style, { left: l + "%", top: t + "%", width: w + "%", height: h + "%" }); // 물건 자리에 놓기
-put($("spongeHotspot"), [28.3, 71.8, 15.2, 11.2]); put($("ebd"), POS.ebd); put($("chalk"), POS.board); put($("lit"), POS.board); put($("pinL"), POS.left); put($("proj"), POS.projector); put($("teacher"), POS.teacher); put($("clock"), POS.clock);
+put($("spongeHotspot"), [28.3, 71.8, 15.2, 11.2]); put($("spongeBody"), [23.929, 34.048, 23.214, 64.286]); put($("ebd"), POS.ebd); put($("chalk"), POS.board); put($("lit"), POS.board); put($("pinL"), POS.left); put($("proj"), POS.projector); put($("teacher"), POS.teacher); put($("clock"), POS.clock);
 
 // 게시판에 문서 붙이기
 for (const [id, d] of Object.entries(DOCS)) {
@@ -220,7 +220,10 @@ function route() {
 }
 const close = () => location.replace("#room");                     // 닫기 = 교실로
 $("proj").onclick = () => { if (!dragged) location.hash = "video"; };
-$("spongeHotspot").onclick = () => { if (!dragged && where === "room") location.hash = "sponge"; };
+$("spongeHotspot").onclick = e => {                                  // 마우스는 커서를 올렸을 때 이미 일어나 있으니 바로, 손가락은 일어나는 걸 보여 주고 게임으로
+  if (dragged || where !== "room") return; const b = e.currentTarget, play = () => { b.classList.remove("up"); if (where === "room") location.hash = "sponge"; };
+  if (still.matches || matchMedia("(hover:hover)").matches) play(); else if (!b.classList.contains("up")) { b.classList.add("up"); setTimeout(play, 650); }
+};
 $("again").onclick = () => { location.hash = "start"; };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = close);
 for (const id of ["tvBox", "docBox"]) $(id).onclick = e => { if (e.target.id === id) close(); }; // 바깥 누르면 닫기

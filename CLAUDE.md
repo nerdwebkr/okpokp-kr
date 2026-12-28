@@ -174,7 +174,7 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 - classroom.py: 그리는 순서는 student_shins(정강이·신발) → 의자 → student(허벅지 → 팔·손 → 몸 → 머리) → 등받이. 허벅지는 의자 위에 얹힌다. 턱 괸 자세는 없애고 모두 필기 자세. 팔다리는 limb()로 그린다.
 - 가운데 줄 학생(s_side)의 팔은 side_arm()으로 책상 상판 다음에 그려 손이 책상 위에 보인다. 손그림 학생 피부색은 SKIN.
 - index.html의 .mid3>img:not(.ft) clip-path: 벽 조각 이음매에서 앞줄 의자·머리에 비치던 가는 세로줄을 없앤다. 지우지 않는다.
-- 앞줄 그림만 빨리 확인하려면 draw_classroom()만 불러 필요한 부분을 저장하면 된다(약 3초). 전체 저장은 draw360.py → frontshot.py → globe.py → firstlook.py.
+- 앞줄 그림만 빨리 확인하려면 draw_classroom()만 불러 필요한 부분을 저장하면 된다(약 3초). 전체 저장은 draw360.py → sponge_up.py → frontshot.py → globe.py → firstlook.py.
 
 ## 19. 앞쪽 가운데 통로 (2026-12-27)
 - 사용자 "앞쪽줄 중간통로 간격을 키워줄래? 너무 붙어있다": 앞 두 줄의 가운데 통로만 .14→.50m(classroom.py FX=±.61, ±1.35, 17절의 X 값보다 우선). 옆자리 간격 .74m와 줄 사이 간격은 그대로. 뒷줄은 안 바꿈.
@@ -191,11 +191,12 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 - 사용자 "왼쪽 통창 그림을 그림 말고 사진으로 대체 ... 바깥 풍경은 빌딩 숲 느낌으로 알아서 사진으로": 바깥은 고층에서 본 빌딩 숲 사진(CC0, 주소는 art/window.py 맨 위), 틀은 참고 사진 같은 어두운 금속 통창. 가로 창살은 없앴고 세로 기둥 자리는 예전과 같다. 4절·2절의 "반투명 유리창" 설명보다 우선. 오른쪽 벽 창은 손그림 그대로.
 - art/window.py → art/window.png(통창 전체, 카메라 원근으로 계산) → classroom.py가 벽에 붙임. 사진은 좌우를 뒤집었고(빌딩이 빽빽한 쪽이 칠판 옆에), 하늘을 파랗게 보정했다. 풍경 높이는 RISE, 기둥 자리는 MULL. EYE·BACK·WX를 바꾸면 window.py 값도 같이 바꾼다.
 - 예전 손그림 창은 hide_original로 난수만 쓰고 숨겨서 다른 그림은 그대로다.
-- 다시 만들 때: window.py → draw360.py → frontshot.py → globe.py → firstlook.py. 사진이 들어가 용량이 커졌다(room 1.3MB, back 1.9MB, globe 3.5MB 무손실). 돌 때만 잠깐 보이는 left.webp만 품질 95 손실 압축.
+- 다시 만들 때: window.py → draw360.py → sponge_up.py → frontshot.py → globe.py → firstlook.py. 사진이 들어가 용량이 커졌다(room 1.3MB, back 1.9MB, globe 3.5MB 무손실). 돌 때만 잠깐 보이는 left.webp만 품질 95 손실 압축.
 
 ## 22. 스폰지밥 바닷속 수학 달리기 (2026-12-28, GPT 작업을 Claude Code가 합침)
 - 교실의 스폰지밥(#spongeHotspot, 자리는 room.js 맨 위 put)을 누르면 #sponge 화면이 열린다. 사용자가 GPT로 만든 게임이다. 스폰지밥은 저작권 캐릭터라고 알렸고, 사용자가 "캐릭터는 그대로 유지해줘"라고 정했다.
 - 파일: dist/sponge-game.js(게임 전부. 화면 뼈대 HTML도 맨 위에 있음, 문제는 questions), sponge-game.css, sponge-rank.js(랭킹), sponge-species.js·sponge-species-info.json(생물 14종), sponge-*.webp/jpg/png, sponge-photo-credits.html(사진 출처. CC BY 사진이 있어 지우지 않는다).
+- 교실에서 커서를 올리면 스폰지밥이 벌떡 일어난다(사용자 "임의적으로 테두리를 그리지말고 스폰지밥이 벌떡 일어나지는 애니메이션"). 그래서 front.webp에는 스폰지밥이 없고, front-sponge.webp(동작 12장)를 index.html #spongeBody가 한 칸씩 넘긴다. 둘 다 art/sponge_up.py가 만들고 자세는 pose(), 그림은 student_photo.py paint_sponge_photo의 SPONGE_POSE. 폰은 누르면 0.65초 동안 일어난 뒤 게임이 열린다. 공 그림은 엎드린 모습 그대로다.
 - 규칙: 하트 3개. ↑/스페이스 점프, ↓ 숙이기, Z 그물. 산호에 닿으면 하트 −1. 해양생물은 40%만(QUIZ_CHANCE) 몸이나 그물이 닿을 때 4지선다 퀴즈 → 정답 +1000점(Z로 잡았으면 생물 점수 10~300 추가, 도감 기록), 오답 하트 −1. 나머지 60%는 Z로 잡으면 바로 생물 점수, 몸에 닿으면 그냥 지나간다. 10000점, 20000점에 다음 바다(얕은 바다 → 중층 → 심해). 정답은 빨간 O, 오답은 빨간 X + 창 흔들림 + 정답 칸 반짝임 후 2.4초 뒤 이어서(사용자 요청).
 - 랭킹(사용자 "supabase 랭킹 붙여주고"): 끝나면 닉네임만 적고 등록, 10위까지 보여 준다. 2026-12-28에 사용자의 Supabase에 supabase/game_scores.sql을 실행하고 sponge-rank.js의 DB에 주소와 공개용(publishable) 키를 넣어 연결했다(비우면 "이 기기 랭킹"). 점수는 submit_score 함수로만 들어가고 닉네임마다 최고 기록 하나만 남는다. 끊긴 동안 등록한 점수는 기기에 모아 두었다가 다시 연결되면 올린다. 점수는 브라우저가 보내는 값이라 조작을 완전히 막지는 못한다.
 - 고친 뒤에는 node tests/sponge-game.test.cjs를 돌리고 index.html과 offline.html 두 곳의 쿼리 버전을 같이 올린다.

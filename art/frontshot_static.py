@@ -55,5 +55,8 @@ for a,frac,thick in ((now.hour%12+now.minute/60,.23,5),(now.minute/5,.33,3)):
 # 강사 → 책상·학생 → 프로젝터 순서가 HTML의 레이어 순서와 동일
 asset('teacher.webp','teacher')
 out.alpha_composite(layer('front.webp'))
+# 2026-12-28 스폰지밥은 따로 떼어져 있으니 엎드린 모습(첫 칸)을 제자리에 얹는다
+from sponge_up import BOX, N
+_s=Image.open(D/'front-sponge.webp').convert('RGBA'); out.alpha_composite(_s.crop((0,0,_s.width//N,_s.height)),(BOX[0]-484,BOX[1]-361))
 asset('projector.webp','projector')
 out.convert('RGB').save(Path(__file__).resolve().parent/'frontshot.png')

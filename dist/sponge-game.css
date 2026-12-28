@@ -1,6 +1,4 @@
 /* 2026-12-28 사용자: 스폰지밥을 클릭하면 바닷속 미니게임. 교실에는 글씨를 추가하지 않는다. */
-#spongeHotspot{left:31%;top:67%;width:13%;height:11%;border-radius:35%;cursor:pointer;transition:box-shadow .2s,background .2s}
-#spongeHotspot:hover,#spongeHotspot:focus-visible{background:rgba(255,244,119,.12);box-shadow:0 0 0 2px rgba(255,245,159,.95),0 0 16px 5px rgba(255,236,80,.42)}
 #spongeGame{position:fixed;inset:0;z-index:45;background:#51b8c8;color:#173e48;display:flex;flex-direction:column;isolation:isolate;font-family:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
 #spongeGame *{box-sizing:border-box}
 #spongeGame .sg-stage{position:absolute;inset:0;overflow:hidden}

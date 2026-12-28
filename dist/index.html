@@ -29,7 +29,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="sponge-game.css?v=20261228-quiz1">
+<link rel="stylesheet" href="sponge-game.css?v=20261228-quiz2">
 </head>
 <body class="notext"> <!-- 2026-12-20 사용자 "텍스트만 없애고 그림만" → class="notext"를 지우면 글씨가 돌아옴 -->
 
@@ -139,7 +139,11 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #proj i{position:absolute;left:79%;top:70.8%;width:3.6%;aspect-ratio:1;border-radius:50%;background:#d8483c;animation:led 1.8s steps(2) infinite}
 /* 선생님: 오린 사진 한 장. 교탁·학생 그림(#front)보다 뒤에 있음 */
 #teacher{background:url(teacher.webp?v=20261228-01) center/100% 100%;pointer-events:none}
-.on #teacher,.on .ft{filter:brightness(.5)}
+.on #teacher,.on .ft,.on #spongeBody{filter:brightness(.5)}
+/* 2026-12-28 사용자 "임의적으로 테두리를 그리지말고 스폰지밥이 벌떡 일어나지는 애니메이션": 동작 12장을 이은 그림(art/sponge_up.py)을 한 칸씩 넘긴다. 커서가 떠나면 거꾸로 앉는다 */
+#spongeBody{background:url(front-sponge.webp?v=20261228-01) 0 0/1200% 100% no-repeat;transition:background-position .45s steps(11);pointer-events:none}
+#spongeHotspot{outline:none}#spongeHotspot:focus-visible+#spongeBody,#spongeHotspot.up+#spongeBody{background-position:100% 0}
+@media(hover:hover){#spongeHotspot:hover+#spongeBody{background-position:100% 0}#spongeHotspot:hover::before{content:"";position:absolute;inset:-150% 0 0}} /* ::before = 일어선 몸 위로 커서를 옮겨도 다시 앉지 않게 */
 @keyframes led{50%{opacity:.25}}
 .dim{position:absolute;inset:0;background:#1f1b17;opacity:0;transition:opacity .6s;pointer-events:none}
 #beam{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -180,8 +184,8 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
     <div class="face mid3" style="--a:90deg"><img fetchpriority="low" src="left.webp?v=20261228-02" alt="왼쪽 벽. 빌딩 숲이 내려다보이는 통창"><img class="up" fetchpriority="low" src="left-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="left-dn.webp?v=20261227-15" alt=""></div>
     <div class="face wr" style="--a:90deg"><img fetchpriority="low" src="left.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="left-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="left-dn.webp?v=20261227-15" alt=""></div>
     <!-- 앞쪽 벽: 배경(room) → 문서 → 어둠 → 빛 → 선생님 → 책상·학생(front) → 프로젝터 순서로 쌓임 -->
-    <div class="face wl" style="--a:0deg"><img fetchpriority="low" src="room.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt=""><i class="dim"></i><img class="ft" src="front.webp?v=20261228-01" alt=""><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt=""></div>
-    <div class="face wr" style="--a:0deg"><img fetchpriority="low" src="room.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt=""><i class="dim"></i><img class="ft" src="front.webp?v=20261228-01" alt=""><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face wl" style="--a:0deg"><img fetchpriority="low" src="room.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt=""><i class="dim"></i><img class="ft" src="front.webp?v=20261228-02" alt=""><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face wr" style="--a:0deg"><img fetchpriority="low" src="room.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt=""><i class="dim"></i><img class="ft" src="front.webp?v=20261228-02" alt=""><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt=""></div>
     <div class="face mid3" style="--a:0deg">
     <img fetchpriority="low" src="room.webp?v=20261228-02" alt="굵은 먹선으로 거칠게 그린 강의실. 큰 전자칠판, 왼쪽 안내판, 빌딩 숲이 보이는 통창과 남색 문"><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt="">
     <div class="box"><svg class="at" id="clock" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
@@ -195,8 +199,8 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
     <div class="at" id="pinL"></div></div>
     <i class="dim"></i>
     <div class="box"><div class="at" id="lit"></div><svg id="beam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#f7f4ea" fill-opacity=".3"/></svg><div class="at" id="teacher" role="img" aria-label="교탁 뒤에서 팔짱을 끼고 웃는 선생님 사진"></div></div>
-    <img class="ft" src="front.webp?v=20261228-01" alt="짙은 교탁, 흰 상판과 청록색 의자, 가운데 통로에서 앞쪽 두 줄의 책상과 학생들, 중앙 줄은 좌우에"><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt="">
-    <div class="box"><button class="at" id="proj" aria-label="빔프로젝터 켜기, 영상 보기"><i></i><b>영상 보기</b></button><button class="at" id="spongeHotspot" aria-label="스폰지밥 바닷속 수학 달리기 게임"></button></div>
+    <img class="ft" src="front.webp?v=20261228-02" alt="짙은 교탁, 흰 상판과 청록색 의자, 가운데 통로에서 앞쪽 두 줄의 책상과 학생들, 중앙 줄은 좌우에"><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt="">
+    <div class="box"><button class="at" id="proj" aria-label="빔프로젝터 켜기, 영상 보기"><i></i><b>영상 보기</b></button><button class="at" id="spongeHotspot" aria-label="스폰지밥 바닷속 수학 달리기 게임"></button><i class="at" id="spongeBody"></i></div>
     </div>
   </div></div>
   <button class="turn" id="tl" aria-label="왼쪽으로 돌아 반대편 보기"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#eae6dd" stroke-width="13"><path d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></g><path stroke="#1f1b17" stroke-width="5.5" d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></svg></button>
@@ -319,7 +323,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 <script src="sponge-species.js?v=20261228-ocean3"></script>
 <script src="sponge-rank.js?v=20261228-rank2"></script>
 <script src="sponge-game.js?v=20261228-quiz1"></script>
-<script src="room.js?v=20261228-09"></script>
+<script src="room.js?v=20261228-10"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script> <!-- 인터넷이 끊겼을 때 같은 게임(offline.html)을 보여 주려고 미리 저장 -->
 </body>
 </html>
