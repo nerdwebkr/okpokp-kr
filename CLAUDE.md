@@ -186,3 +186,9 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 - 왼쪽 그래프는 예전 자리·크기 그대로 index.html #chalk svg에 있고, 흰 화면에 맞춰 선 색만 진하게 했다. 그래프 이름표(y=f(x), α, β 등)는 board.py에 있다.
 - 공 그림은 frontshot.py로 다시 찍고 globe.webp의 칠판 영역만 같은 투영식으로 교체했다.
 - 같은 날 사용자 "선생님과 교탁 위치를 칠판과 살짝 겹치게 살짝만 왼쪽으로": 둘 다 0.17m 왼쪽으로. 강사 사진은 room.js POS.teacher(63.533→61.733), 교탁은 classroom.py podium(1.67→1.50, front.webp). 둘은 늘 같은 거리만큼 같이 옮긴다. 다른 붓질은 same_random_after로 그대로 유지했다.
+
+## 21. 왼쪽 통창을 사진으로 (2026-12-28)
+- 사용자 "왼쪽 통창 그림을 그림 말고 사진으로 대체 ... 바깥 풍경은 빌딩 숲 느낌으로 알아서 사진으로": 바깥은 고층에서 본 빌딩 숲 사진(CC0, 주소는 art/window.py 맨 위), 틀은 참고 사진 같은 어두운 금속 통창. 가로 창살은 없앴고 세로 기둥 자리는 예전과 같다. 4절·2절의 "반투명 유리창" 설명보다 우선. 오른쪽 벽 창은 손그림 그대로.
+- art/window.py → art/window.png(통창 전체, 카메라 원근으로 계산) → classroom.py가 벽에 붙임. 사진은 좌우를 뒤집었고(빌딩이 빽빽한 쪽이 칠판 옆에), 하늘을 파랗게 보정했다. 풍경 높이는 RISE, 기둥 자리는 MULL. EYE·BACK·WX를 바꾸면 window.py 값도 같이 바꾼다.
+- 예전 손그림 창은 hide_original로 난수만 쓰고 숨겨서 다른 그림은 그대로다.
+- 다시 만들 때: window.py → draw360.py → frontshot.py → globe.py → firstlook.py. 사진이 들어가 용량이 커졌다(room 1.3MB, back 1.9MB, globe 3.5MB 무손실). 돌 때만 잠깐 보이는 left.webp만 품질 95 손실 압축.

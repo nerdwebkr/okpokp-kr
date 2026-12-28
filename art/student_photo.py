@@ -35,6 +35,10 @@ CHIIKAWA = load_photo("student_chiikawa_source.webp")
 SPONGE = load_photo("student_sponge.png")
 HEART = load_photo("student_heart.png")
 
+def load_window():
+    """window.py가 만든 통창 사진 (여백까지 그대로)"""
+    return cairo.ImageSurface.create_from_png(str(Path(__file__).with_name("window.png")))
+
 def hide_original(b):
     """기존 붓질의 난수는 그대로 소비하되 그림만 숨겨, 다른 학생/가구가 달라지지 않게 한다."""
     b.c.save()

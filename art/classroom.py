@@ -3,7 +3,10 @@
 # 방법: 카메라(통로 가운데, 눈높이 1.5m)를 둘러싼 긴 띠에 손그림을 그림
 # 2026-12-27 코드 정리: draw360.py와 globe.py에 똑같이 복사돼 있던 것을 하나로 합침 (합친 뒤에도 그림은 바이트까지 같음)
 from brush import *
-from student_photo import hide_original, paint_student_photo, paint_child_photo, paint_adult_photo, paint_front_right_photo, paint_cat_photo, paint_bunny_photo, paint_facing_photo, paint_burger_photo, paint_monkey_photo, paint_nap_desk_figure, paint_seated_legs, paint_monkey_standing_legs, paint_patrick_legs, paint_patrick_photo, paint_bart_photo, paint_chiikawa_photo, paint_sponge_photo, paint_block_student, paint_heart_student, ADULT
+from student_photo import load_window, hide_original, paint_student_photo, paint_child_photo, paint_adult_photo, paint_front_right_photo, paint_cat_photo, paint_bunny_photo, paint_facing_photo, paint_burger_photo, paint_monkey_photo, paint_nap_desk_figure, paint_seated_legs, paint_monkey_standing_legs, paint_patrick_legs, paint_patrick_photo, paint_bart_photo, paint_chiikawa_photo, paint_sponge_photo, paint_block_student, paint_heart_student, ADULT
+import window
+from cairocffi import FILTER_BEST
+WINDOW=load_window()
 
 def draw_classroom(for_globe=False):
     """돌려주는 값: (배경, 앞에 놓이는 것들) 붓 두 개. for_globe = 공에 감을 그림이면 True (띠 높이, 해상도, 천장 격자 굵기가 조금 다름)"""
@@ -91,11 +94,14 @@ def draw_classroom(for_globe=False):
     for x in np.arange(-2.25,2.26,.75): b.line((x,0,3),(x,BACK,3),grid,0,'#aebbc3')
     for y in np.arange(-.75,BACK,-.75): b.line((-WX,y,3),(WX,y,3),grid,0,'#aebbc3')
     for y in (-1.15,-3.25,-5.40,-7.55,-9.65,-11.75,-13.85): b.poly([(-.7,y,2.99),(.7,y,2.99),(.7,y-.75,2.99),(-.7,y-.75,2.99)],6,'#fafdff',0,6)
+    # 2026-12-28 사용자 "왼쪽 통창 그림을 그림 말고 사진으로 대체" → window.py가 만든 사진 통창. 벽 모서리 먹선보다 먼저 붙여서 경계가 선에 가려지게
+    b.c.save(); b.c.translate(CW/2+window.X0,CH/2+window.Y0); b.c.set_source_surface(WINDOW,0,0); b.c.get_source().set_filter(FILTER_BEST); b.c.paint(); b.c.restore()
     for y0 in (0,BACK):
         for z,k in ((3,8),(0,6),(.13,4)): b.line((-WX,y0,z),(WX,y0,z),k,6)
         for x in (-WX,WX): b.line((x,y0,0),(x,y0,3),7,10)
     for x in (-WX,WX):
         for z,k in ((0,7),(3,8),(.13,4)): b.line((x,0,z),(x,BACK,z),k,6)
+    hide_original(b)   # 예전 손그림 창: 난수만 쓰고 안 보이게 (다른 붓질이 안 바뀌게)
     # 2026-12-21 사용자 참고 사진: 왼쪽 흰 창틀과 불투명 유리, 오른쪽 짙은 남색 문
     W=lambda y,z:(-WX,y,z)
     G='#a5bdc0'; frame='#e8edef'
@@ -108,6 +114,7 @@ def draw_classroom(for_globe=False):
         b.line(W(y0,.2),W(y0,2.9),12,1,frame)
         b.stroke([W(y0-.15,1.02),W(y1+.15,1.62)],4,'#aec6c9')
         b.stroke([W(y0-.2,2.48),W(y1+.15,2.78)],4,'#b8cdd0')
+    b.c.restore()
     # 오른쪽: 어두운 출입문과 복도 유리창. 문은 실제 사진 색으로
     D=lambda y,z:(WX,y,z)
     def door(y0):

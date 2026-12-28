@@ -25,5 +25,6 @@ def strips(img,yaw,name,rgb=True):
 O='../dist/'
 un(face(A,0,1)).convert('RGB').save(O+'room.webp',lossless=True,method=4); un(face(Fg,0,1)).save(O+'front.webp',lossless=True,method=4)
 strips(A,0,'room'); strips(Fg,0,'front',False)
-for n,yw in (('right',90),('back',180),('left',270)): un(face(full,yw,1)).convert('RGB').save(O+n+'.webp',lossless=True,method=4); strips(full,yw,n)
+# 2026-12-28 왼쪽 벽은 거의 전부 사진(통창)이고 앞↔뒤로 돌 때만 잠깐 보여서 고화질 손실 압축(무손실 3.6MB → 약 0.9MB). 오래 보는 앞·뒤는 무손실 그대로
+for n,yw in (('right',90),('back',180),('left',270)): un(face(full,yw,1)).convert('RGB').save(O+n+'.webp',**(dict(quality=95,method=6,use_sharp_yuv=True) if n=='left' else dict(lossless=True,method=4))); strips(full,yw,n)
 un(full).convert('RGB').save('pano.png')
