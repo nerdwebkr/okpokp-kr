@@ -227,7 +227,7 @@ $("spongeHotspot").onclick = e => {                                  // 마우�
 $("again").onclick = () => { location.hash = "start"; };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = close);
 for (const id of ["tvBox", "docBox"]) $(id).onclick = e => { if (e.target.id === id) close(); }; // 바깥 누르면 닫기
-addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !e.defaultPrevented && !["", "#room"].includes(location.hash)) close(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !["", "#room", "#sponge"].includes(location.hash)) close(); });   // 게임(#sponge)은 오른쪽 위 ×로만 닫는다 (2026-12-28 사용자)
 addEventListener("hashchange", route); addEventListener("resize", () => { size(); if (where === "guide") { aim(); place(); } });
 where = "globe"; size(); route();
 }

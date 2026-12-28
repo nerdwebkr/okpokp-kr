@@ -6,12 +6,12 @@
   const el = id => document.getElementById(id);
   // 게임 화면 뼈대. 2026-12-28 사용자 "인터넷 끊겼을 때도 스폰지밥 게임으로" → index.html과 offline.html이 같이 쓰도록 여기 한 곳에만 둔다.
   if (!el("spongeGame")) document.body.insertAdjacentHTML("beforeend", `<section id="spongeGame" role="dialog" aria-modal="true" aria-label="바닷속 수학 달리기" hidden>
-  <div class="sg-stage"><canvas id="sgCanvas" tabindex="-1" aria-label="산호를 피하고 해양생물에 닿거나 그물로 잡아 수학 퀴즈 풀기"></canvas></div>
+  <div class="sg-stage"><canvas id="sgCanvas" tabindex="-1" aria-label="산호를 피하고 해양생물을 그물로 잡아 수학 퀴즈 풀기"></canvas></div>
   <header class="sg-top"><div class="sg-stage-info"><div class="sg-name" id="sgStage">1/3 · 얕은 바다</div><div class="sg-depth" id="sgDepth">0–200 m</div><div class="sg-goal" id="sgGoal"></div><div class="sg-progress-track"><div id="sgProgress"></div></div></div><div class="sg-scorebox"><div id="sgHearts" class="sg-hearts" role="img" aria-label="남은 하트 3개 / 3개"><span>♥</span><span>♥</span><span>♥</span></div><div><small>점수</small><strong id="sgScore">0</strong></div><div><small>최고 기록</small><strong id="sgBest">0</strong></div><button id="sgClose" class="sg-close" aria-label="게임 닫고 교실로 돌아가기">×</button></div></header>
   <a class="sg-credits" href="sponge-photo-credits.html" target="_blank" rel="noopener">사진 출처</a>
   <div id="sgMessage" class="sg-message" tabindex="-1" aria-live="polite"><h2 id="sgTitle">바닷속 수학 달리기</h2><p id="sgHint"></p><section id="sgRank" class="sg-collection sg-rank" hidden></section><section id="sgCollection" class="sg-collection" hidden></section><button id="sgStart" class="sg-start">시작하기</button></div>
   <div id="sgQuiz" class="sg-quiz" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sgQuestion" hidden>
-    <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" aria-label="남은 하트">♥♥♥</div></div><h2 id="sgQuestion"></h2>
+    <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" role="img" aria-label="남은 하트"><span>♥</span><span>♥</span><span>♥</span></div></div><h2 id="sgQuestion"></h2>
     <div id="sgAnswers" class="sg-answers"></div><div id="sgMark" class="sg-mark" aria-hidden="true"></div><p id="sgFeedback" role="status" aria-live="polite"></p>
   </div>
   <div id="sgSpeciesDetail" class="sg-detail-overlay" role="dialog" aria-modal="true" aria-labelledby="sgSpeciesName" hidden>
@@ -27,6 +27,8 @@
   const message = el("sgMessage"), startButton = el("sgStart"), duckButton = el("sgDuck");
   const SCORE_KEY = "okpokp_undersea_best_v1", CATCH_KEY="okpokp_undersea_last_catches_v1";
   const species=window.spongeSpecies, byId=Object.fromEntries(species.map(s=>[s.id,s]));
+  // 2026-12-28 사용자 "실제 크기에 비례해서": 실제로는 범고래가 흰동가리의 60배가 넘어 그대로는 화면에 못 담는다. 크기 순서는 지키고 차이만 눌러서(약 4.5배) 보여 준다.
+  for(const s of species){const ratio=s.h/s.w;s.w=48*(s.size/.1)**.36;s.h=s.w*ratio;}
   // 2026-12-28 사용자 "10000점 기준으로 다음 스테이지": target = 다음 바다로 가는 누적 점수
   const QUIZ_CHANCE=.4; // 사용자 "40% 확률로 문제": 나머지는 잡으면 바로 생물 점수, 몸에 닿으면 그냥 지나감
   const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
@@ -85,7 +87,10 @@
   ];
   const quiz=el("sgQuiz"), answers=el("sgAnswers"), catchButton=el("sgCatch");
   // 물리 단위는 게임 안의 논리 픽셀. 화면 크기와 점수 보너스에 영향받지 않는다.
-  const GRAVITY=2600, JUMP_SPEED=820, START_SPEED=310;
+  // 2026-12-28 사용자 "점프하고 떨어지는 속도도 늘려줘": 체공 0.63 → 0.54초, 높이 129 → 146
+  const GRAVITY=3500, FALL_GRAVITY=4800, JUMP_SPEED=1010, START_SPEED=310;
+  const HURT_TIME=1; // 하트가 깎이면 스폰지밥이 이 시간(초) 동안 빨갛게 세 번 반짝
+  const ATTACK_TIME=.3, ATTACK_CHANCE=.45; // 덤벼드는 데 걸리는 시간, 공격하는 생물이 나올 확률
   const SWING_TIME=.24, SWING_COOLDOWN=.30, CATCH_TIME=.19;
   // 실제 촬영 사진의 외곽만 캔버스로 잘라내서 배경 없이 쓴다.
   const silhouettes={
@@ -190,7 +195,7 @@
   function setDuck(on){
     down=on;duckButton.setAttribute("aria-pressed",String(on));
     // 참고 버전처럼 공중에서도 숙이면 빠르게 착지한다.
-    if(on&&phase==="playing"&&elevation>0)velocity=Math.min(velocity,-640);
+    if(on&&phase==="playing"&&elevation>0)velocity=Math.min(velocity,-1000);
   }
   function reset(){
     clearTimeout(quizTimer);quiz.hidden=true;currentQuestion=null;answered=false;catchButton.setAttribute("aria-pressed","false");bonus=0;swing=0;cooldown=0;obstacles=[];distance=0;score=0;spawn=390;spawnCount=0;velocity=0;elevation=0;elapsed=0;
@@ -205,7 +210,7 @@
   function open(){
     if(phase!=="closed")return;
     phase="ready";reset();game.hidden=false;
-    showMessage("바닷속 수학 달리기","산호 충돌이나 수학 오답은 하트 −1!\nZ로 생물을 잡으면 점수, 가끔 수학 퀴즈!\n정답 +1,000점 · 10,000점마다 다음 바다","시작하기");
+    showMessage("바닷속 수학 달리기","산호 충돌이나 수학 오답은 하트 −1!\n느낌표(!) 생물은 못 잡으면 공격 · 하트 반 개\nZ로 생물을 잡으면 점수, 가끔 수학 퀴즈!\n정답 +1,000점 · 10,000점마다 다음 바다","시작하기");
     loadAssets();resize();startButton.focus({preventScroll:true});
   }
   function close(){
@@ -223,15 +228,14 @@
     if(phase==="playing"&&elevation<=0){setDuck(false);velocity=JUMP_SPEED;elevation=.001;}
   }
   function updateHearts(){
-    const hud=el("sgHearts");
-    // 글자 3개를 유지하고 잃은 하트에만 빈 모양을 표시.
-    [...hud.children].forEach((h,i)=>{h.classList.toggle("lost",i>=hearts);h.textContent=i<hearts?"♥":"♡";});
-    hud.setAttribute("aria-label","남은 하트 "+hearts+"개 / 3개");
-    el("sgQuizHearts").textContent="♥".repeat(hearts)+"♡".repeat(3-hearts);
-    el("sgQuizHearts").setAttribute("aria-label","남은 하트 "+hearts+"개 / 3개");
+    // 2026-12-28 하트가 반씩도 깎인다: 꽉 참 / 반(half) / 빈 하트(lost)
+    for(const box of [el("sgHearts"),el("sgQuizHearts")]){
+      [...box.children].forEach((h,i)=>{const left=hearts-i;h.classList.toggle("lost",left<=0);h.classList.toggle("half",left===.5);h.textContent=left>0?"♥":"♡";});
+      box.setAttribute("aria-label","남은 하트 "+hearts+"개 / 3개");
+    }
   }
-  function loseHeart(reason){
-    hearts=Math.max(0,hearts-1);damageFlash=.55;damageText=reason;updateHearts();
+  function loseHeart(reason,amount=1){
+    hearts=Math.max(0,hearts-amount);damageFlash=HURT_TIME;damageText=reason;updateHearts();
   }
   function updateStage(){
     const st=stages[stageIndex],next=st.target;
@@ -292,7 +296,7 @@
   const difficulty=()=>clamp((speed-stages[stageIndex].speed)/(stages[stageIndex].max-stages[stageIndex].speed),0,1);
   function maybeAdvance(){
     const st=stages[stageIndex];if(phase!=="playing"||st.target===null||score<st.target)return false;
-    phase="transition";transition={age:0,house:st.house,from:stageIndex,score};obstacles=[];fishFx=[];swing=0;cooldown=0;elevation=0;velocity=0;setDuck(false);catchButton.setAttribute("aria-pressed","false");
+    phase="transition";damageFlash=0;transition={age:0,house:st.house,from:stageIndex,score};obstacles=[];fishFx=[];swing=0;cooldown=0;elevation=0;velocity=0;setDuck(false);catchButton.setAttribute("aria-pressed","false");
     last=performance.now();stepRemainder=0;frame=requestAnimationFrame(tickTransition);return true;
   }
   function tickTransition(now){
@@ -318,7 +322,6 @@
     const original=questionBag.pop(),correct=original.a[original.correct],a=shuffle(original.a);
     return {...original,a,correct:a.indexOf(correct)};
   }
-  function playerMetrics(duck=false){return {w:78,h:duck?54:96};}
   function runningBob(){
     return (phase==="playing"||phase==="transition")&&elevation<=0&&!down?Math.abs(Math.sin(distance*.067))*2.7:0;
   }
@@ -354,17 +357,20 @@
     sameKind=kind===previousKind?sameKind+1:1;previousKind=kind;spawnCount++;
     const x=W+95;
     if(kind==="fish"){
-      const names=species.filter(sp=>sp.stage===stageIndex&&sp.id!==lastFish),sp=names[Math.floor(Math.random()*names.length)];
+      const names=species.filter(sp=>sp.stage===stageIndex&&sp.id!==lastFish),wild=names.filter(sp=>sp.attack);
+      const pool=wild.length&&Math.random()<ATTACK_CHANCE?wild:names.filter(sp=>!sp.attack),sp=pool[Math.floor(Math.random()*pool.length)];
       lastFish=sp.id;
       // 물고기 배 아래를 이전 49–72px에서 130–206px로 높인다.
       // 낮은 수산물은 서 있는 그물에 닿고, 높은 수산물은 점프 포획을 유도한다.
-      const high=Math.random()<.24+stageIndex*.12;
+      const high=!sp.attack&&Math.random()<.24+stageIndex*.12; // 덤비는 생물은 땅에서도 잡을 수 있는 높이로만
       const clearance=high?rand(173,205):rand(130,143);
-      obstacles.push({kind,name:sp.id,x,w:sp.w,h:sp.h,clearance,wave:rand(0,6.28),bob:1.5+stageIndex*2,high,quiz:Math.random()<QUIZ_CHANCE});
+      obstacles.push({kind,name:sp.id,x,w:sp.w,h:sp.h,clearance,wave:rand(0,6.28),bob:1.5+stageIndex*2,high,attack:!!sp.attack,quiz:Math.random()<QUIZ_CHANCE});
     }else{
       const choices=coralTypes.filter(t=>t.type!==previousCoral&&!(stageIndex===2&&t.type==="greenkelp"));
       const type=choices[Math.floor(Math.random()*choices.length)];previousCoral=type.type;
-      const w=rand(...type.w),h=Math.min(89,rand(...type.h)+stageIndex*1.5);
+      // 느린 출발 직후에는 큰 산호를 넘을 타이밍이 0.06초뿐이라, 가장 큰 크기를 80%에서 시작해 속도가 오르면 원래대로 키운다. (2026-12-28)
+      const grow=stageIndex?1:clamp(.8+.2*(speed-START_SPEED)/(st.max-START_SPEED),.8,1);
+      const w=rand(type.w[0],type.w[1]*grow),h=Math.min(89,rand(type.h[0],type.h[1]*grow)+stageIndex*1.5);
       obstacles.push({kind:"coral",x,w,h,type:type.type,tone:type.tone});
     }
     // 단계마다 총 등장 빈도를 약 30–40% 증가시키되 연속 산호는 정상 점프 후 착지할 시간 보장.
@@ -374,18 +380,13 @@
   }
   function fishY(o){return ground-(o.clearance??136)-o.h/2+Math.sin(elapsed*(2.4+stageIndex*.4)+(o.wave||0))*(o.bob??2);}
   function obstacleRect(o){
-    if(o.kind==="coral")return {l:o.x-o.w*.43,r:o.x+o.w*.43,t:ground-o.h*.92,b:ground-1};
     const y=fishY(o);return {l:o.x-o.w*.42,r:o.x+o.w*.42,t:y-o.h*.43,b:y+o.h*.47};
   }
-  function overlap(a,b){return a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t;}
-  function hits(o,p){return overlap(obstacleRect(o),p);}
-  // 그물의 실루엣은 화면에 그리는 원본 마스크 좌표와 동일하다.
-  // 막대, 링, 망 전체가 판정에 포함되며 빈 사각형의 과도한 충돌을 피한다.
-  const netOutline=[[180,91],[193,83],[230,80],[264,68],[267,51],[277,44],[286,46],[296,59],[299,82],[295,105],[291,119],[293,160],[296,235],[288,238],[284,230],[281,162],[283,121],[278,113],[269,116],[241,120],[213,112],[193,104],[180,97]];
+  // 그물의 실루엣은 화면에 그리는 원본 마스크 좌표와 동일하다. 잡기 판정에는 망(머리)만 쓴다.
   const netHead=[[180,91],[193,83],[230,80],[264,68],[267,51],[277,44],[286,46],[296,59],[299,82],[295,105],[291,119],[278,113],[269,116],[241,120],[213,112],[193,104],[180,97]];
-  function netPolygon(n,headOnly=false){
+  function netPolygon(n){
     const a=n.angle+Math.PI/2,k=n.length/102,c=Math.cos(a),si=Math.sin(a);
-    return (headOnly?netHead:netOutline).map(([x,y])=>{
+    return netHead.map(([x,y])=>{
       const X=(x-290)*k,Y=(y-184)*k;return [n.px+X*c-Y*si,n.py+X*si+Y*c];
     });
   }
@@ -408,15 +409,53 @@
     if([[r.l,r.t],[r.r,r.t],[r.r,r.b],[r.l,r.b]].some(a=>pointInPolygon(a,p)))return true;
     return p.some((a,i)=>segmentRect(a,p[(i+1)%p.length],r));
   }
-  function netTouches(o,n,previous=n,headOnly=false){
-    const r=obstacleRect(o),p=netPolygon(n,headOnly),q=netPolygon(previous,headOnly);
+  function netTouches(o,n,previous=n){
+    const r=obstacleRect(o),p=netPolygon(n),q=netPolygon(previous);
     // 작은 안전 여유 없이 마스크와 장애물 영역이 실제로 교차할 때만 접촉.
     return polygonRect(p,r)||polygonRect(q,r)||p.some((a,i)=>segmentRect(a,q[i],r));
   }
+  // 2026-12-28 사용자 "정확히 산호 테두리 정도만": 산호 그림에서 색이 있는 점들이 스폰지밥의 몸·다리 윤곽 안에 들어올 때만 충돌.
+  // 손에 든 채는 산호에 닿아도 괜찮다.
+  const coralPoints={};
+  function solidPoints(type){
+    if(coralPoints[type])return coralPoints[type];
+    const img=coralAssets[type],n=28,out=[];
+    const a=img?.width?img.getContext("2d").getImageData(0,0,img.width,img.height).data:null;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+      const u=(i+.5)/n,v=(j+.5)/n;
+      if(a?a[(Math.floor(v*img.height)*img.width+Math.floor(u*img.width))*4+3]>110:Math.abs(u-.5)<.2+.2*v)out.push([u-.5,v-1]);
+    }
+    if(a)coralPoints[type]=out;
+    return out;
+  }
+  function strideAngle(){
+    return (phase==="playing"||phase==="transition")&&elevation<=0&&!down?Math.sin(distance*.067+(transition?.age||0)*19)*.60:elevation>0?.24:0;
+  }
+  function insidePlayer(x,y){
+    // 화면 좌표 → 원본 그림 좌표. player()가 그리는 식을 거꾸로 푼 것이다.
+    const X=(x-playerX)/.35+290,Y=(y-ground+elevation+runningBob())/(down&&elevation<=0?.20:.35)+646;
+    if(X<170||X>395||Y<368||Y>655)return false;
+    if(pointInPolygon([X,Y],bodyPath))return true;
+    const s=strideAngle();
+    return [[legRight,-s,312],[legLeft,s,245]].some(([leg,a,cx])=>{const c=Math.cos(a),n=Math.sin(a),dx=X-cx,dy=Y-568;return pointInPolygon([cx+dx*c+dy*n,568-dx*n+dy*c],leg);});
+  }
+  function hitsCoral(o){
+    if(Math.abs(o.x-playerX)>o.w/2+45||elevation>o.h+5)return false;
+    return solidPoints(o.type).some(([u,v])=>insidePlayer(o.x+u*o.w,ground+v*o.h));
+  }
+  // 덤비는 생물: 못 잡은 채 코앞까지 오면 갑자기 달려들어 하트 반 개를 깎고 달아난다. 달려드는 동안에도 잡을 수 있다.
+  function moveFish(o,moved,dt){
+    if(o.attack&&!o.flee&&!o.lunge&&o.x-o.w*.42<playerX+30)o.lunge={t:0,x:o.x,y:fishY(o)};
+    if(o.lunge){
+      const l=o.lunge;l.t=Math.min(1,l.t+dt/ATTACK_TIME);const k=l.t*l.t;
+      o.x=lerp(l.x,playerX+o.w*.34,k);o.bob=0;o.clearance=ground-lerp(l.y,ground-elevation-(down&&elevation<=0?28:52),k)-o.h/2;
+      if(l.t===1){o.lunge=null;o.flee=true;loseHeart(byId[o.name].name+" 공격 · 하트 반 개",.5);if(hearts<=0)finish(byId[o.name].name+"의 공격에 하트를 모두 잃었어!");}
+    }else{o.x-=moved+(o.flee?260*dt:0);if(o.flee)o.clearance+=260*dt;}
+  }
   function checkCatch(o,n,previous){
-    if(o.kind!=="fish"||swing<=0||caughtThisSwing)return false;
+    if(o.kind!=="fish"||o.flee||swing<=0||caughtThisSwing)return false;
     const progress=1-swing/SWING_TIME;if(progress<.06||progress>.85)return false;
-    return netTouches(o,n,previous,true);
+    return netTouches(o,n,previous);
   }
   function catchFish(o){
     const sp=byId[o.name];if(!sp)return;
@@ -431,7 +470,7 @@
   function tickCapture(now){
     if(phase!=="caught"||!captureFx)return;
     const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;captureFx.age+=dt;
-    if(captureFx.age>=CATCH_TIME){const o=captureFx.o;captureFx=null;if(o.quiz===false)keepFish(o);else askQuestion(o,true);return;}
+    if(captureFx.age>=CATCH_TIME){const o=captureFx.o;captureFx=null;if(o.quiz===false)keepFish(o);else askQuestion(o);return;}
     draw();frame=requestAnimationFrame(tickCapture);
   }
   // 문제가 없는 생물: 생물 점수와 도감만 얻고 바로 이어서 달린다.
@@ -445,16 +484,16 @@
   function showMark(kind){
     quiz.classList.remove("right","wrong");el("sgMark").innerHTML=kind?MARKS[kind]:"";if(kind)quiz.classList.add(kind);
   }
-  function askQuestion(o,captured=false){
+  function askQuestion(o){
     showMark("");
-    phase="quiz";currentQuestion=nextQuestion();currentEncounter={o,captured};answered=false;quizBorn=performance.now();
+    phase="quiz";currentQuestion=nextQuestion();currentEncounter={o};answered=false;quizBorn=performance.now();
     cancelAnimationFrame(frame);frame=0;stepRemainder=0;
     obstacles=obstacles.filter(b=>b!==o);swing=0;catchButton.setAttribute("aria-pressed","false");
     const sp=byId[o.name];
     el("sgQuizAnimal").src=fishAssets[o.name]?.toDataURL?.()||sp.file;
     el("sgQuizAnimal").alt=sp.name;
     el("sgQuizName").textContent=sp.name+"의 수학 문제";
-    el("sgQuizReward").textContent=captured?"+1,000점 + 포획 "+sp.points+"점":"정답 +1,000점 · 통과";
+    el("sgQuizReward").textContent="+1,000점 + 포획 "+sp.points+"점";
     el("sgQuestion").textContent=currentQuestion.q;el("sgFeedback").textContent="";updateHearts();
     answers.replaceChildren();
     currentQuestion.a.forEach((value,i)=>{
@@ -466,18 +505,18 @@
   function answerQuestion(index){
     if(phase!=="quiz"||answered||!currentQuestion||!currentEncounter||performance.now()-quizBorn<300)return;
     if(!Number.isInteger(index)||index<0||index>=currentQuestion.a.length)return;
-    answered=true;const correct=index===currentQuestion.correct,{o,captured}=currentEncounter;
+    answered=true;const correct=index===currentQuestion.correct,{o}=currentEncounter;
     if(correct){
-      bonus+=1000;if(captured)catchFish(o);score=Math.floor(distance/13)+bonus;
+      bonus+=1000;catchFish(o);score=Math.floor(distance/13)+bonus;
       el("sgScore").textContent=String(score);updateStage();saveCatchRecord();
     }else loseHeart("오답 · 하트 −1");
-    el("sgFeedback").textContent=correct?(captured?"정답! 포획 성공 +"+(1000+byId[o.name].points).toLocaleString("ko-KR")+"점":"정답! +1,000점"):"정답: "+currentQuestion.a[currentQuestion.correct]+" · 하트 −1";
+    el("sgFeedback").textContent=correct?"정답! 포획 성공 +"+(1000+byId[o.name].points).toLocaleString("ko-KR")+"점":"정답: "+currentQuestion.a[currentQuestion.correct]+" · 하트 −1";
     showMark(correct?"right":"wrong");
     [...answers.children].forEach((b,i)=>{b.disabled=true;if(i===currentQuestion.correct)b.classList.add("correct");else if(i===index)b.classList.add("wrong");});
     quizTimer=setTimeout(()=>{
       if(phase!=="quiz")return;
       quiz.hidden=true;currentQuestion=null;currentEncounter=null;
-      if(hearts===0){finish("하트를 모두 잃었어!");draw();return;}
+      if(hearts<=0){finish("하트를 모두 잃었어!");draw();return;}
       cooldown=0;phase="playing";stepRemainder=0;last=performance.now();updateStage();if(!maybeAdvance())frame=requestAnimationFrame(tick);
       canvas.focus({preventScroll:true});
     },correct?RIGHT_WAIT:WRONG_WAIT);
@@ -486,26 +525,23 @@
   function step(dt){
     const priorNet=netPose(),st=stages[stageIndex];elapsed+=dt;stageElapsed+=dt;speed=Math.min(st.max,st.speed+stageElapsed*st.accel);
     const moved=speed*dt;distance+=moved;score=Math.floor(distance/13)+bonus;
-    if(elevation>0||velocity>0){velocity-=GRAVITY*dt;elevation+=velocity*dt;if(elevation<=0){elevation=0;velocity=0;}}
+    if(elevation>0||velocity>0){velocity-=(velocity>0?GRAVITY:FALL_GRAVITY)*dt;elevation+=velocity*dt;if(elevation<=0){elevation=0;velocity=0;}}
     if(swing>0){swing=Math.max(0,swing-dt);if(!swing)catchButton.setAttribute("aria-pressed","false");}
     cooldown=Math.max(0,cooldown-dt);damageFlash=Math.max(0,damageFlash-dt);for(const f of fishFx)f.age+=dt;fishFx=fishFx.filter(f=>f.age<.85);
     spawn-=moved;if(spawn<=0)createObstacle();
-    for(const o of obstacles)o.x-=moved;
+    for(const o of obstacles){if(o.kind==="fish")moveFish(o,moved,dt);else o.x-=moved;}
+    if(phase!=="playing")return;
     obstacles=obstacles.filter(o=>o.x+o.w/2> -24);
-    const {w,h}=playerMetrics(down&&elevation<=0);
-    const p={l:playerX-w*.46,r:playerX+w*.35,t:ground-elevation-h+3,b:ground-elevation-3};
     const pose=netPose();
-    // 산호: 몸 또는 손잡이/망 접촉은 하트 하나 차감. 같은 장애물은 즉시 제거해 중복 차감 방지.
-    const coralHit=obstacles.find(o=>o.kind==="coral"&&(hits(o,p)||netTouches(o,pose,priorNet)));
+    // 산호: 그림 모양대로 몸에 닿으면 하트 하나 차감. 같은 산호는 즉시 제거해 중복 차감 방지.
+    const coralHit=obstacles.find(o=>o.kind==="coral"&&hitsCoral(o));
     if(coralHit){
       obstacles=obstacles.filter(o=>o!==coralHit);loseHeart("산호 충돌 · 하트 −1");
-      if(!hearts){finish("산호에 부딪혀 하트를 모두 잃었어!");return;}
+      if(hearts<=0){finish("산호에 부딪혀 하트를 모두 잃었어!");return;}
     }
-    // 수산물: 적극적으로 망에 잡힌 경우가 일반 접촉보다 우선.
+    // 수산물: Z로 휘둘러 망에 닿을 때만 잡힌다. 몸이나 가만히 든 채에 닿는 것은 그냥 지나간다. (2026-12-28 사용자 "자동으로 낚아채지는 것은 막아주고")
     const captured=obstacles.filter(o=>checkCatch(o,pose,priorNet)).sort((a,b)=>Math.abs(a.x-pose.x)-Math.abs(b.x-pose.x))[0];
     if(captured){beginCapture(captured,pose);return;}
-    const encounter=obstacles.find(o=>o.kind==="fish"&&o.quiz!==false&&(hits(o,p)||netTouches(o,pose,priorNet)));
-    if(encounter){askQuestion(encounter,false);return;}
     maybeAdvance();
   }
   function tick(now){
@@ -599,10 +635,16 @@
   const armPath=[[356,491],[361,489],[370,494],[378,503],[377,509],[389,516],[395,508],[400,493],[397,481],[398,471],[407,463],[417,462],[425,467],[430,479],[429,488],[421,493],[414,493],[410,504],[400,521],[391,524],[382,521],[369,515],[365,522],[358,520],[353,514],[353,503]];
   const legLeft=[[235,557],[259,557],[267,567],[261,575],[251,578],[251,622],[264,623],[276,630],[277,638],[270,645],[253,645],[240,640],[235,632],[234,620],[240,616],[240,578],[232,571]];
   const legRight=[[294,557],[319,557],[325,567],[320,575],[315,577],[314,620],[328,621],[339,626],[344,635],[341,643],[332,646],[315,645],[304,639],[300,632],[302,623],[306,619],[307,577],[296,574]];
-  function part(points,angle=0,cx=0,cy=0){
+  // 하트가 깎였을 때 겹쳐 그릴 빨간 스폰지밥 (2026-12-28 사용자 요청)
+  let redSprite=null;
+  function makeRed(){
+    const c=document.createElement("canvas");c.width=c.height=736;const g=c.getContext("2d");
+    g.drawImage(sprite,0,0,736,736);g.globalAlpha=.72;g.fillStyle="#ff1f2b";g.fillRect(0,0,736,736);return c;
+  }
+  function part(points,angle=0,cx=0,cy=0,img=sprite){
     ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);ctx.translate(-cx,-cy);
     ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
-    ctx.drawImage(sprite,0,0,736,736);ctx.restore();
+    ctx.drawImage(img,0,0,736,736);ctx.restore();
   }
   function drawNet(n){
     // 빠른 내리치기 동안만 그물 뒤로 짧은 궤적을 남긴다.
@@ -630,14 +672,18 @@
     ctx.strokeStyle="#f2c56c";ctx.lineWidth=4;ctx.stroke();ctx.restore();ctx.restore();
   }
   function player(){
-    const duck=down&&elevation<=0,running=(phase==="playing"||phase==="transition")&&elevation<=0&&!duck;
-    const stride=running?Math.sin(distance*.067+(transition?.age||0)*19)*.60:elevation>0?.24:0;
+    const duck=down&&elevation<=0,stride=strideAngle();
     const y=ground-elevation-runningBob(),n=netPose();
     ctx.fillStyle="rgba(64,68,46,.24)";ctx.beginPath();ctx.ellipse(playerX,ground+3,32-Math.min(12,elevation*.06),5,0,0,Math.PI*2);ctx.fill();
     drawNet(n);
     if(sprite?.complete&&sprite.naturalWidth){
       ctx.save();ctx.translate(playerX,y);ctx.scale(.35,duck?.20:.35);ctx.translate(-290,-646);
-      part(legRight,-stride,312,568);part(legLeft,stride,245,568);part(bodyPath);part(armPath,n.arm,359,505);
+      const body=img=>{part(legRight,-stride,312,568,img);part(legLeft,stride,245,568,img);part(bodyPath,0,0,0,img);part(armPath,n.arm,359,505,img);};
+      body(sprite);
+      if(damageFlash>0&&phase!=="quiz"){
+        ctx.globalAlpha=phase==="over"?.8:.5+.5*Math.cos((1-damageFlash/HURT_TIME)*Math.PI*6);
+        body(redSprite||=makeRed());ctx.globalAlpha=1;
+      }
       ctx.restore();
     }else{
       ctx.fillStyle="#eacb4f";ctx.strokeStyle="#6d6642";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(playerX-28,y-84,56,75,10);ctx.fill();ctx.stroke();
@@ -655,10 +701,19 @@
     const y=atY??fishY(o),img=fishAssets[o.name];
     if(img?.width){
       ctx.save();if(stageIndex===2){ctx.shadowColor="rgba(118,193,218,.72)";ctx.shadowBlur=4;}
-      ctx.drawImage(img,o.x-o.w/2,y-o.h/2,o.w,o.h);ctx.restore();
+      ctx.translate(o.x,y);if(o.lunge)ctx.rotate(-.5*o.lunge.t);ctx.drawImage(img,-o.w/2,-o.h/2,o.w,o.h);ctx.restore();
     }else{
       ctx.fillStyle="#3b7583";ctx.beginPath();ctx.ellipse(o.x,y,o.w*.38,o.h*.28,0,0,Math.PI*2);ctx.fill();
       ctx.beginPath();ctx.moveTo(o.x+o.w*.28,y);ctx.lineTo(o.x+o.w*.48,y-o.h*.36);ctx.lineTo(o.x+o.w*.48,y+o.h*.36);ctx.closePath();ctx.fill();
+    }
+  }
+  // 덤비는 생물 머리 위 빨간 느낌표: 못 잡으면 공격한다는 예고
+  function drawWarnings(){
+    for(const o of obstacles){
+      if(!o.attack||o.flee)continue;
+      const y=fishY(o)-o.h/2-17,r=11*(1+.12*Math.sin(elapsed*14));
+      ctx.save();ctx.fillStyle="#e0202c";ctx.strokeStyle="#fff";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(o.x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#fff";ctx.font="900 16px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("!",o.x,y+1);ctx.restore();
     }
   }
   function drawFishEffects(){
@@ -686,15 +741,16 @@
       coral({x:W*.48,w:54,h:72,type:"goldtube",tone:"#dc964c"});
       coral({x:W*.78,w:54,h:60,type:"whiteflower",tone:"#da7799"});
       coral({x:W*.91,w:55,h:82,type:"spiralred",tone:"#ba497c"});
-      fish({kind:"fish",name:"clown",x:W*.63,w:76,h:45,clearance:137,wave:0});
-      fish({kind:"fish",name:"orca",x:W*.88,w:132,h:76,clearance:189,wave:0});
+      fish({kind:"fish",name:"clown",x:W*.63,w:byId.clown.w,h:byId.clown.h,clearance:137,wave:0});
+      fish({kind:"fish",name:"orca",x:W*.86,w:byId.orca.w,h:byId.orca.h,clearance:189,wave:0});
     }
-    for(const o of obstacles){if(o.kind==="coral")coral(o);else if(o.kind==="fish")fish(o);}player();drawFishEffects();
+    for(const o of obstacles){if(o.kind==="coral")coral(o);else if(o.kind==="fish")fish(o);}player();drawWarnings();drawFishEffects();
     if(damageFlash>0&&phase!=="quiz"){
-      ctx.save();ctx.globalAlpha=clamp(damageFlash/.55,0,1);
+      ctx.save();ctx.globalAlpha=clamp(damageFlash/HURT_TIME,0,1);
       ctx.strokeStyle="rgba(228,67,79,.65)";ctx.lineWidth=9;ctx.strokeRect(4,4,W-8,H-8);
       ctx.font="bold 16px system-ui,sans-serif";ctx.textAlign="center";ctx.strokeStyle="#41313a";ctx.lineWidth=4;
-      ctx.strokeText(damageText,playerX,ground-elevation-165);ctx.fillStyle="#ffeddf";ctx.fillText(damageText,playerX,ground-elevation-165);ctx.restore();
+      const tx=Math.max(playerX,ctx.measureText(damageText).width/2+14); // 좁은 폰에서 왼쪽이 잘리지 않게
+      ctx.strokeText(damageText,tx,ground-elevation-165);ctx.fillStyle="#ffeddf";ctx.fillText(damageText,tx,ground-elevation-165);ctx.restore();
     }
   }
 

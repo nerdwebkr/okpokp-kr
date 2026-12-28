@@ -119,3 +119,6 @@
 @keyframes sg-fade{0%,45%{opacity:.9}to{opacity:.16}}
 @keyframes sg-shake{0%,to{transform:translate(-50%,-50%)}12%,44%,76%{transform:translate(calc(-50% - 11px),-50%) rotate(-.7deg)}28%,60%,90%{transform:translate(calc(-50% + 11px),-50%) rotate(.7deg)}}
 @keyframes sg-blink{50%{background:#fff3a1;box-shadow:0 0 0 5px #ffd21f,0 0 34px 14px #ffd21f}}
+
+/* 2026-12-28 반 개 남은 하트: 왼쪽만 빨강 */
+#spongeGame .sg-hearts .half,#spongeGame .sg-quiz-hearts .half{background:linear-gradient(90deg,#e84459 50%,#8e858966 50%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
