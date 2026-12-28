@@ -30,7 +30,7 @@
   // 2026-12-28 사용자 "실제 크기에 비례해서": 실제로는 범고래가 흰동가리의 60배가 넘어 그대로는 화면에 못 담는다. 크기 순서는 지키고 차이만 눌러서(약 4.5배) 보여 준다.
   for(const s of species){const ratio=s.h/s.w,long=48*(s.size/.1)**.36;s.w=long/Math.max(1,ratio);s.h=s.w*ratio;} // 세로로 긴 그림(개복치)은 세로가 기준
   // 2026-12-28 사용자 "10000점 기준으로 다음 스테이지": target = 다음 바다로 가는 누적 점수
-  const QUIZ_CHANCE=.4; // 사용자 "40% 확률로 문제": 나머지는 잡으면 바로 생물 점수, 몸에 닿으면 그냥 지나감
+  const QUIZ_CHANCE=.3; // 사용자 "문제 나오는 확률 30%로"(2026-12-28, 전에는 40%): 나머지는 잡으면 바로 생물 점수, 몸에 닿으면 그냥 지나감
   const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
   const stages=[
     {name:"얕은 바다",depth:"0–200 m",target:10000,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.62,house:"rock"},

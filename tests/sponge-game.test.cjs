@@ -15,7 +15,7 @@ function harness(){
   return {g:sandbox.window.spongeRun,advance:ms=>{clock+=ms;return clock},runTimeout:()=>timeout(),key:(key,code)=>listeners.keydown({key,code,preventDefault:noop,target:{tagName:"CANVAS"}}),get,storage};
 }
 (async()=>{
-{ // 문제가 없는 생물(60%): 닿으면 그냥 지나가고, 그물로 잡으면 생물 점수만 얻고 바로 이어 달린다.
+{ // 문제가 없는 생물(70%): 닿으면 그냥 지나가고, 그물로 잡으면 생물 점수만 얻고 바로 이어 달린다.
   const h=harness(),g=h.g;g.open();g.start();const s=g.state();g.setSpawn(1e9);
   const f={kind:"fish",name:"clown",x:s.playerX,w:76,h:45,clearance:65,wave:0,bob:0,quiz:false};
   g.setObstacles([f]);g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,5);assert.equal(g.state().bonus,0);
@@ -23,7 +23,7 @@ function harness(){
   for(let i=0;i<6;i++)g.tickCapture(h.advance(50));
   assert.equal(g.state().phase,"playing");assert.equal(g.state().bonus,10);assert.equal(g.state().catches.clown,1);
   let quiz=0,all=0;for(let i=0;i<20000;i++){g.setObstacles([]);g.createObstacle();for(const o of g.state().obstacles)if(o.kind==="fish"){all++;if(o.quiz)quiz++;}}
-  assert(Math.abs(quiz/all-.4)<.02);console.log("PASS — quiz chance",(quiz/all*100).toFixed(1)+"%, no-quiz fish pass by or score only");
+  assert(Math.abs(quiz/all-.3)<.02);console.log("PASS — quiz chance",(quiz/all*100).toFixed(1)+"%, no-quiz fish pass by or score only");
 }
 const h=harness(),g=h.g;g.open();g.start();let st=g.state();
 assert.equal(g.species.length,26);assert.equal(g.coralTypes.length,11);assert.equal(g.state().hearts,5);
