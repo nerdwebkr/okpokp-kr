@@ -1,0 +1,111 @@
+/* 2026-12-28 사용자: 스폰지밥을 클릭하면 바닷속 미니게임. 교실에는 글씨를 추가하지 않는다. */
+#spongeHotspot{left:31%;top:67%;width:13%;height:11%;border-radius:35%;cursor:pointer;transition:box-shadow .2s,background .2s}
+#spongeHotspot:hover,#spongeHotspot:focus-visible{background:rgba(255,244,119,.12);box-shadow:0 0 0 2px rgba(255,245,159,.95),0 0 16px 5px rgba(255,236,80,.42)}
+#spongeGame{position:fixed;inset:0;z-index:45;background:#51b8c8;color:#173e48;display:flex;flex-direction:column;isolation:isolate;font-family:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+#spongeGame *{box-sizing:border-box}
+#spongeGame .sg-stage{position:absolute;inset:0;overflow:hidden}
+#spongeGame canvas{display:block;width:100%;height:100%;touch-action:none}
+#spongeGame .sg-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));pointer-events:none}
+#spongeGame .sg-name{font-weight:800;line-height:1.05;font-size:clamp(21px,3vw,37px);letter-spacing:-.06em;color:#123f49;text-shadow:0 1px 1px #e8fffa}
+#spongeGame .sg-scorebox{display:flex;align-items:center;gap:16px;font-variant-numeric:tabular-nums}
+#spongeGame .sg-scorebox small{display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:#204b54;letter-spacing:.07em}
+#spongeGame .sg-scorebox strong{font-size:clamp(18px,2.8vw,29px);font-weight:800;line-height:1.2}
+#spongeGame .sg-close{pointer-events:auto;display:grid;place-items:center;width:47px;height:47px;border:2px solid #194955;background:#f2efe2;border-radius:50%;font-size:28px;font-weight:700;line-height:1;box-shadow:0 3px 0 #194955}
+#spongeGame .sg-close:active{transform:translateY(2px);box-shadow:0 1px 0 #194955}
+#spongeGame .sg-message{position:absolute;z-index:3;top:38%;left:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 42px));padding:23px 25px;background:rgba(252,249,232,.95);border:2.5px solid #245360;border-radius:20px;box-shadow:0 6px 0 #245360,0 12px 30px #23566428;text-align:center}
+#spongeGame .sg-message h2{font-size:clamp(23px,4vw,31px);font-weight:850;letter-spacing:-.06em;line-height:1.2}
+#spongeGame .sg-message p{font-size:15px;line-height:1.5;margin-top:10px;white-space:pre-line}
+#spongeGame .sg-start{margin:16px auto 0;padding:10px 26px;min-width:148px;background:#f8d34e;color:#244751;border:2px solid #245360;box-shadow:0 4px 0 #245360;border-radius:10px;font-size:17px;font-weight:800}
+#spongeGame .sg-start:active{transform:translateY(2px);box-shadow:0 2px 0 #245360}
+#spongeGame .sg-controls{position:absolute;z-index:2;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:12px}
+#spongeGame .sg-control{min-width:105px;min-height:47px;padding:8px 17px;border:2px solid #245360;background:#fdf5df;color:#245360;font-size:15px;font-weight:800;border-radius:12px;box-shadow:0 4px 0 #245360;touch-action:none}
+#spongeGame .sg-control:active,#spongeGame .sg-control[aria-pressed=true]{transform:translateY(3px);background:#f8d34e;box-shadow:0 1px 0 #245360}
+#spongeGame :focus-visible{outline:3px solid #173e48;outline-offset:3px}
+@media (max-width:600px){#spongeGame .sg-top{padding:15px 13px 0;gap:8px}#spongeGame .sg-scorebox{gap:11px}#spongeGame .sg-close{width:40px;height:40px;font-size:24px}#spongeGame .sg-message{top:36%;padding:20px 18px}#spongeGame .sg-controls{bottom:max(25px,env(safe-area-inset-bottom))}}
+@media (max-height:480px) and (orientation:landscape){#spongeGame .sg-message{top:43%;padding:12px 19px}#spongeGame .sg-message h2{font-size:23px}#spongeGame .sg-message p{font-size:13px;margin-top:6px}#spongeGame .sg-start{margin-top:10px;padding:6px 20px}#spongeGame .sg-controls{bottom:9px}}
+
+/* 2026-12-28 사용자: 잠자리채로 공식 물방울을 잡아 퀴즈를 푼다. */
+#spongeGame .sg-controls{width:min(100% - 24px,420px);justify-content:center;gap:10px}
+#spongeGame .sg-control{flex:1;min-width:0;padding:8px 9px;white-space:nowrap}
+#spongeGame .sg-catch{background:#f8d34e}
+#spongeGame .sg-quiz{position:absolute;z-index:4;top:46%;left:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 30px));padding:22px;background:#fff8e7;color:#173e48;border:2.5px solid #245360;border-radius:20px;box-shadow:0 6px 0 #245360,0 0 0 100vmax #16404c48;text-align:center;max-height:88%;overflow:auto;touch-action:pan-y}
+#spongeGame .sg-quiz-reward{font-size:13px;font-weight:800;color:#735604}
+#spongeGame #sgQuestion{font-size:clamp(19px,4vw,28px);margin:10px 0 16px;line-height:1.3;overflow-wrap:anywhere}
+#spongeGame .sg-answers{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#spongeGame .sg-answer{min-height:49px;padding:9px 6px;border:2px solid #245360;border-radius:9px;background:#fffef7;color:#173e48;font-size:clamp(15px,3vw,18px);font-weight:700}
+#spongeGame .sg-answer:not(:disabled):hover{background:#f9dfa0}
+#spongeGame .sg-answer.correct{background:#c5e7bb;border-color:#326b4c}
+#spongeGame .sg-answer.wrong{background:#f8c7b8}
+#spongeGame #sgFeedback{min-height:21px;margin:12px 0 0;font-size:14px;font-weight:700;line-height:1.4}
+@media(max-height:480px) and (orientation:landscape){#spongeGame .sg-quiz{top:50%;padding:12px 16px}#spongeGame #sgQuestion{margin:6px 0 10px}#spongeGame .sg-answer{min-height:36px;padding:5px}}
+#spongeGame .sg-credits{position:absolute;z-index:2;bottom:5px;right:9px;color:#244751;font-size:10px;text-decoration:underline}
+
+/* 2026-12-28: 수심 단계와 탐험 도감. 결과 창/도감은 모바일에서도 스크롤 가능. */
+#spongeGame[hidden],#spongeGame [hidden]{display:none!important}
+#spongeGame .sg-stage-info{max-width:min(51vw,280px);color:#173e48;line-height:1.2}
+#spongeGame .sg-stage-info .sg-name{font-size:clamp(19px,2.7vw,30px);letter-spacing:-.055em}
+#spongeGame .sg-depth{font-size:12px;font-weight:750;margin-top:5px}
+#spongeGame .sg-goal{font-size:12px;font-weight:700;margin-top:7px}
+#spongeGame .sg-progress-track{height:6px;border-radius:9px;background:#173e4840;overflow:hidden;margin-top:6px;max-width:220px}
+#spongeGame #sgProgress{height:100%;background:#f6e27c;border-radius:9px;transition:width .2s linear}
+#spongeGame[data-depth="2"] .sg-top,#spongeGame[data-depth="3"] .sg-top{color:#f5fbfb}
+#spongeGame[data-depth="2"] .sg-stage-info,#spongeGame[data-depth="3"] .sg-stage-info,#spongeGame[data-depth="2"] .sg-scorebox small,#spongeGame[data-depth="3"] .sg-scorebox small{color:#e9faff}
+#spongeGame[data-depth="2"] .sg-name,#spongeGame[data-depth="3"] .sg-name{color:#f5fbff;text-shadow:0 2px 3px #072143}
+#spongeGame[data-depth="2"] .sg-credits,#spongeGame[data-depth="3"] .sg-credits{color:#d7f1f6}
+#spongeGame[data-depth="2"] .sg-progress-track,#spongeGame[data-depth="3"] .sg-progress-track{background:#b6e7ff38}
+#spongeGame .sg-message.results{top:49%;width:min(520px,calc(100% - 30px));max-height:calc(100% - 145px);overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:19px 22px}
+#spongeGame .sg-collection{border-top:1px solid #24536032;margin-top:15px;padding-top:13px;text-align:left}
+#spongeGame .sg-collection h3{font-size:15px;font-weight:800;margin:0 0 10px;line-height:1.35}
+#spongeGame .sg-collection p{font-size:13px;margin:5px 0;color:#47606a}
+#spongeGame .sg-collection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+#spongeGame .sg-species{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:100px;padding:7px 3px;background:#eaf4ed;border:1px solid #b6d3ce;border-radius:10px;color:#183b49;cursor:pointer;touch-action:pan-y}
+#spongeGame .sg-species:hover{background:#f7e4ae;border-color:#9c7f44}
+#spongeGame .sg-species img{width:100%;height:49px;object-fit:contain}
+#spongeGame .sg-species span{font-weight:800;font-size:12px}
+#spongeGame .sg-species small{font-size:10px;color:#405b5c}
+#spongeGame .sg-detail-overlay{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#061a31a6;padding:15px;touch-action:pan-y;overscroll-behavior:contain}
+#spongeGame .sg-detail{position:relative;background:#fff8e7;color:#173e48;border:2px solid #245360;border-radius:17px;width:min(460px,100%);max-height:90%;overflow:auto;box-shadow:0 6px 0 #245360;touch-action:pan-y}
+#spongeGame .sg-detail-close{position:absolute;right:9px;top:9px;z-index:1;width:35px;height:35px;border:1.5px solid #245360;border-radius:50%;background:#fff8e7;color:#173e48;font-size:24px;font-weight:750;display:grid;place-items:center}
+#spongeGame .sg-detail>img{display:block;width:100%;height:clamp(135px,29vh,235px);object-fit:contain;background:#163b4c}
+#spongeGame .sg-detail-body{padding:17px 20px}
+#spongeGame .sg-detail-body h2{font-size:25px;line-height:1.15;letter-spacing:-.05em}
+#spongeGame .sg-latin{font-size:12px;font-style:italic;color:#677d80;margin:4px 0 10px}
+#spongeGame .sg-habitat{font-size:13px;font-weight:750;background:#d9edeb;border-radius:7px;padding:7px 9px}
+#spongeGame #sgSpeciesDescription{font-size:14px;line-height:1.6;margin:12px 0}
+#spongeGame .sg-value{font-weight:800;font-size:13px;color:#74541c}
+#spongeGame .sg-source{font-size:10px;color:#49666b;margin-top:12px;overflow-wrap:anywhere}
+#spongeGame .sg-source a{text-decoration:underline;color:#285d78}
+@media(max-width:600px){#spongeGame .sg-depth,#spongeGame .sg-goal{font-size:10px}#spongeGame .sg-message.results{padding:16px;max-height:calc(100% - 158px)}#spongeGame .sg-collection-grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}
+@media(max-height:480px) and (orientation:landscape){#spongeGame .sg-message.results{max-height:calc(100% - 76px);top:48%;padding:11px 15px}#spongeGame .sg-detail{max-height:95%}#spongeGame .sg-detail>img{height:120px}}
+
+/* 3-heart encounter quiz — keep the game HUD compact and readable at every viewport. */
+#spongeGame .sg-hearts{display:flex;align-items:center;gap:3px;line-height:1;color:#e84459;padding:7px 8px;background:#fff7dbcc;border:1.5px solid #674b58;border-radius:10px;box-shadow:0 2px 0 #674b5870;font-size:clamp(20px,2.6vw,31px);letter-spacing:-.07em;white-space:nowrap}
+#spongeGame .sg-hearts span{text-shadow:0 1px 0 #7e283b}
+#spongeGame .sg-hearts .lost{color:#8e8589;text-shadow:none}
+#spongeGame .sg-quiz-header{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border-bottom:1px solid #24536032;padding-bottom:11px}
+#spongeGame .sg-quiz-creature{display:flex;align-items:center;gap:9px;min-width:0}
+#spongeGame #sgQuizAnimal{width:72px;height:54px;object-fit:contain;flex-shrink:0;background:#c6e8e8;border-radius:10px;padding:5px}
+#spongeGame .sg-quiz-name{font-weight:800;font-size:15px;line-height:1.25;color:#173e48}
+#spongeGame .sg-quiz-reward{font-size:12px;margin-top:3px}
+#spongeGame .sg-quiz-hearts{letter-spacing:1px;color:#d64053;font-weight:800;font-size:22px;white-space:nowrap}
+@media(max-width:600px){#spongeGame .sg-top{gap:6px;padding:13px 9px}#spongeGame .sg-stage-info{max-width:39vw}#spongeGame .sg-scorebox{gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}#spongeGame .sg-hearts{font-size:19px;padding:4px 5px;gap:1px}#spongeGame .sg-scorebox small{font-size:9px}#spongeGame .sg-scorebox strong{font-size:17px}#spongeGame .sg-close{width:34px;height:34px;font-size:22px}}
+@media(max-width:390px){#spongeGame .sg-scorebox{max-width:60vw}#spongeGame .sg-hearts{order:3}#spongeGame .sg-stage-info .sg-name{font-size:17px}#spongeGame .sg-top{gap:3px}}
+
+/* 2026-12-28 2·3단계에서 × 글자가 흰 바탕에 흰색으로 묻히던 것 수정 */
+#spongeGame .sg-close{color:#173e48}
+
+/* 2026-12-28 사용자 "supabase 랭킹 붙여주고": 결과 창의 닉네임 등록과 랭킹 */
+#spongeGame .sg-message:focus{outline:none}
+#spongeGame .sg-message.results .sg-start{position:sticky;bottom:0}
+#spongeGame .sg-rank-form{display:flex;gap:8px;margin-bottom:8px}
+#spongeGame .sg-rank-form input{flex:1;min-width:0;min-height:46px;padding:0 12px;border:2px solid #245360;border-radius:10px;background:#fff;color:#173e48;font-family:inherit;font-size:16px;font-weight:600;user-select:text;-webkit-user-select:text;touch-action:auto}
+#spongeGame .sg-rank-save{min-height:46px;padding:0 15px;border:2px solid #245360;border-radius:10px;background:#245360;color:#fff8e7;font-size:15px;font-weight:800;white-space:nowrap}
+#spongeGame .sg-rank-save:disabled{opacity:.6}
+#spongeGame .sg-rank .sg-rank-say{font-size:14px;font-weight:800;color:#735604;margin:0 0 8px}
+#spongeGame .sg-rank .sg-rank-say:empty{display:none}
+#spongeGame .sg-rank-list{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 14px;list-style:none;margin:0;padding:0}
+#spongeGame .sg-rank-list li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:6px;padding:5px 6px;font-size:14px;line-height:1.35;border-top:1px solid #24536022;font-variant-numeric:tabular-nums}
+#spongeGame .sg-rank-list b{color:#735604}#spongeGame .sg-rank-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#spongeGame .sg-rank-list em{font-style:normal;font-weight:700}
+#spongeGame .sg-rank-list .me{background:#f9dfa0;border-radius:6px}
+#spongeGame .sg-rank-list .sg-rank-empty{display:block;color:#47606a}
+@media(max-width:600px){#spongeGame .sg-rank-list{display:block}}

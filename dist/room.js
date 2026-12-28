@@ -15,7 +15,7 @@ const POS = { ebd: [37.277, 35.635, 26.652, 24.048], board: [38.327, 37.208, 25.
 const FOOT = document.body.classList.contains("notext") ? 0 : 66;   // 폰 아래 버튼 줄 높이 (글씨를 숨기면 버튼 줄도 없음)
 const world = $("world"), view = $("view"), RATIO = 16 / 9;
 const put = (el, [l, t, w, h]) => Object.assign(el.style, { left: l + "%", top: t + "%", width: w + "%", height: h + "%" }); // 물건 자리에 놓기
-put($("ebd"), POS.ebd); put($("chalk"), POS.board); put($("lit"), POS.board); put($("pinL"), POS.left); put($("proj"), POS.projector); put($("teacher"), POS.teacher); put($("clock"), POS.clock);
+put($("spongeHotspot"), [28.3, 71.8, 15.2, 11.2]); put($("ebd"), POS.ebd); put($("chalk"), POS.board); put($("lit"), POS.board); put($("pinL"), POS.left); put($("proj"), POS.projector); put($("teacher"), POS.teacher); put($("clock"), POS.clock);
 
 // 게시판에 문서 붙이기
 for (const [id, d] of Object.entries(DOCS)) {
@@ -193,9 +193,9 @@ function route() {
   // 주소에 #room 등이 남아 있어도 처음엔 항상 모래시계부터
   let h = location.hash.slice(1);
   if (!entered && h !== "start") { location.replace("#start"); return; }
-  if (!(h === "start" || h === "room" || h === "video" || DOCS[h])) h = "globe";
+  if (!(h === "start" || h === "room" || h === "video" || h === "sponge" || DOCS[h])) h = "globe";
   if (h === "globe" && !globeOK) { location.replace("#room"); return; }   // 3D를 못 쓰는 기기는 우주를 건너뛰고 강의실로
-  clearTimeout(wait); showGuide(false);
+  clearTimeout(wait); showGuide(false); if (h !== "sponge") window.spongeRun?.close();
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
     where = h === "globe" ? "globe" : "land"; guide = true; goal = null; rear = false; yaw = 0; zm = 1; zx = zy = 0; fingers.clear(); turn(); camera(false); view.inert = true;
@@ -211,17 +211,20 @@ function route() {
   }
   world.style.transitionDuration = ""; back = document.activeElement === document.body ? null : document.activeElement;
   // 2026-12-22 사용자 "확대하지 말고 그 자리에서 창을 띄우자" → 다가가거나 돌아보지 않고, 보던 화면 위에 바로 창을 띄움
-  where = "popup"; camera(true); const box = $(h === "video" ? "tvBox" : "docBox");
+  where = "popup"; camera(true);
+  if (h === "sponge") { window.spongeRun?.open(); return; }          // 2026-12-28 스폰지밥 클릭 → 미니게임(sponge-game.js). 다른 화면으로 가면 위에서 close()
+  const box = $(h === "video" ? "tvBox" : "docBox");
   if (h === "video") tv();
   else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; }
   box.classList.add("show"); box.querySelector(".close").focus();
 }
 const close = () => location.replace("#room");                     // 닫기 = 교실로
 $("proj").onclick = () => { if (!dragged) location.hash = "video"; };
+$("spongeHotspot").onclick = () => { if (!dragged && where === "room") location.hash = "sponge"; };
 $("again").onclick = () => { location.hash = "start"; };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = close);
 for (const id of ["tvBox", "docBox"]) $(id).onclick = e => { if (e.target.id === id) close(); }; // 바깥 누르면 닫기
-addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !["", "#room"].includes(location.hash)) close(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !e.defaultPrevented && !["", "#room"].includes(location.hash)) close(); });
 addEventListener("hashchange", route); addEventListener("resize", () => { size(); if (where === "guide") { aim(); place(); } });
 where = "globe"; size(); route();
 }

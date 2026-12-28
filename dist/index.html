@@ -29,6 +29,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="sponge-game.css?v=20261228-rank1">
 </head>
 <body class="notext"> <!-- 2026-12-20 사용자 "텍스트만 없애고 그림만" → class="notext"를 지우면 글씨가 돌아옴 -->
 
@@ -195,7 +196,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
     <i class="dim"></i>
     <div class="box"><div class="at" id="lit"></div><svg id="beam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#f7f4ea" fill-opacity=".3"/></svg><div class="at" id="teacher" role="img" aria-label="교탁 뒤에서 팔짱을 끼고 웃는 선생님 사진"></div></div>
     <img class="ft" src="front.webp?v=20261228-01" alt="짙은 교탁, 흰 상판과 청록색 의자, 가운데 통로에서 앞쪽 두 줄의 책상과 학생들, 중앙 줄은 좌우에"><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt="">
-    <div class="box"><button class="at" id="proj" aria-label="빔프로젝터 켜기, 영상 보기"><i></i><b>영상 보기</b></button></div>
+    <div class="box"><button class="at" id="proj" aria-label="빔프로젝터 켜기, 영상 보기"><i></i><b>영상 보기</b></button><button class="at" id="spongeHotspot" aria-label="스폰지밥 바닷속 수학 달리기 게임"></button></div>
     </div>
   </div></div>
   <button class="turn" id="tl" aria-label="왼쪽으로 돌아 반대편 보기"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#eae6dd" stroke-width="13"><path d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></g><path stroke="#1f1b17" stroke-width="5.5" d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></svg></button>
@@ -309,11 +310,16 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
   <article id="doc"><header><div><h2 id="docT"></h2><p id="docS"></p></div><button class="close" data-close>닫기</button></header><div id="docB"></div></article>
 </div>
 
+<!-- 5. 게임: 스폰지밥을 누르면 열림. 화면 뼈대는 sponge-game.js 맨 위에 있고 offline.html과 같이 쓴다 -->
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
 <script src="content.js?v=20261228-06"></script>
 <script src="hourglass.js?v=20261227-11"></script>
 <script src="globe.js?v=20261228-06"></script>
-<script src="room.js?v=20261228-07"></script>
+<script src="sponge-species.js?v=20261228-ocean3"></script>
+<script src="sponge-rank.js?v=20261228-rank2"></script>
+<script src="sponge-game.js?v=20261228-rank1"></script>
+<script src="room.js?v=20261228-09"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script> <!-- 인터넷이 끊겼을 때 같은 게임(offline.html)을 보여 주려고 미리 저장 -->
 </body>
 </html>

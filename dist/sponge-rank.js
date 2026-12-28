@@ -1,0 +1,69 @@
+// 2026-12-28 사용자 "supabase 랭킹 붙여주고": 바닷속 수학 달리기 랭킹. 게임이 끝나면 sponge-game.js가 mount(자리, 점수)를 부른다.
+// 켜는 법: ① Supabase SQL Editor에서 supabase/game_scores.sql 실행 ② 아래 DB에 주소와 공개용(publishable) 키 넣기 ③ index.html·offline.html의 쿼리 버전 올리기
+// 공개용 키는 사이트에 보여도 되는 키다. secret / service_role 키는 절대 넣지 않는다.
+(() => {
+  "use strict";
+  const DB = { url: "https://icdrjqwpnrdvaqvewrcf.supabase.co", key: "sb_publishable_nKGKxqjPmQ1tPUdgWsbCHA_qjt9BDgn" };   // 예) url: "https://abcd.supabase.co", key: "sb_publishable_..."
+  const LOCAL = "okpokp_undersea_rank_v1", WAITING = "okpokp_undersea_rank_waiting_v1", NAME = "okpokp_undersea_nickname_v1";
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const ready = () => !!(DB.url && DB.key);
+  async function api(path, body) {
+    const r = await fetch(DB.url + "/rest/v1/" + path, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), signal: AbortSignal.timeout(8000),
+      headers: { apikey: DB.key, ...(body && { "Content-Type": "application/json" }) } });
+    if (!r.ok) throw Object.assign(new Error("랭킹 서버 " + r.status), { status: r.status });
+    return r.json();
+  }
+  const submit = async (nickname, score) => { const r = await api("rpc/submit_score", { p_nickname: nickname, p_score: score }); return Array.isArray(r) ? r[0] : r; };
+  function addLocal(nickname, score) {                                // 같은 닉네임은 가장 높은 기록 하나만
+    const L = load(LOCAL, []), me = L.find(x => x.nickname === nickname);
+    if (me) me.score = Math.max(me.score, score); else L.push({ nickname, score });
+    L.sort((a, b) => b.score - a.score); save(LOCAL, L.slice(0, 100)); return L.findIndex(x => x.nickname === nickname) + 1;
+  }
+  // 인터넷이 끊긴 채로 등록한 점수는 모아 두었다가 다시 연결되면 올린다
+  let sending = false;
+  async function flush() {
+    if (sending || !ready() || !navigator.onLine) return; sending = true;
+    try { for (const [nickname, score] of Object.entries(load(WAITING, {}))) {
+      try { await submit(nickname, score); } catch (e) { if (!(e.status >= 400 && e.status < 500)) break; }   // 연결 문제면 다음에 다시, 서버가 거절한 점수는 버림
+      const now = load(WAITING, {}); if (now[nickname] === score) { delete now[nickname]; save(WAITING, now); }
+    } } finally { sending = false; }
+  }
+  async function add(nickname, score) {
+    const place = addLocal(nickname, score);
+    if (!ready()) return { place, where: "이 기기" };
+    try { if (!navigator.onLine) throw new Error("offline"); return { place: (await submit(nickname, score)).place, where: "전체" }; }
+    catch (e) {
+      if (e.status) throw e;                                          // 서버가 대답은 했는데 거절 → 화면에 실패로 알림
+      const w = load(WAITING, {}); w[nickname] = Math.max(w[nickname] || 0, score); save(WAITING, w); return { where: "대기" };
+    }
+  }
+  async function top() {
+    if (ready() && navigator.onLine) try { return { title: "전체 랭킹", list: await api("game_scores?select=nickname,score&order=score.desc,updated_at.asc&limit=10") }; } catch {}
+    return { title: "이 기기 랭킹", list: load(LOCAL, []).slice(0, 10) };
+  }
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function mount(root, score) {
+    const box = make("div"), form = make("form", "sg-rank-form"), input = make("input"), button = make("button", "sg-rank-save", "랭킹 등록"), say = make("p", "sg-rank-say"), title = make("h3", "", "랭킹"), list = make("ol", "sg-rank-list");
+    input.maxLength = 10; input.placeholder = "닉네임 (10자까지)"; input.setAttribute("aria-label", "닉네임"); input.autocomplete = "off"; input.value = load(NAME, ""); say.setAttribute("role", "status");
+    form.append(input, button); if (score > 0) box.append(form); box.append(say, title, list); root.replaceChildren(box); root.hidden = false;
+    async function show(me) {
+      list.replaceChildren(make("li", "sg-rank-empty", "불러오는 중…"));
+      const t = await top(); title.textContent = t.title; list.replaceChildren();
+      if (!t.list.length) list.append(make("li", "sg-rank-empty", "아직 기록이 없어. 첫 번째로 등록해 봐!"));
+      t.list.forEach((x, i) => { const li = make("li", x.nickname === me ? "me" : ""); li.append(make("b", "", i + 1), make("span", "", x.nickname), make("em", "", Number(x.score).toLocaleString("ko-KR") + "점")); list.append(li); });
+    }
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); if (button.disabled) return;
+      const name = input.value.replace(/\s+/g, " ").trim(); if (!name) { say.textContent = "닉네임을 적어 줘."; input.focus(); return; }
+      button.disabled = true; say.textContent = "등록하는 중…";
+      try {
+        const r = await add(name, score); save(NAME, name); form.remove();
+        say.textContent = r.where === "대기" ? "인터넷이 다시 연결되면 전체 랭킹에 올릴게." : `${r.where} 랭킹 ${r.place}위!`; await show(name);
+      } catch { say.textContent = "등록하지 못했어. 잠시 뒤에 다시 눌러 줘."; button.disabled = false; }
+    });
+    show(load(NAME, ""));
+  }
+  addEventListener("online", flush); flush();
+  window.spongeRank = { mount };
+})();

@@ -114,7 +114,7 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 - 사용자 결정: 게시판 종이는 수강후기, 1년 커리큘럼, 강사 소개 및 교육철학, 수업방식 4장. 이전 시간표·공지·이달의 학생·상담 안내는 뺐다(git 첫 커밋에 남아 있음).
 - 사용자 결정: 내용은 DB 없이 dist/content.js의 BOARD에 직접 적는다. 내용은 2027 오케이박 수학 팜플렛에서 옮겼다(2026-12-28 사용자 결정: 수강후기를 누르면 종이 틀 없이 팜플렛 5쪽이 그대로 뜨고 오른쪽 위 X로 닫는다. 위·아래는 원본 그림 dist/pamphlet-reviews-top/bottom.webp, 가운데 "실제 후기"만 BOARD.reviews 글자. 이어서 사용자 "다른 페이지들도 팜플렛 대체 해줄래" → 네 창 모두 팜플렛. 커리큘럼 2쪽, 수업방식 3쪽, 강사 소개 4쪽+문의 6쪽. 창 폭 760 이상은 원본 쪽 그림(.whole, BOARD를 고쳐도 안 바뀌니 새 팜플렛에서 다시 뽑기), 그보다 좁으면 사진(pamphlet-*-photo.webp)과 BOARD 글을 세로로(.leaf). 학년별 막대표는 팜플렛에 없어 뺐음(git에 있음). 후기는 .voices, 글꼴은 팜플렛과 비슷한 Noto Sans KR. 같은 날 사용자 "임의로 이모지를 만들지 말고 실제 pdf 기반으로 축소해서" → 게시판 종이 4장과 안내 창 그림은 모두 팜플렛 축소본 pamphlet-*-mini.webp(수강후기 5쪽, 커리큘럼 2쪽, 수업방식 3쪽, 강사 소개 4쪽), 공 그림도 게시판 영역만 같은 투영식으로 교체). 연락처는 강사 소개 맨 아래에 있다. content.js를 고치면 index.html의 쿼리 버전도 올린다.
 - 저장소가 공개라서 후기·사진은 동의받은 것만 넣는다. 비밀 키를 넣지 않는다.
-- Supabase 프로젝트와 테이블(supabase/schema.sql)은 만들어 두었지만 사이트에서 쓰지 않는다. 나중에 상담 신청처럼 방문자가 남기는 내용에 쓸 후보.
+- Supabase 프로젝트와 테이블(supabase/schema.sql)은 만들어 두었지만 사이트에서 쓰지 않는다(게임 랭킹 game_scores만 씀, 22절). 나중에 상담 신청처럼 방문자가 남기는 내용에 쓸 후보.
 - 배포: GitHub nerdwebkr/okpokp-kr의 main에 올리면 Cloudflare Workers가 dist/를 https://okpokp.kr 에 자동 배포한다. 푸시 규칙은 1절을 따른다.
 - wrangler.jsonc: 사용자 요청으로 workers.dev 주소를 껐다. okpokp.kr과 www 연결은 Cloudflare 대시보드에서 관리.
 - 사용자 결정: 강의실의 기존 인물·캐릭터 사진은 그대로 둔다.
@@ -192,3 +192,13 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 - art/window.py → art/window.png(통창 전체, 카메라 원근으로 계산) → classroom.py가 벽에 붙임. 사진은 좌우를 뒤집었고(빌딩이 빽빽한 쪽이 칠판 옆에), 하늘을 파랗게 보정했다. 풍경 높이는 RISE, 기둥 자리는 MULL. EYE·BACK·WX를 바꾸면 window.py 값도 같이 바꾼다.
 - 예전 손그림 창은 hide_original로 난수만 쓰고 숨겨서 다른 그림은 그대로다.
 - 다시 만들 때: window.py → draw360.py → frontshot.py → globe.py → firstlook.py. 사진이 들어가 용량이 커졌다(room 1.3MB, back 1.9MB, globe 3.5MB 무손실). 돌 때만 잠깐 보이는 left.webp만 품질 95 손실 압축.
+
+## 22. 스폰지밥 바닷속 수학 달리기 (2026-12-28, GPT 작업을 Claude Code가 합침)
+- 교실의 스폰지밥(#spongeHotspot, 자리는 room.js 맨 위 put)을 누르면 #sponge 화면이 열린다. 사용자가 GPT로 만든 게임이다. 스폰지밥은 저작권 캐릭터라고 알렸고, 사용자가 "캐릭터는 그대로 유지해줘"라고 정했다.
+- 파일: dist/sponge-game.js(게임 전부. 화면 뼈대 HTML도 맨 위에 있음, 문제는 questions), sponge-game.css, sponge-rank.js(랭킹), sponge-species.js·sponge-species-info.json(생물 14종), sponge-*.webp/jpg/png, sponge-photo-credits.html(사진 출처. CC BY 사진이 있어 지우지 않는다).
+- 규칙: 하트 3개. ↑/스페이스 점프, ↓ 숙이기, Z 그물. 산호에 닿으면 하트 −1. 해양생물에 몸이나 그물이 닿으면 4지선다 퀴즈 → 정답 +1000점(Z로 잡았으면 생물 점수 10~300 추가, 도감 기록), 오답 하트 −1. 1200점, 3000점에 다음 바다(얕은 바다 → 중층 → 심해).
+- 랭킹(사용자 "supabase 랭킹 붙여주고"): 끝나면 닉네임만 적고 등록, 10위까지 보여 준다. 2026-12-28에 사용자의 Supabase에 supabase/game_scores.sql을 실행하고 sponge-rank.js의 DB에 주소와 공개용(publishable) 키를 넣어 연결했다(비우면 "이 기기 랭킹"). 점수는 submit_score 함수로만 들어가고 닉네임마다 최고 기록 하나만 남는다. 끊긴 동안 등록한 점수는 기기에 모아 두었다가 다시 연결되면 올린다. 점수는 브라우저가 보내는 값이라 조작을 완전히 막지는 못한다.
+- 고친 뒤에는 node tests/sponge-game.test.cjs를 돌리고 index.html과 offline.html 두 곳의 쿼리 버전을 같이 올린다.
+- 합칠 때 GPT 버전은 27일 교실이 기준이라 교실·공 그림, 전자칠판(20절), 통창(21절)은 우리 것을 유지했다. 스폰지밥 누르는 자리도 지금 교실(19절)에 맞췄다.
+- 인터넷이 끊겼을 때(사용자 "인터넷 끊겼을 때도 스폰지밥 게임으로"): dist/sw.js가 dist/offline.html과 게임 파일(약 3.3MB)을 기기에 저장해 두었다가 같은 게임을 보여 준다. 한 번이라도 들어온 기기에서만 나온다. 다른 사이트 파일은 저장하지 않아 수정이 늦게 보이지 않는다. offline.html을 고치거나 sponge-* 파일을 더하고 빼면 sw.js의 FILES와 BOX 숫자를 고친다.
+- 2026-12-28 사용자 확인 뒤 "응 배포해줘"로 okpokp.kr에 배포했다.

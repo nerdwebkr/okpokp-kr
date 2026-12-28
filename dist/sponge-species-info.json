@@ -1,0 +1,142 @@
+{
+  "clown": {
+    "name": "흰동가리",
+    "latin": "Amphiprion ocellaris",
+    "habitat": "얕은 열대 산호초",
+    "description": "말미잘의 촉수 사이에 숨어 보호받으며 살아가는 주황색 물고기. 말미잘과 공생한다.",
+    "points": 10,
+    "credit": "Johan Fredriksson (Esquilo)",
+    "source": "https://commons.wikimedia.org/wiki/File:Clownfisk.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Clownfisk.jpg"
+  },
+  "tang": {
+    "name": "블루탱",
+    "latin": "Paracanthurus hepatus",
+    "habitat": "얕은 인도태평양 산호초",
+    "description": "푸른 몸과 노란 꼬리가 특징인 양쥐돔류. 꼬리 근처에 방어용 가시가 있다.",
+    "points": 25,
+    "credit": "Lee Vilenski",
+    "source": "https://commons.wikimedia.org/wiki/File:Paracanthurus_hepatus_in_National_Marine_Aquarium.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Paracanthurus_hepatus_in_National_Marine_Aquarium.jpg"
+  },
+  "puffer": {
+    "name": "점복어",
+    "latin": "Arothron meleagris",
+    "habitat": "열대 산호초와 암초",
+    "description": "황금색 변이도 있는 복어류. 위협을 받으면 몸을 부풀려 자신을 방어한다.",
+    "points": 45,
+    "credit": "LASZLO ILYES",
+    "source": "https://commons.wikimedia.org/wiki/File:Arothron_meleagris.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Arothron_meleagris.jpg"
+  },
+  "marlin": {
+    "name": "청새치",
+    "latin": "Makaira nigricans",
+    "habitat": "따뜻한 외해의 표층",
+    "description": "창처럼 긴 주둥이와 날렵한 몸으로 열린 바다를 빠르게 헤엄치는 대형 어류.",
+    "points": 75,
+    "credit": "Hugues Evano (IFREMER, DOI, RBE)",
+    "source": "https://commons.wikimedia.org/wiki/File:Marlin_bleu_(Makaira_nigricans)_(Ifremer_00761-87302).jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Marlin_bleu_(Makaira_nigricans)_(Ifremer_00761-87302).jpg"
+  },
+  "shark": {
+    "name": "암초상어류",
+    "latin": "Reef shark",
+    "habitat": "얕은 연안과 산호초",
+    "description": "암초 주변을 유영하는 상어류. 해양 생태계에서 먹이 개체 수 조절에 중요한 역할을 한다.",
+    "points": 90,
+    "credit": "David Burdick, NOAA Photo Library",
+    "source": "https://commons.wikimedia.org/wiki/File:Reef1372_-_Flickr_-_NOAA_Photo_Library.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Reef1372_-_Flickr_-_NOAA_Photo_Library.jpg"
+  },
+  "orca": {
+    "name": "범고래",
+    "latin": "Orcinus orca",
+    "habitat": "연안과 외해 표층（잠수도 함）",
+    "description": "흑백 몸무늬로 유명한 돌고래과의 해양 포유류. 무리를 지어 사냥하고 소리로 소통한다.",
+    "points": 105,
+    "credit": "A Streetcar Named Keanu",
+    "source": "https://commons.wikimedia.org/wiki/File:Kiska_Orcinus_orca_killer_whale_Marineland_Niagara_Falls_Canada_2022-08-15_2.17.47PM.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Kiska_Orcinus_orca_killer_whale_Marineland_Niagara_Falls_Canada_2022-08-15_2.17.47PM.jpg"
+  },
+  "lantern": {
+    "name": "샛비늘치류",
+    "latin": "Myctophidae",
+    "habitat": "중층수, 야간에 얕은 수심으로 이동",
+    "description": "몸에 빛을 내는 발광 기관이 있다. 밤에 먹이를 따라 위쪽으로 이동하고 낮에 깊은 곳으로 돌아간다.",
+    "points": 115,
+    "credit": "NOAA/OER",
+    "source": "https://commons.wikimedia.org/wiki/File:Lanternfish_by_NOAA.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Lanternfish_by_NOAA.jpg"
+  },
+  "hatchet": {
+    "name": "은빛 도끼고기",
+    "latin": "Argyropelecus aculeatus",
+    "habitat": "중층수와 더 깊은 수심",
+    "description": "옆에서 보면 도끼처럼 납작한 은빛 몸이 특징이다. 배 쪽의 발광 기관을 이용해 위에서 오는 희미한 빛에 섞인다.",
+    "points": 130,
+    "credit": "NOAA",
+    "source": "https://commons.wikimedia.org/wiki/File:Argyropelecus_aculeatus.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Argyropelecus_aculeatus.jpg"
+  },
+  "vampire": {
+    "name": "흡혈오징어",
+    "latin": "Vampyroteuthis infernalis",
+    "habitat": "약 600–900m, 산소가 적은 중층",
+    "description": "이름과 달리 피를 먹지 않는다. 물속에 가라앉는 유기물인 해양 눈을 먹고, 빛나는 점액으로 방어한다.",
+    "points": 145,
+    "credit": "NOAA/MBARI",
+    "source": "https://commons.wikimedia.org/wiki/File:MBNMS_-_Juvenile_Vampire_Squid_(27667875204).jpg",
+    "info": "https://www.mbari.org/animal/vampire-squid/"
+  },
+  "viper": {
+    "name": "독사고기",
+    "latin": "Chauliodus danae",
+    "habitat": "중층수에서 깊은 바다까지",
+    "description": "길고 가느다란 몸과 커다란 이빨이 특징. 심해의 희미한 빛 속에서 작은 물고기를 사냥한다.",
+    "points": 165,
+    "credit": "NOAA Ocean Exploration",
+    "source": "https://commons.wikimedia.org/wiki/File:NOAA_Ocean_Exploration_Viperfish_Chauliodus_danae.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:NOAA_Ocean_Exploration_Viperfish_Chauliodus_danae.jpg"
+  },
+  "isopod": {
+    "name": "자이언트 등각류",
+    "latin": "Bathynomus giganteus",
+    "habitat": "깊은 바다의 해저",
+    "description": "쥐며느리와 같은 등각류에 속하는 대형 갑각류. 해저에 내려앉은 먹이를 찾아 먹으며 오래 굶을 수 있다.",
+    "points": 185,
+    "credit": "NOAA Ocean Exploration",
+    "source": "https://commons.wikimedia.org/wiki/File:Bathynomus_giganteus_hi-res.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Bathynomus_giganteus_hi-res.jpg"
+  },
+  "grenadier": {
+    "name": "심해 꼬리민태",
+    "latin": "Coryphaenoides armatus",
+    "habitat": "깊은 해저와 심해 평원",
+    "description": "큰 머리에서 가늘어지는 긴 꼬리가 특징. 깊은 바다 바닥 부근에서 먹이를 찾는다.",
+    "points": 210,
+    "credit": "NOAA OER, Océano Profundo 2015",
+    "source": "https://commons.wikimedia.org/wiki/File:Coryphaenoides_armatus_Puerto_Rico_April_2015.png",
+    "info": "https://commons.wikimedia.org/wiki/File:Coryphaenoides_armatus_Puerto_Rico_April_2015.png"
+  },
+  "dumbo": {
+    "name": "덤보문어",
+    "latin": "Grimpoteuthis bathynectes",
+    "habitat": "깊은 바다",
+    "description": "커다란 귀처럼 보이는 지느러미를 펄럭이고 물갈퀴가 있는 팔을 움직여 헤엄치는 심해 문어.",
+    "points": 245,
+    "credit": "NOAA Okeanos Explorer",
+    "source": "https://commons.wikimedia.org/wiki/File:Grimpoteuthis_bathynectes.jpg",
+    "info": "https://commons.wikimedia.org/wiki/File:Grimpoteuthis_bathynectes.jpg"
+  },
+  "angler": {
+    "name": "흑심해아귀",
+    "latin": "Melanocetus johnsonii",
+    "habitat": "깊은 외해의 어두운 수층",
+    "description": "머리 위에 있는 발광 미끼로 먹이를 유인하는 심해 아귀류. 이 사진은 연구 표본의 측면이다.",
+    "points": 300,
+    "credit": "D. Ross Robertson et al.",
+    "source": "https://commons.wikimedia.org/wiki/File:Melanocetus_johnsoni.png",
+    "info": "https://commons.wikimedia.org/wiki/File:Melanocetus_johnsoni.png"
+  }
+}
