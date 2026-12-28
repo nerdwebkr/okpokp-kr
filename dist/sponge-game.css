@@ -163,7 +163,7 @@
 #spongeGame .sg-fish-open{display:block;margin:16px auto 0;padding:8px 12px;font-size:15px;color:#245360;text-decoration:underline;text-underline-offset:4px}
 #spongeGame .sg-detail .sg-collection{border:0;margin:0;padding:20px}#spongeGame .sg-detail .sg-collection h3{padding-right:36px}
 
-/* 2026-12-29 사용자: PC는 W 점프, D 숙이기, 스페이스 잡기. 폰은 게임기처럼 왼쪽에 동그란 점프·숙이기, 오른쪽에 동그란 잡기 */
+/* 2026-12-29 사용자: PC는 W 점프, D 잡기 (숙이기는 없앰). 폰은 게임기처럼 왼쪽에 동그란 점프, 오른쪽에 동그란 잡기 */
 #spongeGame .sg-pad{display:contents}
 #spongeGame .sg-control{display:flex;align-items:center;justify-content:center;gap:8px}#spongeGame .sg-control i{display:none;font-style:normal}
 #spongeGame .sg-control kbd{font:inherit;font-size:12px;line-height:1;padding:4px 6px;border-radius:5px;background:#245360;color:#fff8e7}
@@ -179,3 +179,12 @@
 @media(pointer:coarse),(max-width:600px){#spongeGame .sg-credits{right:auto;left:50%;transform:translateX(-50%)}}
 @media(max-width:600px),(max-height:480px){#spongeGame.over .sg-top{visibility:hidden}#spongeGame .sg-rank-list li{min-height:32px}#spongeGame .sg-rank-list .medal{width:23px}#spongeGame .sg-message.results .sg-collection{margin-top:10px;padding-top:10px}#spongeGame .sg-buttons .sg-start{margin-top:10px}#spongeGame .sg-fish-open{margin-top:10px;padding:6px 12px}}
 #spongeGame .m-int{font-size:1.6em;margin:0 -.3em 0 0;vertical-align:-.14em}#spongeGame .m-int+.m-both{margin-right:.4em}
+
+/* 2026-12-29 사용자 "문제와 정답 폰트는 깔끔한 거로": 문제·보기·정답 안내만 사이트 글꼴. 나머지는 픽셀 글꼴 그대로 */
+#spongeGame #sgQuestion,#spongeGame .sg-answer,#spongeGame #sgFeedback{font-family:"IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:600;letter-spacing:-.01em}
+#spongeGame #sgFeedback{font-size:16px}
+/* 2026-12-29 사용자가 정한 게임 설명: 왼쪽 이름, 오른쪽 깎이는 하트나 얻는 점수 */
+#spongeGame .sg-rules{display:grid;grid-template-columns:auto auto;justify-content:center;gap:9px 22px;margin:18px 0 4px;font-size:16px;line-height:1.3;text-align:left}
+#spongeGame .sg-rules dd{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap}
+#spongeGame .sg-rules .sg-hearts{--h:22px}
+@media(max-height:480px) and (orientation:landscape){#spongeGame .sg-rules{gap:4px 20px;margin:8px 0 0;font-size:14px}#spongeGame .sg-rules .sg-hearts{--h:18px}}

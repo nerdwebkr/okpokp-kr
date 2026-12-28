@@ -4,7 +4,7 @@
     "latin": "Amphiprion ocellaris",
     "habitat": "얕은 열대 산호초",
     "description": "말미잘의 촉수 사이에 숨어 보호받으며 살아가는 주황색 물고기. 말미잘과 공생한다.",
-    "points": 10,
+    "points": 50,
     "credit": "Johan Fredriksson (Esquilo)",
     "source": "https://commons.wikimedia.org/wiki/File:Clownfisk.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Clownfisk.jpg"
@@ -14,7 +14,7 @@
     "latin": "Paracanthurus hepatus",
     "habitat": "얕은 인도태평양 산호초",
     "description": "푸른 몸과 노란 꼬리가 특징인 양쥐돔류. 꼬리 근처에 방어용 가시가 있다.",
-    "points": 25,
+    "points": 65,
     "credit": "Lee Vilenski",
     "source": "https://commons.wikimedia.org/wiki/File:Paracanthurus_hepatus_in_National_Marine_Aquarium.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Paracanthurus_hepatus_in_National_Marine_Aquarium.jpg"
@@ -24,7 +24,7 @@
     "latin": "Arothron meleagris",
     "habitat": "열대 산호초와 암초",
     "description": "황금색 변이도 있는 복어류. 위협을 받으면 몸을 부풀려 자신을 방어한다.",
-    "points": 45,
+    "points": 80,
     "credit": "LASZLO ILYES",
     "source": "https://commons.wikimedia.org/wiki/File:Arothron_meleagris.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Arothron_meleagris.jpg"
@@ -34,7 +34,7 @@
     "latin": "Makaira nigricans",
     "habitat": "따뜻한 외해의 표층",
     "description": "창처럼 긴 주둥이와 날렵한 몸으로 열린 바다를 빠르게 헤엄치는 대형 어류.",
-    "points": 75,
+    "points": 105,
     "credit": "Hugues Evano (IFREMER, DOI, RBE)",
     "source": "https://commons.wikimedia.org/wiki/File:Marlin_bleu_(Makaira_nigricans)_(Ifremer_00761-87302).jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Marlin_bleu_(Makaira_nigricans)_(Ifremer_00761-87302).jpg"
@@ -44,7 +44,7 @@
     "latin": "Reef shark",
     "habitat": "얕은 연안과 산호초",
     "description": "암초 주변을 유영하는 상어류. 해양 생태계에서 먹이 개체 수 조절에 중요한 역할을 한다.",
-    "points": 90,
+    "points": 120,
     "credit": "David Burdick, NOAA Photo Library",
     "source": "https://commons.wikimedia.org/wiki/File:Reef1372_-_Flickr_-_NOAA_Photo_Library.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Reef1372_-_Flickr_-_NOAA_Photo_Library.jpg"
@@ -54,7 +54,7 @@
     "latin": "Orcinus orca",
     "habitat": "연안과 외해 표층（잠수도 함）",
     "description": "흑백 몸무늬로 유명한 돌고래과의 해양 포유류. 무리를 지어 사냥하고 소리로 소통한다.",
-    "points": 105,
+    "points": 130,
     "credit": "A Streetcar Named Keanu",
     "source": "https://commons.wikimedia.org/wiki/File:Kiska_Orcinus_orca_killer_whale_Marineland_Niagara_Falls_Canada_2022-08-15_2.17.47PM.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Kiska_Orcinus_orca_killer_whale_Marineland_Niagara_Falls_Canada_2022-08-15_2.17.47PM.jpg"
@@ -64,7 +64,7 @@
     "latin": "Myctophidae",
     "habitat": "중층수, 야간에 얕은 수심으로 이동",
     "description": "몸에 빛을 내는 발광 기관이 있다. 밤에 먹이를 따라 위쪽으로 이동하고 낮에 깊은 곳으로 돌아간다.",
-    "points": 115,
+    "points": 140,
     "credit": "NOAA/OER",
     "source": "https://commons.wikimedia.org/wiki/File:Lanternfish_by_NOAA.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Lanternfish_by_NOAA.jpg"
@@ -74,7 +74,7 @@
     "latin": "Argyropelecus aculeatus",
     "habitat": "중층수와 더 깊은 수심",
     "description": "옆에서 보면 도끼처럼 납작한 은빛 몸이 특징이다. 배 쪽의 발광 기관을 이용해 위에서 오는 희미한 빛에 섞인다.",
-    "points": 130,
+    "points": 155,
     "credit": "NOAA",
     "source": "https://commons.wikimedia.org/wiki/File:Argyropelecus_aculeatus.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Argyropelecus_aculeatus.jpg"
@@ -84,7 +84,7 @@
     "latin": "Vampyroteuthis infernalis",
     "habitat": "약 600–900m, 산소가 적은 중층",
     "description": "이름과 달리 피를 먹지 않는다. 물속에 가라앉는 유기물인 해양 눈을 먹고, 빛나는 점액으로 방어한다.",
-    "points": 145,
+    "points": 165,
     "credit": "NOAA/MBARI",
     "source": "https://commons.wikimedia.org/wiki/File:MBNMS_-_Juvenile_Vampire_Squid_(27667875204).jpg",
     "info": "https://www.mbari.org/animal/vampire-squid/"
@@ -94,7 +94,7 @@
     "latin": "Chauliodus danae",
     "habitat": "중층수에서 깊은 바다까지",
     "description": "길고 가느다란 몸과 커다란 이빨이 특징. 심해의 희미한 빛 속에서 작은 물고기를 사냥한다.",
-    "points": 165,
+    "points": 185,
     "credit": "NOAA Ocean Exploration",
     "source": "https://commons.wikimedia.org/wiki/File:NOAA_Ocean_Exploration_Viperfish_Chauliodus_danae.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:NOAA_Ocean_Exploration_Viperfish_Chauliodus_danae.jpg"
@@ -104,7 +104,7 @@
     "latin": "Bathynomus giganteus",
     "habitat": "깊은 바다의 해저",
     "description": "쥐며느리와 같은 등각류에 속하는 대형 갑각류. 해저에 내려앉은 먹이를 찾아 먹으며 오래 굶을 수 있다.",
-    "points": 185,
+    "points": 200,
     "credit": "NOAA Ocean Exploration",
     "source": "https://commons.wikimedia.org/wiki/File:Bathynomus_giganteus_hi-res.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Bathynomus_giganteus_hi-res.jpg"
@@ -114,7 +114,7 @@
     "latin": "Coryphaenoides armatus",
     "habitat": "깊은 해저와 심해 평원",
     "description": "큰 머리에서 가늘어지는 긴 꼬리가 특징. 깊은 바다 바닥 부근에서 먹이를 찾는다.",
-    "points": 210,
+    "points": 220,
     "credit": "NOAA OER, Océano Profundo 2015",
     "source": "https://commons.wikimedia.org/wiki/File:Coryphaenoides_armatus_Puerto_Rico_April_2015.png",
     "info": "https://commons.wikimedia.org/wiki/File:Coryphaenoides_armatus_Puerto_Rico_April_2015.png"
@@ -124,7 +124,7 @@
     "latin": "Grimpoteuthis bathynectes",
     "habitat": "깊은 바다",
     "description": "커다란 귀처럼 보이는 지느러미를 펄럭이고 물갈퀴가 있는 팔을 움직여 헤엄치는 심해 문어.",
-    "points": 245,
+    "points": 255,
     "credit": "NOAA Okeanos Explorer",
     "source": "https://commons.wikimedia.org/wiki/File:Grimpoteuthis_bathynectes.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Grimpoteuthis_bathynectes.jpg"
@@ -144,7 +144,7 @@
     "latin": "Zanclus cornutus",
     "habitat": "얕은 인도태평양 산호초",
     "description": "등지느러미가 실처럼 길게 뻗고 검정·노랑·흰 줄무늬가 뚜렷한 물고기. 긴 입으로 바위틈의 해면을 뜯어 먹는다.",
-    "points": 20,
+    "points": 60,
     "credit": "Diego Delso",
     "source": "https://commons.wikimedia.org/wiki/File:%C3%8Ddolo_moro_(Zanclus_cornutus),_Anilao,_Filipinas,_2023-08-22,_DD_189.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:%C3%8Ddolo_moro_(Zanclus_cornutus),_Anilao,_Filipinas,_2023-08-22,_DD_189.jpg"
@@ -154,7 +154,7 @@
     "latin": "Pterois volitans",
     "habitat": "얕은 바다의 산호초와 암초",
     "description": "화려한 부채 같은 지느러미를 가진 물고기. 등지느러미 가시에 독이 있어 만지면 위험하다.",
-    "points": 35,
+    "points": 70,
     "credit": "Lewis Hulbert",
     "source": "https://commons.wikimedia.org/wiki/File:Pterois_volitans_400.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Pterois_volitans_400.jpg"
@@ -164,7 +164,7 @@
     "latin": "Chelonia mydas",
     "habitat": "따뜻한 연안의 해초밭과 산호초",
     "description": "다 자라면 주로 해초와 바닷말을 먹는 바다거북. 숨을 쉬러 물 위로 올라오고, 알은 모래 해변에 낳는다.",
-    "points": 60,
+    "points": 95,
     "credit": "Charles J. Sharp",
     "source": "https://commons.wikimedia.org/wiki/File:Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg"
@@ -174,7 +174,7 @@
     "latin": "Sphyraena barracuda",
     "habitat": "따뜻한 바다의 산호초와 연안",
     "description": "바라쿠다라고도 한다. 날카로운 이빨과 순간적으로 튀어 나가는 속도로 작은 물고기를 사냥한다.",
-    "points": 80,
+    "points": 110,
     "credit": "Hectonichus",
     "source": "https://commons.wikimedia.org/wiki/File:Sphyraenidae_-_Sphyraena_barracuda_(Great_barracuda).JPG",
     "info": "https://commons.wikimedia.org/wiki/File:Sphyraenidae_-_Sphyraena_barracuda_(Great_barracuda).JPG"
@@ -184,7 +184,7 @@
     "latin": "Nautilus pompilius",
     "habitat": "인도태평양의 깊은 산호초 비탈, 수심 수백 m까지",
     "description": "방이 여러 칸으로 나뉜 소용돌이 껍데기를 가진 두족류. 방에 든 가스와 물의 양을 조절해 뜨고 가라앉는다.",
-    "points": 125,
+    "points": 150,
     "credit": "J. Baecker",
     "source": "https://commons.wikimedia.org/wiki/File:Nautilus-JB-01.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Nautilus-JB-01.jpg"
@@ -194,7 +194,7 @@
     "latin": "Mola mola",
     "habitat": "외해 표층에서 수심 수백 m까지",
     "description": "꼬리가 잘린 듯한 둥근 몸을 가진 커다란 물고기. 먹이를 찾아 깊이 잠수한 뒤 수면에서 몸을 데운다.",
-    "points": 140,
+    "points": 160,
     "credit": "Per-Ola Norman",
     "source": "https://commons.wikimedia.org/wiki/File:Sunfish2.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Sunfish2.jpg"
@@ -204,7 +204,7 @@
     "latin": "Isistius brasiliensis",
     "habitat": "낮에는 깊은 바다, 밤에는 얕은 곳으로 이동",
     "description": "큰 물고기나 고래의 살을 쿠키 틀로 찍은 듯 동그랗게 떼어 먹는 작은 상어. 배에서 빛을 낸다. 연구 표본 사진.",
-    "points": 155,
+    "points": 175,
     "credit": "Hugues Evano (IFREMER, DOI, RBE)",
     "source": "https://commons.wikimedia.org/wiki/File:Squalelet_f%C3%A9roce_(Isistius_brasiliensis)_(Ifremer_00764-87574).jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Squalelet_f%C3%A9roce_(Isistius_brasiliensis)_(Ifremer_00764-87574).jpg"
@@ -214,7 +214,7 @@
     "latin": "Xiphias gladius",
     "habitat": "외해 표층에서 수심 500m 이상까지",
     "description": "칼처럼 길고 납작한 주둥이를 휘둘러 먹이를 잡는 대형 어류. 낮에는 깊은 곳까지 내려가 사냥한다. 연구 표본 사진.",
-    "points": 175,
+    "points": 190,
     "credit": "Hugues Evano (IFREMER, DOI, RBE)",
     "source": "https://commons.wikimedia.org/wiki/File:Espadon_(Xiphias_gladius)_(Ifremer_00764-87622).jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Espadon_(Xiphias_gladius)_(Ifremer_00764-87622).jpg"
@@ -224,7 +224,7 @@
     "latin": "Scotoplanes globosa",
     "habitat": "깊은 바다의 진흙 바닥",
     "description": "통통한 관 모양 다리로 바닥을 걸어 다니는 해삼류. 진흙 속 유기물을 먹는다.",
-    "points": 195,
+    "points": 210,
     "credit": "NOAA/MBARI",
     "source": "https://commons.wikimedia.org/wiki/File:Scotoplanes_globosa_and_crab_(cropped).jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Scotoplanes_globosa_and_crab_(cropped).jpg"
@@ -234,7 +234,7 @@
     "latin": "Bathypterois atricolor",
     "habitat": "깊은 바다의 바닥",
     "description": "길게 뻗은 가슴지느러미를 더듬이처럼 펼쳐 물의 움직임을 느끼며 먹이를 기다리는 심해어.",
-    "points": 225,
+    "points": 235,
     "credit": "NOAA Okeanos Explorer",
     "source": "https://commons.wikimedia.org/wiki/File:Bathypterois_atricolor_Samoa.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Bathypterois_atricolor_Samoa.jpg"
@@ -244,7 +244,7 @@
     "latin": "Chlamydoselachus anguineus",
     "habitat": "대륙붕 바깥과 깊은 비탈, 주로 수심 500–1,000m",
     "description": "목에 주름진 아가미가 있고 뱀장어처럼 몸이 긴 상어. 세 갈래로 갈라진 이빨이 수백 개 있다. 이 그림은 실물을 바탕으로 만든 삽화다.",
-    "points": 260,
+    "points": 265,
     "credit": "Citron / CC-BY-SA-3.0",
     "source": "https://commons.wikimedia.org/wiki/File:Chlamydoselachus_anguineus2.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Chlamydoselachus_anguineus2.jpg"
@@ -254,7 +254,7 @@
     "latin": "Mitsukurina owstoni",
     "habitat": "깊은 바다의 비탈과 해산",
     "description": "고블린상어라고도 한다. 길고 납작한 주둥이로 먹이의 전기 신호를 느끼고 턱을 앞으로 튕겨 내밀어 문다. 표본 사진.",
-    "points": 280,
+    "points": 285,
     "credit": "Dianne J. Bray / Museum Victoria",
     "source": "https://commons.wikimedia.org/wiki/File:Mitsukurina_owstoni_Fishes_of_Australia.jpg",
     "info": "https://commons.wikimedia.org/wiki/File:Mitsukurina_owstoni_Fishes_of_Australia.jpg"

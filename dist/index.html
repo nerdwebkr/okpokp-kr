@@ -29,7 +29,8 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="sponge-game.css?v=20261229-pixel1">
+<link rel="stylesheet" href="sponge-game.css?v=20261229-31">
+<link rel="stylesheet" href="friends.css?v=20261229-31">
 </head>
 <body class="notext"> <!-- 2026-12-20 사용자 "텍스트만 없애고 그림만" → class="notext"를 지우면 글씨가 돌아옴 -->
 
@@ -177,7 +178,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
     <div class="face wr" style="--a:-90deg"><img fetchpriority="low" src="right.webp?v=20261227-15" alt=""><img class="up" fetchpriority="low" src="right-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="right-dn.webp?v=20261227-15" alt=""></div>
     <!-- 뒤쪽 벽 -->
     <div class="face wl" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261229-21" alt=""><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""></div>
-    <div class="face mid3" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261229-21" alt="강의실 뒤쪽 두 줄의 책상과 의자, 책장, 정수기, 통로 양쪽에 앉은 고양이와 여러 학생, 졸고 있는 학생"><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face mid3" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261229-21" alt="강의실 뒤쪽 두 줄의 책상과 의자, 책장, 정수기, 통로 양쪽에 앉은 고양이와 여러 학생, 졸고 있는 학생"><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""><div class="box" id="hotBack"></div></div>
     <div class="face wr" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261229-21" alt=""><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""></div>
     <!-- 왼쪽 벽 -->
     <div class="face wl" style="--a:90deg"><img fetchpriority="low" src="left.webp?v=20261229-21" alt=""><img class="up" fetchpriority="low" src="left-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="left-dn.webp?v=20261227-15" alt=""></div>
@@ -200,9 +201,10 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
     <i class="dim"></i>
     <div class="box"><div class="at" id="lit"></div><svg id="beam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#f7f4ea" fill-opacity=".3"/></svg><div class="at" id="teacher" role="img" aria-label="교탁 뒤에서 팔짱을 끼고 웃는 선생님 사진"></div></div>
     <img class="ft" src="front.webp?v=20261228-02" alt="짙은 교탁, 흰 상판과 청록색 의자, 가운데 통로에서 앞쪽 두 줄의 책상과 학생들, 중앙 줄은 좌우에"><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt="">
-    <div class="box"><button class="at" id="proj" aria-label="빔프로젝터 켜기, 영상 보기"><i></i><b>영상 보기</b></button><button class="at" id="spongeHotspot" aria-label="스폰지밥 바닷속 수학 달리기 게임"></button><i class="at" id="spongeBody"></i></div>
+    <div class="box" id="hotFront"><button class="at" id="proj" aria-label="빔프로젝터 켜기, 영상 보기"><i></i><b>영상 보기</b></button><button class="at" id="spongeHotspot" aria-label="스폰지밥 바닷속 수학 달리기 게임"></button><i class="at" id="spongeBody"></i></div>
     </div>
   </div></div>
+  <nav id="menu" aria-label="교실 메뉴"></nav> <!-- 2026-12-29 사용자 "rumegrecords.com처럼 왼쪽 위에 카테고리명" → 내용은 friends.js MENU -->
   <button class="turn" id="tl" aria-label="왼쪽으로 돌아 반대편 보기"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#eae6dd" stroke-width="13"><path d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></g><path stroke="#1f1b17" stroke-width="5.5" d="M56 33Q32 30 9 32M24 17Q15 26 8 32Q16 39 26 48"/></svg></button>
   <button class="turn" id="tr" aria-label="오른쪽으로 돌아 반대편 보기"><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#eae6dd" stroke-width="13"><path d="M8 31Q32 34 55 32M40 17Q49 25 56 32Q48 40 38 48"/></g><path stroke="#1f1b17" stroke-width="5.5" d="M8 31Q32 34 55 32M40 17Q49 25 56 32Q48 40 38 48"/></svg></button>
   <button id="again">모래시계 다시 보기</button>
@@ -215,24 +217,24 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #guide{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
 #guide.show{opacity:1;visibility:visible}
 #guide>svg{position:absolute;inset:0;width:100%;height:100%}
-#shadow{fill:rgba(31,27,23,.5);fill-rule:evenodd}.show #shadow{pointer-events:fill} /* 뚫린 자리(게시판, 프로젝터)는 그대로 눌림 */
-#wires{fill:none;stroke:var(--paper);stroke-width:3;stroke-linecap:round}
-.tip{position:absolute;left:0;top:0;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;text-align:left;padding:11px 14px 11px 12px;background:var(--paper);border:3px solid var(--ink);line-height:1.35;transition:background .15s}
-.tip:hover{background:#dcc78f}.show .tip,.show #enterRoom{pointer-events:auto}
-.tip i{width:40px;height:40px;padding:4px;border:2px solid var(--ink)}.tip i svg{display:block;width:100%;height:100%}.tip i.sheet{height:55px;padding:0}
-.tip b{display:block;font-size:17px;font-weight:600}.tip small{display:block;font-size:14px;color:#4a4338;text-wrap:balance}
+/* 2026-12-29 사용자 "박스와 함께여서 굵직한데, 얇은 선과 함께 텍스트만으로 심플하게" → 그림·종이·테두리를 없애고 1px 선과 흰 글씨만. 글씨가 잘 보이게 배경은 조금 더 어둡게 */
+#shadow{fill:rgba(20,18,16,.68);fill-rule:evenodd}.show #shadow{pointer-events:fill} /* 뚫린 자리(게시판, 프로젝터)는 그대로 눌림 */
+#wires{fill:none;stroke:#fff;stroke-width:1}
+.tip{position:absolute;left:0;top:0;text-align:left;padding:10px 12px;color:#fff;line-height:1.4;text-shadow:0 1px 5px #000c}.tip.end{text-align:right}
+.tip:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}.show .tip,.show #enterRoom{pointer-events:auto}
+.tip b{display:block;font-size:18px;font-weight:600}.tip small{display:block;font-size:14px;color:#f1eee6;text-wrap:balance}
 #enterRoom{position:absolute;right:16px;top:14px;width:60px;height:60px}
 #enterRoom svg{width:100%;height:100%;display:block;fill:none;stroke-linecap:round;transition:transform .15s}#enterRoom:hover svg{transform:scale(1.12)}
 .guiding .turn{visibility:hidden}
 /* 2026-12-27 사용자 "화살표를 의자랑 안겹치게 더 내려주고" → 세로 화면은 책상·의자 아래 빈 바닥 높이로. 그림 크기가 화면 높이에 비례해서 기기마다 같은 % 자리 */
 .narrow .turn{top:88%}
 @media(max-width:760px){.turn{top:68%} /* 화살표가 게시판 종이를 가리지 않게 아래로 */
-  .tip{grid-template-columns:32px 1fr;gap:9px;padding:8px 9px}.tip i{width:32px;height:32px;padding:3px}.tip i.sheet{height:44px;padding:0}.tip b{font-size:16px}.tip small{font-size:13px}#enterRoom{right:8px;top:8px;width:52px;height:52px}}
+  .tip{padding:7px 8px}.tip b{font-size:16px}.tip small{font-size:13px}#enterRoom{right:8px;top:8px;width:52px;height:52px}}
 </style>
 <section id="guide" role="dialog" aria-label="강의실 안내">
   <svg aria-hidden="true"><path id="shadow"/><path id="wires"/></svg>
   <div id="tips"></div>
-  <button id="enterRoom" aria-label="안내 닫고 교실로 들어가기"><svg viewBox="0 0 64 64" aria-hidden="true"><path stroke="#1f1b17" stroke-width="13" d="M15 14Q31 34 50 50M50 13Q32 31 14 51"/><path stroke="#eae6dd" stroke-width="6" d="M15 14Q31 34 50 50M50 13Q32 31 14 51"/></svg></button>
+  <button id="enterRoom" aria-label="안내 닫고 교실로 들어가기"><svg viewBox="0 0 64 64" aria-hidden="true"><path stroke="#fff" stroke-width="1.6" d="M17 17L47 47M47 17L17 47"/></svg></button>
 </section>
 
 <!-- ============ 3. 영상 창 ============ -->
@@ -314,17 +316,23 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
   <article id="doc"><header><div><h2 id="docT"></h2><p id="docS"></p></div><button class="close" data-close>닫기</button></header><div id="docB"></div></article>
 </div>
 
+<!-- 4-2. 교실 친구들을 누르면 뜨는 창 (friends.js) -->
+<div class="shade" id="palBox" role="dialog" aria-modal="true" aria-labelledby="palT">
+  <section id="pal"><header><h2 id="palT"></h2><button class="close-x" id="palX" data-close aria-label="닫기"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M14 14L30 30M30 14L14 30"/></svg></button></header><div id="palB"></div></section>
+</div>
+
 <!-- 5. 게임: 스폰지밥을 누르면 열림. 화면 뼈대는 sponge-game.js 맨 위에 있고 offline.html과 같이 쓴다 -->
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="formulas.js"></script>
-<script src="content.js?v=20261228-06"></script>
+<script src="content.js?v=20261229-31"></script>
 <script src="hourglass.js?v=20261227-11"></script>
 <script src="globe.js?v=20261229-21"></script>
-<script src="sponge-species.js?v=20261228-more1"></script>
-<script src="sponge-rank.js?v=20261229-page1"></script>
-<script src="sponge-questions.js?v=20261229-gap1"></script>
-<script src="sponge-game.js?v=20261229-pixel1"></script>
-<script src="room.js?v=20261229-21"></script>
+<script src="sponge-species.js?v=20261229-31"></script>
+<script src="sponge-rank.js?v=20261229-31"></script>
+<script src="sponge-questions.js?v=20261229-31"></script>
+<script src="sponge-game.js?v=20261229-31"></script>
+<script src="friends.js?v=20261229-31"></script>
+<script src="room.js?v=20261229-31"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script> <!-- 인터넷이 끊겼을 때 같은 게임(offline.html)을 보여 주려고 미리 저장 -->
 </body>
 </html>

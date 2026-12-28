@@ -19,7 +19,7 @@ put($("spongeHotspot"), [28.3, 71.8, 15.2, 11.2]); put($("spongeBody"), [23.929,
 
 // 게시판에 문서 붙이기
 for (const [id, d] of Object.entries(DOCS)) {
-  const b = document.createElement("button"); b.className = d.mini.startsWith("<img") ? "pin sheet" : "pin"; b.setAttribute("aria-label", d.title); b.innerHTML = `<b>${d.title}</b>${d.mini}`; put(b, d.at);
+  const b = document.createElement("button"); b.className = d.mini.startsWith("<img") ? "pin sheet" : "pin"; b.dataset.id = id; b.setAttribute("aria-label", d.title); b.innerHTML = `<b>${d.title}</b>${d.mini}`; put(b, d.at);
   b.style.cssText += `--c:${d.c};--p:${d.p};--r:${d.r}deg`; b.onclick = () => { if (!dragged) location.hash = id; };
   $("pinL").append(b);
 }
@@ -29,6 +29,15 @@ const [bl, bt, bw, bh] = POS.board; document.querySelector("#beam path").setAttr
 const now0 = new Date(); $("day").innerHTML = `${now0.getMonth() + 1}월 ${now0.getDate()}일<br>${"일월화수목금토"[now0.getDay()]}요일`;
 const clock = () => { const d = new Date(), m = d.getMinutes(), h = d.getHours() % 12 + m / 60; $("clock").innerHTML = Array.from({ length: 12 }, (_, i) => `<line y1="-41" y2="${i % 3 ? -36 : -31}" stroke-width="0" transform="rotate(${i * 30})"/>`).join("") + `<line y1="5" y2="-19" stroke-width="8" transform="rotate(${h * 30})"/><line y1="7" y2="-29" stroke-width="5.5" transform="rotate(${m * 6})"/>`; };
 clock(); setInterval(clock, 20000);
+
+// 친구들 누르는 자리 (2026-12-29 사용자 할 일 목록 초안. 자리·내용은 friends.js)
+const { HOTS, MENU, PALS } = window.FRIENDS;
+for (const [id, h] of Object.entries(HOTS)) {
+  const b = document.createElement("button"); b.className = "hot"; b.id = "hot-" + id; b.setAttribute("aria-label", h.label); put(b, h.at);
+  const i = document.createElement("i"); if (id === "ant" || id === "teacher") i.className = "round"; else i.style.setProperty("--m", `url(glow-${id}.webp?v=20261229-31)`); if (id !== "teacher") b.append(i);   // 선생님은 오린 사진이 따로 있어 사진째로 밝힘
+  b.onclick = () => { if (dragged || where !== "room") return; if (h.act) h.act(b); else location.hash = h.go; };
+  $(h.wall === "back" ? "hotBack" : "hotFront").append(b);
+}
 
 // ---- 카메라: 모래시계에서 강의실로 들어올 때 그림 전체를 옮기고 키움
 let W, Ht, vw, vh, half = 36.5, where = "room", zm = 1, zx = 0, zy = 0, zmin = 1, narrow = false;
@@ -71,6 +80,7 @@ function turn() {                                                    // yaw만�
   for (const f of faces) f.el.style.visibility = Math.abs(gapTo(f.a)) - f.h < half ? "visible" : "hidden";
   const k = Math.abs(gapTo(0)) < 12 ? "C" : gapTo(0) > 0 ? "L" : "R"; document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.x === k));
   if (where === "guide") place();                                    // 안내 창 설명도 같이 따라 움직임
+  menu();
 }
 function roll(now) {                                                 // 매 장면마다 목표 방향으로 부드럽게 돌기
   const ms = Math.min(40, now - (tick0 || now - 16)); tick0 = now;
@@ -124,6 +134,22 @@ addEventListener("pointermove", e => {
 });
 for (const t of ["pointerup", "pointercancel"]) addEventListener(t, e => fingers.delete(e.pointerId));
 addEventListener("keydown", e => { if (where !== "room") return; if (e.key === "ArrowLeft") flip(-1); if (e.key === "ArrowRight") flip(1); });
+// ---- 왼쪽 위 메뉴: 지금 보는 자리의 이름과 거기 있는 것들. 누르면 그것이 반짝인다 (여는 건 그림을 직접 눌러서)
+let side = "";
+function menu() {
+  const now = Math.abs(gapTo(180)) < 90 ? "back" : "front"; if (now === side) return; side = now;
+  const root = $("menu"), top = document.createElement("div"), ul = document.createElement("ul"); top.className = "place";
+  for (const [k, name] of [["front", "앞자리"], ["back", "뒷자리"]]) { const b = document.createElement("button"); b.textContent = name; b.setAttribute("aria-pressed", k === now); b.onclick = () => { if (k !== side) flip(k === "back" ? -1 : 1); }; top.append(b); }
+  for (const [id, name] of MENU[now]) { const li = document.createElement("li"), b = document.createElement("button"); b.textContent = name; b.onclick = () => { flash(id); ul.querySelectorAll(".on").forEach(x => x.classList.remove("on")); b.classList.add("on"); }; li.append(b); ul.append(li); }
+  root.replaceChildren(top, ul);
+}
+let glow = 0, shining = [];
+function flash(id) {
+  clearTimeout(glow); shining.forEach(([el, c]) => el.classList.remove(c));
+  const hot = $("hot-" + id), pin = id.startsWith("doc:") && document.querySelector(`.pin[data-id=${id.slice(4)}]`);
+  shining = id === "teacher" ? [[$("teacher"), "lit"], [hot, "spark"]] : hot ? [[hot, "flash"]] : id === "sponge" ? [[$("spongeBody"), "lit"], [$("spongeHotspot"), "spark"]] : id === "proj" ? [[$("proj"), "lit"]] : [[pin, "lit"]];
+  void view.offsetWidth; shining.forEach(([el, c]) => el.classList.add(c)); glow = setTimeout(() => shining.forEach(([el, c]) => el.classList.remove(c)), 1600);
+}
 $("tl").onclick = () => flip(-1); $("tr").onclick = () => flip(1);
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => lookAt({ L: -22, C: 0, R: 22 }[b.dataset.x]));
 
@@ -133,8 +159,8 @@ window.roomEye = () => { const m = new DOMMatrix(world.style.transform); return 
 // ---- 안내 창: 교실을 살짝 어둡게 하고 버튼마다 무엇인지 알려 줌
 // 2026-12-22 사용자 "매번 띄우는 걸로" → 모래시계나 지구본에서 들어올 때마다 guide = true, X를 눌러야 false
 let guide = true, wait;
-const tips = [...Object.entries(DOCS).map(([id, d]) => ({ id, ...d, icon: `<i${d.mini.startsWith("<img") ? ' class="sheet"' : ""} style="background:${d.c}">${d.mini}</i>` })), { id: "video", title: "영상 수업", tell: VIDEO_TELL, icon: `<i style="background:#f7f4ea url(projector.webp) center/88% auto no-repeat"></i>` }].map(t => {
-  const b = document.createElement("button"); b.className = "tip"; b.innerHTML = `${t.icon}<span><b>${t.title}</b><small>${t.tell}</small></span>`; b.onclick = () => { location.hash = t.id; }; $("tips").append(b); return b;
+const tips = [...Object.entries(DOCS).map(([id, d]) => ({ id, ...d })), { id: "video", title: "영상 수업", tell: VIDEO_TELL }].map(t => {
+  const b = document.createElement("button"); b.className = "tip"; b.innerHTML = `<b>${t.title}</b><small>${t.tell}</small>`; b.onclick = () => { location.hash = t.id; }; $("tips").append(b); return b;
 });
 const roomy = () => vw / 2 + (POS.left[0] / 100 - .5) * W >= 236;     // 게시판 왼쪽에 설명 놓을 자리가 있는지 (폰은 없음)
 function front() {                                                   // 앞을 볼 때의 방향. 폰: 게시판이 화면 밖에 있으니 왼쪽 끝에 보일 만큼만 살짝 돈 방향
@@ -146,24 +172,29 @@ function place() {                                                   // 밝게 �
   const B = box("pinL", 8), P = box("proj", 10), hole = r => `M${r.l} ${r.t}H${r.r}V${r.b}H${r.l}Z`, wires = [];
   const set = (i, x, w) => { tips[i].style.width = Math.round(w) + "px"; tips[i].x = x; return tips[i].offsetHeight; };
   const move = (i, y) => { tips[i].style.transform = `translate(${Math.round(tips[i].x)}px,${Math.round(y)}px)`; };
-  const wire = (x1, y1, x2, y2) => wires.push(`M${x1} ${y1}Q${(x1 + x2) / 2} ${y1} ${x2} ${y2}`);
+  const wire = (x1, y1, x2, y2) => wires.push(`M${x1} ${y1}L${x2} ${y2}`), end = f => tips.forEach((t, i) => t.classList.toggle("end", f(i)));   // end = 선이 글 오른쪽에 닿으면 글도 오른쪽 맞춤
   if (roomy()) {                                                     // PC: 왼쪽 종이는 왼쪽에, 오른쪽 종이는 오른쪽에
+    end(i => i === 0 || i === 2);
     const lw = Math.min(330, B.l - 52), rw = Math.min(330, vw - B.r - 52), ph = set(4, P.r + 40, Math.min(330, vw - P.r - 128)), py = Math.max(12, P.y - ph / 2);
     move(4, py); wire(P.r, P.y, P.r + 36, py + ph / 2);
     for (const [col, x, w, from, to] of [[0, B.l - 40 - lw, lw, B.l, B.l - 36], [1, B.r + 40, rw, B.r, B.r + 36]]) {
       const h = [set(col, x, w), set(col + 2, x, w)], top = Math.max(col ? py + ph + 10 : 12, Math.min(B.y - 7 - h[0], vh - 12 - h[0] - h[1] - 14)), y = [top, top + h[0] + 14];
       for (const k of [0, 1]) { move(col + k * 2, y[k]); const p = $("pinL").children[col + k * 2].getBoundingClientRect(); wire(from, (p.top + p.bottom) / 2, to, y[k] + h[k] / 2); }
     }
-  } else {                                                           // 폰: 게시판 오른쪽에 네 개를 세로로. 그림이 같아서 짝을 알 수 있음
+  } else {                                                           // 폰: 게시판 오른쪽에 네 개를 세로로. 2026-12-29 그림 대신 선이 짝을 알려 줌
     // 2026-12-26 폰은 강의실이 화면 폭에 맞게 작아져 위에 빈 곳이 생김 → 자리가 되면 영상 설명을 프로젝터 위 빈 곳에 넓게 놓음
     // 2026-12-27 폰 화면을 가깝게 하면서 설명이 위로 올라가 X 버튼과 겹침 → 오른쪽 끝이 X 버튼(폭 약 66px) 앞에서 끝나게
     const uw = Math.min(320, vw - 24, 2 * (vw - 66 - (P.l + P.r) / 2)), uh = set(4, clamp((P.l + P.r) / 2 - uw / 2, 12, vw - 12 - uw), uw), up = P.t - 22 - uh >= 12;
     let pw, ph, py;
     if (up) { ph = uh; py = P.t - 22 - uh; move(4, py); wire((P.l + P.r) / 2, P.t, tips[4].x + uw / 2, py + uh); }
     else { pw = Math.min(280, P.l - 40); ph = set(4, P.l - 28 - pw, pw); py = Math.max(12, P.y - ph / 2); move(4, py); wire(P.l, P.y, P.l - 24, py + ph / 2); }
-    const n = vh < 480 ? 2 : 1, x = B.r + 12, w = Math.min(300, (vw - x - 10 - 8 * (n - 1)) / n);   // n = 몇 줄로 나눌지 (눕힌 폰은 높이가 모자라서 두 줄)
-    const h = [0, 1, 2, 3].map(i => set(i, x + i % n * (w + 8), w)), rows = n === 1 ? h : [Math.max(h[0], h[1]), Math.max(h[2], h[3])], all = rows.reduce((a, b) => a + b, 8 * (rows.length - 1));
-    let y = Math.max(Math.max(P.b, up ? 0 : py + ph) + 12, Math.min(B.y - all / 2, vh - 12 - all)); rows.forEach((k, j) => { for (let c = 0; c < n; c++) move(j * n + c, y); y += k + 8; });
+    end(() => false);
+    const link = (i, ty) => {                                          // 왼쪽 종이는 위아래로 나와 꺾이고, 오른쪽 종이는 옆으로 → 선끼리 안 겹침
+      const p = $("pinL").children[i].getBoundingClientRect(), cx = (p.left + p.right) / 2; if (i % 2) wire(B.r, (p.top + p.bottom) / 2, x + 4, ty); else wires.push(`M${cx} ${i ? B.b : B.t}V${ty}H${x + 4}`);
+    };
+    const low = vh < 480, gap = low ? 0 : 8, x = B.r + 16, w = Math.min(low ? 420 : 300, vw - x - 10);   // 눕힌 폰은 낮으니 글을 한 줄로 넓게, 붙여서
+    const seq = [0, 1, 3, 2], h = seq.map(i => set(i, x, w)), all = h.reduce((a, b) => a + b, gap * 3);
+    let y = Math.max(Math.max(P.b, up ? 0 : py + ph) + (low ? 4 : 12), Math.min(B.y - all / 2, vh - 12 - all)); seq.forEach((i, j) => { move(i, y); link(i, y + 18); y += h[j] + gap; });
   }
   $("shadow").setAttribute("d", `M0 0H${vw}V${vh}H0Z${hole(B)}${hole(P)}`); $("wires").setAttribute("d", wires.join(""));
 }
@@ -186,17 +217,17 @@ function tv(play) {                                                // 지금 고
   $("play").querySelector("h3").textContent = v.title;
 }
 // ---- 주소 끝 #이름 하나 = 화면 하나 (뒤로가기가 닫기가 됨)
-let back = null, entered = false;                                  // entered = 이번에 열고 나서 모래시계를 지나왔는지
+let back = null, pal = null, entered = false;                                  // entered = 이번에 열고 나서 모래시계를 지나왔는지
 window.letIn = () => { entered = true; };
 function route() {
   // 2026-12-26 사용자 "다시 모래시계가 제일 처음에" → 순서: #start 모래시계 → #globe 우주(행성이 이미 다 나와 있음) → 공을 누르면 펼쳐지며 #room 강의실
   // 주소에 #room 등이 남아 있어도 처음엔 항상 모래시계부터
   let h = location.hash.slice(1);
   if (!entered && h !== "start") { location.replace("#start"); return; }
-  if (!(h === "start" || h === "room" || h === "video" || h === "sponge" || DOCS[h])) h = "globe";
+  if (!(h === "start" || h === "room" || h === "video" || h === "sponge" || DOCS[h] || PALS[h])) h = "globe";
   if (h === "globe" && !globeOK) { location.replace("#room"); return; }   // 3D를 못 쓰는 기기는 우주를 건너뛰고 강의실로
   clearTimeout(wait); showGuide(false); if (h !== "sponge") window.spongeRun?.close();
-  $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
+  $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("palBox").classList.remove("show"); pal?.close?.(); pal = null; $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
     where = h === "globe" ? "globe" : "land"; guide = true; goal = null; rear = false; yaw = 0; zm = 1; zx = zy = 0; fingers.clear(); turn(); camera(false); view.inert = true;
     if (h === "globe") { stopHourglass(); showGlobe(); } else { hideGlobe(); startHourglass(); }
@@ -213,6 +244,9 @@ function route() {
   // 2026-12-22 사용자 "확대하지 말고 그 자리에서 창을 띄우자" → 다가가거나 돌아보지 않고, 보던 화면 위에 바로 창을 띄움
   where = "popup"; camera(true);
   if (h === "sponge") { window.spongeRun?.open(); return; }          // 2026-12-28 스폰지밥 클릭 → 미니게임(sponge-game.js). 다른 화면으로 가면 위에서 close()
+  if (PALS[h]) {                                                     // 친구들 창 (friends.js)
+    pal = PALS[h]; $("palT").textContent = pal.title; $("pal").dataset.k = h; $("palB").replaceWith(Object.assign(document.createElement("div"), { id: "palB" })); $("palBox").classList.add("show"); pal.open($("palB")); $("palX").focus({ preventScroll: true }); return;
+  }
   const box = $(h === "video" ? "tvBox" : "docBox");
   if (h === "video") tv();
   else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; }
@@ -235,8 +269,8 @@ spot.onclick = e => {                                  // 마우스는 커서를
 };
 $("again").onclick = () => { location.hash = "start"; };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = close);
-for (const id of ["tvBox", "docBox"]) $(id).onclick = e => { if (e.target.id === id) close(); }; // 바깥 누르면 닫기
-addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !["", "#room", "#sponge"].includes(location.hash)) close(); });   // 게임(#sponge)은 오른쪽 위 ×로만 닫는다 (2026-12-28 사용자)
+for (const id of ["tvBox", "docBox", "palBox"]) $(id).onclick = e => { if (e.target.id === id && !pal?.keep) close(); }; // 바깥 누르면 닫기
+addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !["", "#room", "#sponge"].includes(location.hash) && !pal?.only) close(); });   // 게임(#sponge)은 오른쪽 위 ×로만 닫는다 (2026-12-28 사용자)
 addEventListener("hashchange", route); addEventListener("resize", () => { size(); if (where === "guide") { aim(); place(); } });
 where = "globe"; size(); route();
 }

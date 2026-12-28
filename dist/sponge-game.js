@@ -9,7 +9,7 @@
   <div class="sg-stage"><canvas id="sgCanvas" tabindex="-1" aria-label="산호를 피하고 해양생물을 그물로 잡아 수학 퀴즈 풀기"></canvas></div>
   <header class="sg-top"><div class="sg-stage-info"><div class="sg-name" id="sgStage">얕은 수심</div><div class="sg-progress-track"><div id="sgProgress"></div><span id="sgGoal"></span></div></div><div class="sg-scorebox"><div id="sgHearts" class="sg-hearts" role="img" aria-label="남은 하트 5개 / 5개"><span></span><span></span><span></span><span></span><span></span></div><div><small>점수</small><strong id="sgScore">0</strong></div><div><small>최고 기록</small><strong id="sgBest">0</strong></div><button id="sgClose" class="sg-close" aria-label="게임 닫고 교실로 돌아가기">×</button></div></header>
   <a class="sg-credits" href="sponge-photo-credits.html" target="_blank" rel="noopener">사진 출처</a>
-  <div id="sgMessage" class="sg-message" tabindex="-1" aria-live="polite"><h2 id="sgTitle">바닷속 수학 달리기</h2><p id="sgHint"></p><section id="sgRank" class="sg-collection sg-rank" hidden></section><div class="sg-buttons"><button id="sgStart" class="sg-start">시작하기</button><button id="sgQuit" class="sg-start sg-quit" hidden>종료</button></div><button id="sgFishOpen" class="sg-fish-open" hidden>내가 잡은 물고기 보기</button></div>
+  <div id="sgMessage" class="sg-message" tabindex="-1" aria-live="polite"><h2 id="sgTitle">바닷속 수학 달리기</h2><p id="sgHint"></p><dl id="sgRules" class="sg-rules" hidden></dl><section id="sgRank" class="sg-collection sg-rank" hidden></section><div class="sg-buttons"><button id="sgStart" class="sg-start">시작하기</button><button id="sgQuit" class="sg-start sg-quit" hidden>종료</button></div><button id="sgFishOpen" class="sg-fish-open" hidden>내가 잡은 물고기 보기</button></div>
   <div id="sgQuiz" class="sg-quiz" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sgQuestion" hidden>
     <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" role="img" aria-label="남은 하트"><span></span><span></span><span></span><span></span><span></span></div></div><div class="sg-quiz-time"><span id="sgTopic"></span><div class="sg-time-track"><div id="sgTimeBar"></div></div><b id="sgTime" role="timer" aria-label="남은 시간(초)">10</b></div><h2 id="sgQuestion"></h2>
     <div id="sgAnswers" class="sg-answers"></div><div id="sgMark" class="sg-mark" aria-hidden="true"></div><p id="sgFeedback" role="status" aria-live="polite"></p>
@@ -24,10 +24,10 @@
       <p class="sg-source"><a id="sgSpeciesInfoLink" target="_blank" rel="noopener">생물 정보</a> · <a id="sgSpeciesSource" target="_blank" rel="noopener">사진 출처</a> <span id="sgSpeciesCredit"></span></p></div>
     </article>
   </div>
-  <div class="sg-controls"><div class="sg-pad"><button id="sgJump" class="sg-control" aria-label="점프, W 키"><kbd>W</kbd><i>▲</i>점프</button><button id="sgDuck" class="sg-control" aria-pressed="false" aria-label="숙이기, D 키"><kbd>D</kbd><i>▼</i>숙이기</button></div><button id="sgCatch" class="sg-control sg-catch" aria-pressed="false" aria-label="잠자리채로 잡기, 스페이스바"><kbd>Space</kbd>잡기</button></div>
+  <div class="sg-controls"><div class="sg-pad"><button id="sgJump" class="sg-control" aria-label="점프, W 키"><kbd>W</kbd><i>▲</i>점프</button></div><button id="sgCatch" class="sg-control sg-catch" aria-pressed="false" aria-label="잠자리채로 잡기, D 키"><kbd>D</kbd>잡기</button></div>
 </section>`);
   const game = el("spongeGame"), canvas = el("sgCanvas"), ctx = canvas.getContext("2d");
-  const message = el("sgMessage"), startButton = el("sgStart"), duckButton = el("sgDuck");
+  const message = el("sgMessage"), startButton = el("sgStart");
   const SCORE_KEY = "okpokp_undersea_best_v1", CATCH_KEY="okpokp_undersea_last_catches_v1";
   const species=window.spongeSpecies, byId=Object.fromEntries(species.map(s=>[s.id,s]));
   // 2026-12-28 사용자 "실제 크기에 비례해서": 실제로는 범고래가 흰동가리의 60배가 넘어 그대로는 화면에 못 담는다. 크기 순서는 지키고 차이만 눌러서(약 4.5배) 보여 준다.
@@ -35,7 +35,14 @@
   // 2026-12-28 사용자 "10000점 기준으로 다음 스테이지": 한 스테이지에서 이만큼 모으면 다음으로 간다.
   // 2026-12-29 사용자 "테스트하기 쉽게 지금은 100점만 쌓아도 통과": 테스트가 끝나면 10000으로 되돌린다.
   const STAGE_STEP=100;
-  const QUIZ_CHANCE=.3; // 사용자 "문제 나오는 확률 30%로"(2026-12-28, 전에는 40%): 나머지는 잡으면 바로 생물 점수, 몸에 닿으면 그냥 지나감
+  // 사용자 "문제 나오는 확률 30%로"(2026-12-28): 나머지는 잡으면 바로 생물 점수.
+  // 2026-12-29 사용자 "스테이지 3에서 물고기를 잡아도 문제가 안 나오네": 마리마다 따로 추첨했더니 17마리를 잡아도 안 나오는 일이 있었다.
+  // → 2~4마리째마다 반드시 한 번 나온다(평균 3.3마리 = 30%).
+  const QUIZ_GAPS=[2,3,3,4,4,4];let quizGaps=[],untilQuiz=0;
+  function wantsQuiz(){
+    if(!untilQuiz){if(!quizGaps.length)quizGaps=shuffle(QUIZ_GAPS);untilQuiz=quizGaps.pop();}
+    return --untilQuiz===0;
+  }
   // time = 문제 푸는 제한 시간(초). 2026-12-29 사용자 "10초", 이어서 "중간은 15초 심화는 20초". 넘기면 오답과 같다
   const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
   const stages=[
@@ -84,7 +91,7 @@
   let stepRemainder=0;
   const fishAssets={};let netAsset=null;
   let W=960, H=500, ground=410, playerX=130, scale=1, frame=0, last=0, phase="closed";
-  let obstacles=[], distance=0, score=0, best=0, spawn=390, spawnCount=0, velocity=0, elevation=0, down=false, duckTouch=null;
+  let obstacles=[], distance=0, score=0, best=0, spawn=390, spawnCount=0, velocity=0, elevation=0;
   let elapsed=0, assetsStarted=false, background=null, sprite=null;
   try { best=Number(localStorage.getItem(SCORE_KEY))||0; } catch (_) {}
   el("sgBest").textContent=String(best);
@@ -169,31 +176,29 @@
     if((phase==="playing"||phase==="quiz"||phase==="caught")&&oldX!==playerX){for(const o of obstacles)o.x+=playerX-oldX;}
     draw();
   }
-  function setDuck(on){
-    down=on;duckButton.setAttribute("aria-pressed",String(on));
-    // 참고 버전처럼 공중에서도 숙이면 빠르게 착지한다.
-    if(on&&phase==="playing"&&elevation>0)velocity=Math.min(velocity,-1000);
-  }
   function reset(){
     clearTimeout(quizTimer);quiz.hidden=true;currentQuestion=null;answered=false;catchButton.setAttribute("aria-pressed","false");bonus=0;swing=0;cooldown=0;obstacles=[];distance=0;score=0;spawn=390;spawnCount=0;velocity=0;elevation=0;elapsed=0;
     lastHud="";stageIndex=0;stageElapsed=0;stageStartScore=0;stageAge=Infinity;catches={};fishFx=[];caughtThisSwing=false;previousCoral="";sameKind=0;hearts=MAX_HEARTS;fishBags={};damageFlash=0;currentEncounter=null;updateHearts();
-    speed=START_SPEED;stepRemainder=0;previousKind="";lastFish="";captureFx=null;setDuck(false);
+    speed=START_SPEED;stepRemainder=0;previousKind="";lastFish="";captureFx=null;untilQuiz=0;quizGaps=[];
     fishBox.hidden=true;el("sgFishOpen").hidden=true;el("sgQuit").hidden=true;game.classList.remove("over");collection.replaceChildren();el("sgRank").hidden=true;el("sgRank").replaceChildren();closeDetail(false);message.classList.remove("results");updateStage();
     el("sgScore").textContent="0";el("sgBest").textContent=String(best);
   }
   function showMessage(title,body,button){
-    el("sgTitle").textContent=title;el("sgHint").textContent=body;startButton.textContent=button;message.hidden=false;
+    el("sgTitle").textContent=title;el("sgHint").textContent=body;startButton.textContent=button;message.hidden=false;el("sgRules").hidden=phase!=="ready";
   }
   function open(){
     if(phase!=="closed")return;
     phase="ready";reset();game.hidden=false;
-    showMessage("바닷속 수학 달리기","산호는 피하고 생물은 그물로 잡아!\n느낌표(!) 생물은 못 잡으면 덤벼들어\n수학 문제 정답은 +1,000점\n제한 시간 10초 · 15초 · 20초\n"+STAGE_STEP.toLocaleString("ko-KR")+"점마다 다음 스테이지","시작하기");
+    // 2026-12-29 사용자가 정한 문구. 깎이는 양은 하트 그림으로(half = 반 개)
+    const heart=half=>'<dd aria-label="하트 '+(half?"반 개":"한 개")+' 깎임">−<span class="sg-hearts"><span'+(half?' class="half"':"")+"></span></span></dd>";
+    el("sgRules").innerHTML="<dt>산호 부딪힘</dt>"+heart(true)+"<dt>포식자 포획 실패</dt>"+heart(true)+"<dt>문제 오답</dt>"+heart(false)+"<dt>물고기 채집</dt><dd>+"+Math.min(...species.map(s=>s.points))+" ~ "+Math.max(...species.map(s=>s.points))+"</dd><dt>문제 정답</dt><dd>+1,000</dd>";
+    showMessage("게임 설명","산호를 피해 바닷속에서 살아남으세요.","시작하기");
     document.fonts?.load('700 24px "SG Pixel"',"수심 GAME +1").then(()=>{if(phase!=="closed")draw();},()=>{}); // 캔버스 글씨도 픽셀 글꼴로
     loadAssets();resize();startButton.focus({preventScroll:true});
   }
   function close(){
     if(phase==="closed")return;
-    phase="closed";closeDetail(false);captureFx=null;clearTimeout(quizTimer);quiz.hidden=true;cancelAnimationFrame(frame);frame=0;last=0;setDuck(false);duckTouch=null;
+    phase="closed";closeDetail(false);captureFx=null;clearTimeout(quizTimer);quiz.hidden=true;cancelAnimationFrame(frame);frame=0;last=0;
     game.hidden=true;
   }
   function start(){
@@ -203,7 +208,7 @@
   }
   function jump(){
     if(phase==="ready"){start();return;}
-    if(phase==="playing"&&elevation<=0){setDuck(false);velocity=JUMP_SPEED;elevation=.001;}
+    if(phase==="playing"&&elevation<=0){velocity=JUMP_SPEED;elevation=.001;}
   }
   function updateHearts(){
     // 2026-12-28 하트가 반씩도 깎인다: 꽉 참 / 반(half) / 빈 하트(lost)
@@ -266,14 +271,14 @@
     collection.append(grid);
   }
   function finish(){
-    phase="over";setDuck(false);cancelAnimationFrame(frame);frame=0;
+    phase="over";cancelAnimationFrame(frame);frame=0;
     if(score>best){best=score;try{localStorage.setItem(SCORE_KEY,String(best));}catch(_){}}
     el("sgBest").textContent=String(best);catchButton.setAttribute("aria-pressed","false");
     saveCatchRecord();renderCollection();window.spongeRank?.mount(el("sgRank"),score);message.classList.add("results");
     game.classList.add("over");el("sgQuit").hidden=false;el("sgFishOpen").hidden=false;
     showMessage("",score.toLocaleString("ko-KR")+"점  ·  "+stages[stageIndex].name,"다시 하기");
     const over=document.createElement("img");over.src="sponge-gameover.png";over.alt="GAME OVER";el("sgTitle").replaceChildren(over);
-    message.scrollTop=0;message.focus({preventScroll:true}); // 버튼에 초점을 주면 그물을 휘두르던 스페이스가 바로 다시 시작시켜 랭킹을 못 적는다
+    message.scrollTop=0;message.focus({preventScroll:true}); // 버튼에 초점을 주면 누르고 있던 글쇠가 바로 다시 시작시켜 랭킹을 못 적는다
   }
   const difficulty=()=>clamp((speed-stages[stageIndex].speed)/(stages[stageIndex].max-stages[stageIndex].speed),0,1);
   // 2026-12-29 사용자 "10000점 모이면 자연스럽게 이동": 멈추거나 집에 들어가는 장면 없이 달리는 채로 물빛과 속도만 서서히 바뀐다.
@@ -290,7 +295,7 @@
     return a;
   }
   function runningBob(){
-    return phase==="playing"&&elevation<=0&&!down?Math.abs(Math.sin(distance*.067))*2.7:0;
+    return phase==="playing"&&elevation<=0?Math.abs(Math.sin(distance*.067))*2.7:0;
   }
   function catchNet(){
     if(phase==="playing"&&cooldown<=0&&swing<=0){swing=SWING_TIME;cooldown=SWING_COOLDOWN;caughtThisSwing=false;catchButton.setAttribute("aria-pressed","true");}
@@ -304,7 +309,6 @@
     return {angle:lerp(-.22,-1.78,t),arm:lerp(.43,0,t)};
   }
   function netPose(progress=swing>0?1-swing/SWING_TIME:0){
-    const duck=down&&elevation<=0,sy=duck?.20:.35;
     let pose=swingPose(progress);
     if(phase==="caught"&&captureFx){
       const t=easeOut(clamp(captureFx.age/CATCH_TIME,0,1));
@@ -313,8 +317,8 @@
     // 원본 오른팔을 어깨에 고정해 회전한다. 그물 손잡이는 같은 손 위치를 따라간다.
     const a=pose.arm,dx=416-359,dy=479-505;
     const hx=359+dx*Math.cos(a)-dy*Math.sin(a),hy=505+dx*Math.sin(a)+dy*Math.cos(a);
-    const px=playerX+(hx-290)*.35,py=ground-elevation-runningBob()+(hy-646)*sy;
-    const length=duck?72:81;
+    const px=playerX+(hx-290)*.35,py=ground-elevation-runningBob()+(hy-646)*.35;
+    const length=81;
     return {px,py,angle:pose.angle,arm:pose.arm,length,x:px+length*Math.cos(pose.angle),y:py+length*Math.sin(pose.angle),r:25};
   }
   // 2026-12-28 사용자 "수산물 빈도를 좀 더 늘려줘. 다양한 종류와 함께": 얌전한 생물은 둘이 같이 나오거나 산호 위에도 떠 있다.
@@ -332,7 +336,7 @@
   function addFish(x,attack,high=Math.random()<.24+stageIndex*.12){
     const sp=pickFish(attack);if(attack)high=false; // 덤비는 생물은 땅에서도 잡을 수 있는 높이로만
     // 낮은 수산물은 서 있는 그물에 닿고, 높은 수산물은 점프 포획을 유도한다.
-    const o={kind:"fish",name:sp.id,x,w:sp.w,h:sp.h,clearance:high?rand(173,205):rand(130,143),wave:rand(0,6.28),bob:1.5+stageIndex*2,pace:2.4+stageIndex*.4,high,attack,quiz:Math.random()<QUIZ_CHANCE};
+    const o={kind:"fish",name:sp.id,x,w:sp.w,h:sp.h,clearance:high?rand(173,205):rand(130,143),wave:rand(0,6.28),bob:1.5+stageIndex*2,pace:2.4+stageIndex*.4,high,attack};
     obstacles.push(o);return o;
   }
   function createObstacle(){
@@ -411,11 +415,11 @@
     return out;
   }
   function strideAngle(){
-    return phase==="playing"&&elevation<=0&&!down?Math.sin(distance*.067)*.60:elevation>0?.24:0;
+    return phase==="playing"&&elevation<=0?Math.sin(distance*.067)*.60:elevation>0?.24:0;
   }
   function insidePlayer(x,y){
     // 화면 좌표 → 원본 그림 좌표. player()가 그리는 식을 거꾸로 푼 것이다.
-    const X=(x-playerX)/.35+290,Y=(y-ground+elevation+runningBob())/(down&&elevation<=0?.20:.35)+646;
+    const X=(x-playerX)/.35+290,Y=(y-ground+elevation+runningBob())/.35+646;
     if(X<170||X>395||Y<368||Y>655)return false;
     if(pointInPolygon([X,Y],bodyPath))return true;
     const s=strideAngle();
@@ -430,7 +434,7 @@
     if(o.attack&&!o.flee&&!o.lunge&&o.x-o.w*.42<playerX+30)o.lunge={t:0,x:o.x,y:fishY(o)};
     if(o.lunge){
       const l=o.lunge;l.t=Math.min(1,l.t+dt/ATTACK_TIME);const k=l.t*l.t;
-      o.x=lerp(l.x,playerX+o.w*.34,k);o.bob=0;o.clearance=ground-lerp(l.y,ground-elevation-(down&&elevation<=0?28:52),k)-o.h/2;
+      o.x=lerp(l.x,playerX+o.w*.34,k);o.bob=0;o.clearance=ground-lerp(l.y,ground-elevation-52,k)-o.h/2;
       if(l.t===1){o.lunge=null;o.flee=true;loseHeart(.5);if(hearts<=0)finish();}
     }else{o.x-=moved+(o.flee?260*dt:0);if(o.flee)o.clearance+=260*dt;}
   }
@@ -452,7 +456,7 @@
   function tickCapture(now){
     if(phase!=="caught"||!captureFx)return;
     const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;captureFx.age+=dt;
-    if(captureFx.age>=CATCH_TIME){const o=captureFx.o;captureFx=null;if(o.quiz===false)keepFish(o);else askQuestion(o);return;}
+    if(captureFx.age>=CATCH_TIME){const o=captureFx.o;captureFx=null;if(o.quiz??wantsQuiz())askQuestion(o);else keepFish(o);return;}
     draw();frame=requestAnimationFrame(tickCapture);
   }
   // 문제가 없는 생물: 생물 점수와 도감만 얻고 바로 이어서 달린다.
@@ -665,12 +669,12 @@
     ctx.strokeStyle="#f2c56c";ctx.lineWidth=4;ctx.stroke();ctx.restore();ctx.restore();
   }
   function player(){
-    const duck=down&&elevation<=0,stride=strideAngle();
+    const stride=strideAngle();
     const y=ground-elevation-runningBob(),n=netPose();
     ctx.fillStyle="rgba(64,68,46,.24)";ctx.beginPath();ctx.ellipse(playerX,ground+3,32-Math.min(12,elevation*.06),5,0,0,Math.PI*2);ctx.fill();
     drawNet(n);
     if(sprite?.complete&&sprite.naturalWidth){
-      ctx.save();ctx.translate(playerX,y);ctx.scale(.35,duck?.20:.35);ctx.translate(-290,-646);
+      ctx.save();ctx.translate(playerX,y);ctx.scale(.35,.35);ctx.translate(-290,-646);
       const body=img=>{part(legRight,-stride,312,568,img);part(legLeft,stride,245,568,img);part(bodyPath,0,0,0,img);part(armPath,n.arm,359,505,img);};
       body(sprite);
       if(damageFlash>0&&phase!=="quiz"){
@@ -741,16 +745,12 @@
   startButton.addEventListener("click",start);el("sgClose").addEventListener("click",()=>location.replace("#room"));
   el("sgJump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
   el("sgJump").addEventListener("click",e=>{if(e.detail===0)jump();});
-  duckButton.addEventListener("pointerdown",e=>{e.preventDefault();if(phase==="playing"){duckTouch=e.pointerId;duckButton.setPointerCapture(e.pointerId);setDuck(true);}});
-  for(const type of ["pointerup","pointercancel","lostpointercapture"])duckButton.addEventListener(type,e=>{if(e.pointerId===duckTouch){duckTouch=null;setDuck(false);}});
-  duckButton.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();if(phase==="playing")setDuck(true);}});
-  duckButton.addEventListener("keyup",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();setDuck(false);}});
   // 터치는 누르는 즉시 반응. 키보드로 버튼을 활성화할 때도 동작한다.
   catchButton.addEventListener("pointerdown",e=>{e.preventDefault();catchNet();});
   catchButton.addEventListener("click",e=>{if(e.detail===0)catchNet();});
   canvas.addEventListener("pointerdown",e=>{e.preventDefault();jump();});
-  // 2026-12-29 사용자 "점프는 w, 채 휘두르는 건 스페이스바, 숙이는 건 d". 한글 입력 상태에서도 되게 글쇠 자리(code)로 본다. 화살표 ↑↓도 그대로 된다.
-  const isJump=e=>e.code==="KeyW"||["ArrowUp","w","W"].includes(e.key),isDuck=e=>e.code==="KeyD"||["ArrowDown","d","D"].includes(e.key);
+  // 2026-12-29 사용자 "w는 점프 d가 잡기, 숙이기는 없애자". 한글 입력 상태에서도 되게 글쇠 자리(code)로 본다. 화살표 ↑도 점프
+  const isJump=e=>e.code==="KeyW"||["ArrowUp","w","W"].includes(e.key),isCatch=e=>e.code==="KeyD"||["d","D"].includes(e.key);
   addEventListener("keydown",e=>{
     if(phase==="closed"||e.ctrlKey||e.metaKey||e.altKey)return;
     if(phase==="quiz"){
@@ -762,13 +762,10 @@
     if(!fishBox.hidden&&e.key==="Escape"){e.preventDefault();closeFish();return;}
     if(phase==="caught"||phase==="over")return;
     if(e.target===el("sgClose")&&(e.key===" "||e.key==="Enter"))return;
-    if(e.code==="Space"||e.key===" "){if(phase==="ready")return;e.preventDefault();if(!e.repeat)catchNet();}
+    if(isCatch(e)){e.preventDefault();if(!e.repeat)catchNet();}
     else if(isJump(e)){e.preventDefault();if(!e.repeat)jump();}
-    else if(isDuck(e)){e.preventDefault();if(phase==="playing")setDuck(true);}
   });
-  addEventListener("keyup",e=>{if(phase!=="closed"&&phase!=="over"&&isDuck(e)){e.preventDefault();setDuck(false);}});
-  addEventListener("blur",()=>setDuck(false));
   addEventListener("resize",resize);
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)setDuck(false);last=performance.now();stepRemainder=0;});
+  document.addEventListener("visibilitychange",()=>{last=performance.now();stepRemainder=0;});
   window.spongeRun={open,close};
 })();
