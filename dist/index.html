@@ -10,7 +10,7 @@
 <meta name="claude:search" content="수학 강사 홈페이지. 흰 화면에 1%부터 100%까지 값이 같은 수식이 나오는 로딩 화면으로 시작한다. 이어서 우주에 태양과 행성, 강의실 그림을 감은 공이 떠 있고, 공을 누르면 펼쳐지면서 강의실 안으로 들어간다. 빔프로젝터를 누르면 영상이 카테고리별로 나오고, 게시판의 종이를 누르면 수강후기, 1년 커리큘럼, 강사 소개 및 교육철학, 수업방식이 열린다. 화살표를 누르면 강의실 앞과 뒷자리를 번갈아 본다. 클릭형 강의실 웹사이트.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" as="image" href="solar-system-s.webp?v=20261226-01" fetchpriority="high">
-<link rel="preload" as="image" href="globe-s.webp?v=20261228-06" fetchpriority="high">
+<link rel="preload" as="image" href="globe-s.webp?v=20261229-21" fetchpriority="high">
 <link rel="preload" as="image" href="caps.webp?v=20261221-24" fetchpriority="high">
 <link id="katexCss" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media='all'"> <!-- 2026-12-22 글씨체·수식 파일을 기다리지 않고 우주부터 바로 보이게 (media 속임수) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'">
@@ -140,10 +140,10 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 /* 선생님: 오린 사진 한 장. 교탁·학생 그림(#front)보다 뒤에 있음 */
 #teacher{background:url(teacher.webp?v=20261228-01) center/100% 100%;pointer-events:none}
 .on #teacher,.on .ft,.on #spongeBody{filter:brightness(.5)}
-/* 2026-12-28 사용자 "임의적으로 테두리를 그리지말고 스폰지밥이 벌떡 일어나지는 애니메이션": 동작 12장을 이은 그림(art/sponge_up.py)을 한 칸씩 넘긴다. 커서가 떠나면 거꾸로 앉는다 */
-#spongeBody{background:url(front-sponge.webp?v=20261228-02) 0 0/1200% 100% no-repeat;transition:background-position .45s steps(11);pointer-events:none}
-#spongeHotspot{outline:none}#spongeHotspot:focus-visible+#spongeBody,#spongeHotspot.up+#spongeBody{background-position:100% 0}
-@media(hover:hover){#spongeHotspot:hover+#spongeBody{background-position:100% 0}#spongeHotspot:hover::before{content:"";position:absolute;inset:-150% 0 0}} /* ::before = 일어선 몸 위로 커서를 옮겨도 다시 앉지 않게 */
+/* 2026-12-28 사용자 "임의적으로 테두리를 그리지말고 스폰지밥이 벌떡 일어나지는 애니메이션": 동작 12장을 이은 그림(art/sponge_up.py)을 room.js가 한 칸씩 넘긴다. 커서가 떠나면 거꾸로 앉는다 */
+#spongeBody{background:url(front-sponge.webp?v=20261228-02) 0 0/1200% 100% no-repeat;pointer-events:none}
+#spongeHotspot{outline:none}
+@media(hover:hover){#spongeHotspot:hover::before{content:"";position:absolute;inset:-150% 0 0}} /* ::before = 일어선 몸 위로 커서를 옮겨도 다시 앉지 않게 */
 @keyframes led{50%{opacity:.25}}
 .dim{position:absolute;inset:0;background:#1f1b17;opacity:0;transition:opacity .6s;pointer-events:none}
 #beam{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -176,18 +176,18 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
     <div class="face mid3" style="--a:-90deg"><img fetchpriority="low" src="right.webp?v=20261227-15" alt="오른쪽 벽. 남색 출입문과 복도 유리창"><img class="up" fetchpriority="low" src="right-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="right-dn.webp?v=20261227-15" alt=""></div>
     <div class="face wr" style="--a:-90deg"><img fetchpriority="low" src="right.webp?v=20261227-15" alt=""><img class="up" fetchpriority="low" src="right-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="right-dn.webp?v=20261227-15" alt=""></div>
     <!-- 뒤쪽 벽 -->
-    <div class="face wl" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""></div>
-    <div class="face mid3" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261228-02" alt="강의실 뒤쪽 두 줄의 책상과 의자, 책장, 정수기, 통로 양쪽에 앉은 고양이와 여러 학생, 졸고 있는 학생"><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""></div>
-    <div class="face wr" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face wl" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261229-21" alt=""><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face mid3" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261229-21" alt="강의실 뒤쪽 두 줄의 책상과 의자, 책장, 정수기, 통로 양쪽에 앉은 고양이와 여러 학생, 졸고 있는 학생"><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face wr" style="--a:180deg"><img fetchpriority="low" src="back.webp?v=20261229-21" alt=""><img class="up" fetchpriority="low" src="back-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="back-dn.webp?v=20261227-15" alt=""></div>
     <!-- 왼쪽 벽 -->
-    <div class="face wl" style="--a:90deg"><img fetchpriority="low" src="left.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="left-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="left-dn.webp?v=20261227-15" alt=""></div>
-    <div class="face mid3" style="--a:90deg"><img fetchpriority="low" src="left.webp?v=20261228-02" alt="왼쪽 벽. 빌딩 숲이 내려다보이는 통창"><img class="up" fetchpriority="low" src="left-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="left-dn.webp?v=20261227-15" alt=""></div>
-    <div class="face wr" style="--a:90deg"><img fetchpriority="low" src="left.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="left-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="left-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face wl" style="--a:90deg"><img fetchpriority="low" src="left.webp?v=20261229-21" alt=""><img class="up" fetchpriority="low" src="left-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="left-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face mid3" style="--a:90deg"><img fetchpriority="low" src="left.webp?v=20261229-21" alt="왼쪽 벽. 빌딩 숲이 내려다보이는 통창"><img class="up" fetchpriority="low" src="left-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="left-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face wr" style="--a:90deg"><img fetchpriority="low" src="left.webp?v=20261229-21" alt=""><img class="up" fetchpriority="low" src="left-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="left-dn.webp?v=20261227-15" alt=""></div>
     <!-- 앞쪽 벽: 배경(room) → 문서 → 어둠 → 빛 → 선생님 → 책상·학생(front) → 프로젝터 순서로 쌓임 -->
-    <div class="face wl" style="--a:0deg"><img fetchpriority="low" src="room.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt=""><i class="dim"></i><img class="ft" src="front.webp?v=20261228-02" alt=""><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt=""></div>
-    <div class="face wr" style="--a:0deg"><img fetchpriority="low" src="room.webp?v=20261228-02" alt=""><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt=""><i class="dim"></i><img class="ft" src="front.webp?v=20261228-02" alt=""><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face wl" style="--a:0deg"><img fetchpriority="low" src="room.webp?v=20261229-21" alt=""><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt=""><i class="dim"></i><img class="ft" src="front.webp?v=20261228-02" alt=""><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt=""></div>
+    <div class="face wr" style="--a:0deg"><img fetchpriority="low" src="room.webp?v=20261229-21" alt=""><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt=""><i class="dim"></i><img class="ft" src="front.webp?v=20261228-02" alt=""><img class="ft dn" fetchpriority="low" src="front-dn.webp?v=20261227-15" alt=""></div>
     <div class="face mid3" style="--a:0deg">
-    <img fetchpriority="low" src="room.webp?v=20261228-02" alt="굵은 먹선으로 거칠게 그린 강의실. 큰 전자칠판, 왼쪽 안내판, 빌딩 숲이 보이는 통창과 남색 문"><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt="">
+    <img fetchpriority="low" src="room.webp?v=20261229-21" alt="굵은 먹선으로 거칠게 그린 강의실. 큰 전자칠판, 왼쪽 안내판, 빌딩 숲이 보이는 통창과 남색 문"><img class="up" fetchpriority="low" src="room-up.webp?v=20261227-15" alt=""><img class="dn" fetchpriority="low" src="room-dn.webp?v=20261227-15" alt="">
     <div class="box"><svg class="at" id="clock" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
     <img class="at" id="ebd" src="board.webp?v=20261228-01" alt="하얀 화면의 전자칠판. 포물선과 직선 그래프, 이차함수와 넓이 공식, 구의 부피">
     <div class="at" id="chalk">
@@ -319,12 +319,12 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 <script src="formulas.js"></script>
 <script src="content.js?v=20261228-06"></script>
 <script src="hourglass.js?v=20261227-11"></script>
-<script src="globe.js?v=20261228-06"></script>
+<script src="globe.js?v=20261229-21"></script>
 <script src="sponge-species.js?v=20261228-more1"></script>
 <script src="sponge-rank.js?v=20261229-page1"></script>
 <script src="sponge-questions.js?v=20261229-gap1"></script>
 <script src="sponge-game.js?v=20261229-pixel1"></script>
-<script src="room.js?v=20261228-11"></script>
+<script src="room.js?v=20261229-21"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script> <!-- 인터넷이 끊겼을 때 같은 게임(offline.html)을 보여 주려고 미리 저장 -->
 </body>
 </html>

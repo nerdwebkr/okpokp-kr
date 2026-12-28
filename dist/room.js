@@ -220,9 +220,18 @@ function route() {
 }
 const close = () => location.replace("#room");                     // 닫기 = 교실로
 $("proj").onclick = () => { if (!dragged) location.hash = "video"; };
-$("spongeHotspot").onclick = e => {                                  // 마우스는 커서를 올렸을 때 이미 일어나 있으니 바로, 손가락은 일어나는 걸 보여 주고 게임으로
-  if (dragged || where !== "room") return; const b = e.currentTarget, play = () => { b.classList.remove("up"); if (where === "room") location.hash = "sponge"; };
-  if (still.matches || matchMedia("(hover:hover)").matches) play(); else if (!b.classList.contains("up")) { b.classList.add("up"); setTimeout(play, 650); }
+// 스폰지밥 몸 일으키기: 동작 12장을 늘 한 장씩만 넘긴다. CSS steps()로 넘기면 도중에 커서가 나갔다 들어올 때 두 장이 반씩 걸쳐 몸이 갈라져 보였다 (2026-12-29 사용자 신고)
+const spot = $("spongeHotspot"), hover = matchMedia("(hover:hover)"); let pose = 0, posing = 0;
+const wantUp = () => spot.classList.contains("up") || spot.matches(":focus-visible") || (hover.matches && spot.matches(":hover"));
+function nextPose() {
+  const goal = wantUp() ? 11 : 0; posing = 0; if (pose === goal) return;
+  pose = still.matches ? goal : pose + Math.sign(goal - pose); $("spongeBody").style.backgroundPosition = pose / 11 * 100 + "% 0"; posing = setTimeout(nextPose, 41);
+}
+const moveSponge = () => { if (!posing) nextPose(); };
+for (const t of ["pointerenter", "pointerleave", "focus", "blur"]) spot.addEventListener(t, moveSponge);
+spot.onclick = e => {                                  // 마우스는 커서를 올렸을 때 이미 일어나 있으니 바로, 손가락은 일어나는 걸 보여 주고 게임으로
+  if (dragged || where !== "room") return; const b = e.currentTarget, play = () => { b.classList.remove("up"); moveSponge(); if (where === "room") location.hash = "sponge"; };
+  if (still.matches || hover.matches) play(); else if (!b.classList.contains("up")) { b.classList.add("up"); moveSponge(); setTimeout(play, 650); }
 };
 $("again").onclick = () => { location.hash = "start"; };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = close);

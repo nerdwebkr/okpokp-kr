@@ -2,7 +2,7 @@
 # 2026-12-28 사용자 "왼쪽 통창 그림을 그림 말고 사진으로 대체해줄 수 있을까? 바깥 풍경은 빌딩 숲 느낌으로" (어두운 금속 틀의 통창 참고 사진)
 # 사진: "Shanghai, China (Unsplash kDpUZy7PaXM)", 찍은 사람 mrmrs, CC0 → 출처 표시 없이 써도 됨. https://commons.wikimedia.org/wiki/File:Shanghai,_China_(Unsplash_kDpUZy7PaXM).jpg
 # 실행: art 폴더에서 python window.py (pillow, numpy, opencv 필요)
-import math, numpy as np, cv2
+import math, numpy as np, cv2, dinos
 from concurrent.futures import ThreadPoolExecutor
 F=1600; WX=2.7; EYE=7.75; LEN=15.0; EH=1.5             # classroom.py와 같은 값: 초점, 벽까지 거리, 카메라~앞벽, 방 깊이, 눈높이
 Z0,Z1=.13,3.0                                          # 창이 차지하는 높이 (걸레받이 위 ~ 천장)
@@ -17,7 +17,7 @@ def city():
     M=np.float32([[k*SS,0,0],[0,k*SS,-top*k*SS]]); out=cv2.warpAffine(im,M,((X1-X0)*SS,(Y1-Y0)*SS),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
     out=out.clip(0,255)/255; out=out+(out-.5)*.10*(1-np.abs(out-.5)*2); g=out.mean(2,keepdims=True); out=(g+(out-g)*1.12)*np.float32([1.0,1.015,.965]); out=out.clip(0,1)   # 분홍빛 도는 색감을 살짝 중화
     # 뿌연 하늘을 맑은 파란 하늘로: 지평선에서 위로 갈수록 파란 유리를 덧댄 것처럼 곱함 (사진의 결은 그대로)
-    up=smooth(0,1,((-RISE*SS-(np.arange(out.shape[0])+Y0*SS))/(470*SS)))[:,None,None]; return (out*(1-up*np.float32([.03,.20,.44]))).astype(np.float32)*255
+    up=smooth(0,1,((-RISE*SS-(np.arange(out.shape[0])+Y0*SS))/(470*SS)))[:,None,None]; return dinos.add((out*(1-up*np.float32([.03,.20,.44]))).astype(np.float32)*255)   # 빌딩 사이 공룡들 (dinos.py)
 HORIZON,RISE=.405,120                                  # 사진 속 지평선 높이, 눈높이보다 올리는 양(px): 앞·뒤를 볼 때도 빌딩이 많이 보이게
 def smooth(a,b,x): t=((x-a)/(b-a)).clip(0,1); return t*t*(3-2*t)
 def render():
