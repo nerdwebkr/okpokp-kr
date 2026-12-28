@@ -120,5 +120,29 @@
 @keyframes sg-shake{0%,to{transform:translate(-50%,-50%)}12%,44%,76%{transform:translate(calc(-50% - 11px),-50%) rotate(-.7deg)}28%,60%,90%{transform:translate(calc(-50% + 11px),-50%) rotate(.7deg)}}
 @keyframes sg-blink{50%{background:#fff3a1;box-shadow:0 0 0 5px #ffd21f,0 0 34px 14px #ffd21f}}
 
+/* 2026-12-29 제한 시간 10초 막대 */
+#spongeGame .sg-quiz-time{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:12px;font-weight:700;color:#405b5c}
+#spongeGame .sg-time-track{flex:1;height:9px;min-width:60px;border-radius:9px;background:#24536026;overflow:hidden}
+#spongeGame #sgTimeBar{height:100%;width:100%;border-radius:9px;background:#2f8f83}
+#spongeGame #sgTime{min-width:1.5em;font-size:19px;line-height:1;text-align:right;color:#173e48;font-variant-numeric:tabular-nums}
+#spongeGame .hurry #sgTimeBar{background:#e0202c}#spongeGame .hurry #sgTime{color:#e0202c}
+/* 2026-12-29 수식 (sponge-questions.js가 만드는 조각) */
+#spongeGame .m-var{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-style:italic;font-weight:500;font-size:1.08em;padding:0 .03em}
+#spongeGame .m-sup,#spongeGame .m-sub{font-size:.68em;line-height:1}#spongeGame .m-sup{vertical-align:.62em}#spongeGame .m-sub{vertical-align:-.3em}
+#spongeGame .m-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.82em;line-height:1.2;margin:0 .14em;white-space:nowrap}
+#spongeGame .m-num{padding:0 .22em .06em}#spongeGame .m-den{border-top:1.6px solid;padding:.1em .22em 0;align-self:stretch;text-align:center}
+#spongeGame .m-root{display:inline-block;position:relative;border-top:1.6px solid;margin:.1em .06em 0 .72em;padding:0 .1em;line-height:1.15;white-space:nowrap}
+#spongeGame .m-root::before{content:"";position:absolute;right:100%;top:-1.6px;bottom:.08em;width:.62em;background:currentColor;clip-path:polygon(0 58%,24% 46%,48% 82%,86% 0,100% 0,100% 7%,96% 7%,54% 100%,40% 100%,18% 60%,3% 66%)}
+#spongeGame .m-vec{display:inline-block;position:relative;line-height:1.1;padding-top:.16em}#spongeGame .m-vec::before{content:"→";position:absolute;left:50%;top:-.52em;transform:translateX(-50%);font-size:.68em;line-height:1;font-weight:500}
+#spongeGame .m-line{border-top:1.5px solid;line-height:1.1;display:inline-block}
+#spongeGame .m-op{font-family:"Cambria Math","Times New Roman",serif;font-size:1.35em;line-height:1;font-weight:500;vertical-align:-.08em}
+#spongeGame .m-both{display:inline-flex;flex-direction:column;justify-content:space-between;align-items:flex-start;font-size:.6em;line-height:1.05;height:2.75em;vertical-align:middle;margin-right:.25em;white-space:nowrap}
+#spongeGame .m-lim{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;vertical-align:baseline;margin-right:.18em}#spongeGame .m-under{font-size:.6em;white-space:nowrap}
+#spongeGame .m-mat{display:inline-grid;grid-template-columns:auto auto;gap:0 .55em;padding:.05em .4em;vertical-align:middle;border-left:1.8px solid;border-right:1.8px solid;border-radius:.5em;font-size:.82em;line-height:1.25;text-align:center}
+#spongeGame #sgQuestion{font-size:clamp(18px,4vw,25px);line-height:1.5;word-break:keep-all}
+#spongeGame .m-prime{padding-right:.16em}
+@media(max-width:420px){#spongeGame .sg-quiz{padding:18px 16px}#spongeGame .sg-quiz-hearts{font-size:17px;letter-spacing:0}#spongeGame #sgQuizAnimal{width:58px;height:46px}#spongeGame .sg-quiz-reward{font-size:11px;white-space:nowrap}}
+/* 폰을 눕혔을 때: 보기를 한 줄에 네 개 놓아 문제가 밀려 내려가지 않게 */
+@media(max-height:480px) and (orientation:landscape){#spongeGame .sg-quiz{width:min(640px,calc(100% - 24px));max-height:94%;padding:9px 16px}#spongeGame .sg-quiz-header{padding-bottom:5px}#spongeGame #sgQuizAnimal{width:46px;height:34px;padding:3px}#spongeGame .sg-quiz-time{margin-top:6px}#spongeGame #sgQuestion{font-size:18px;margin:5px 0 8px}#spongeGame .sg-answers{grid-template-columns:repeat(4,1fr)}#spongeGame .sg-answer{padding:6px 3px;font-size:15px}#spongeGame #sgFeedback{margin-top:6px}}
 /* 2026-12-28 반 개 남은 하트: 왼쪽만 빨강 */
 #spongeGame .sg-hearts .half,#spongeGame .sg-quiz-hearts .half{background:linear-gradient(90deg,#e84459 50%,#8e858966 50%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}

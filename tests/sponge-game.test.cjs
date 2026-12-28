@@ -7,8 +7,9 @@ function harness(){
   const get=id=>elements[id]??=elem(id);let seed=1978;const math=Object.create(Math);math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const sandbox={document:{getElementById:get,createElement:()=>elem("button"),addEventListener:noop},window:{},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},Image:class{},requestAnimationFrame:()=>1,cancelAnimationFrame:noop,performance:{now:()=>clock},devicePixelRatio:1,addEventListener:(k,fn)=>{listeners[k]=fn},setTimeout:f=>(timeout=f,1),clearTimeout:noop,Math:math,location:{},console,fetch:async()=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(__dirname,"../dist/sponge-species-info.json"),"utf8"))})};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../dist/sponge-species.js"),"utf8"),sandbox);
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../dist/sponge-questions.js"),"utf8"),sandbox);
   let s=fs.readFileSync(path.join(__dirname,"../dist/sponge-game.js"),"utf8");
-  s=s.replace("window.spongeRun={open,close};",`window.spongeRun={open,close,start,jump,setDuck,catchNet,netPose,checkCatch,askQuestion,answerQuestion,hitsCoral,questions,createObstacle,nextQuestion,step,tickCapture,difficulty,maybeAdvance,tickTransition,catchFish,finish,openSpecies,stages,species,coralTypes,fishY,netTouches,netPolygon,loseHeart,
+  s=s.replace("window.spongeRun={open,close};",`window.spongeRun={open,close,start,jump,setDuck,catchNet,netPose,checkCatch,askQuestion,answerQuestion,hitsCoral,createObstacle,tickQuiz,step,tickCapture,difficulty,maybeAdvance,tickTransition,catchFish,finish,openSpecies,stages,species,coralTypes,fishY,netTouches,netPolygon,loseHeart,
     state:()=>({phase,score,bonus,obstacles,swing,ground,playerX,speed,spawn,elapsed,elevation,velocity,down,currentQuestion,captureFx,stageIndex,stageElapsed,catches,transition,hearts,currentEncounter,damageFlash}),
     setObstacles:o=>obstacles=o,setClock:t=>{stageElapsed=t;speed=Math.min(stages[stageIndex].max,stages[stageIndex].speed+t*stages[stageIndex].accel)},setSwing:n=>{swing=n;caughtThisSwing=false},setSpawn:n=>spawn=n,setScore:n=>{score=n;bonus=n-Math.floor(distance/13)},setStage:n=>{stageIndex=n;stageElapsed=0;speed=stages[n].speed;spawnCount=0;previousKind="";lastFish="";sameKind=0}};`);
   vm.runInNewContext(s,sandbox);
@@ -45,6 +46,11 @@ assert.equal(g.state().hearts,5);
 g.setSwing(0);st=g.state();const idle=g.netPose(),passive=makeFish(idle);assert(g.netTouches(passive,idle,idle));
 g.setObstacles([passive,{...passive,x:st.playerX,clearance:20}]);for(let i=0;i<20;i++)g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,5);assert.equal(g.state().bonus,1010);
 g.askQuestion(f);h.advance(350);g.answerQuestion((g.state().currentQuestion.correct+1)%4);assert.equal(g.state().hearts,4);assert.equal(g.state().bonus,1010);h.runTimeout();assert.equal(g.state().phase,"playing");
+// 제한 시간 10초: 9.9초까지는 기다리고, 넘기면 오답과 같다(하트 −1, 정답 표시 뒤 이어 달리기).
+{const k=harness(),q=k.g;q.open();q.start();q.setSpawn(1e9);q.askQuestion(f);q.tickQuiz(k.advance(9900));assert.equal(q.state().hearts,5);assert.equal(k.get("sgTime").textContent,"1");
+q.tickQuiz(k.advance(150));assert.equal(q.state().hearts,4);assert.equal(k.get("sgTime").textContent,"0");q.answerQuestion(q.state().currentQuestion.correct);assert.equal(q.state().bonus,0);k.runTimeout();assert.equal(q.state().phase,"playing");
+for(const s of [0,1,2]){q.setStage(s);q.askQuestion(f);assert.equal(q.state().currentQuestion.stage,s);k.advance(400);q.answerQuestion(q.state().currentQuestion.correct);k.runTimeout();}
+console.log("PASS — 10 second limit counts as wrong once, question level follows the stage");}
 // Same obstacle is removed, so subsequent ticks don't deduct more hearts.
 g.step(1/120);assert.equal(g.state().hearts,4);
 g.setScore(9999);assert(!g.maybeAdvance());g.setScore(10000);assert(g.maybeAdvance());assert.equal(g.state().transition.house,"rock");

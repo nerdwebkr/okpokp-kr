@@ -11,7 +11,7 @@
   <a class="sg-credits" href="sponge-photo-credits.html" target="_blank" rel="noopener">사진 출처</a>
   <div id="sgMessage" class="sg-message" tabindex="-1" aria-live="polite"><h2 id="sgTitle">바닷속 수학 달리기</h2><p id="sgHint"></p><section id="sgRank" class="sg-collection sg-rank" hidden></section><section id="sgCollection" class="sg-collection" hidden></section><button id="sgStart" class="sg-start">시작하기</button></div>
   <div id="sgQuiz" class="sg-quiz" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sgQuestion" hidden>
-    <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" role="img" aria-label="남은 하트"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div></div><h2 id="sgQuestion"></h2>
+    <div class="sg-quiz-header"><div class="sg-quiz-creature"><img id="sgQuizAnimal" alt=""><div><div id="sgQuizName" class="sg-quiz-name">해양생물의 수학 문제</div><div id="sgQuizReward" class="sg-quiz-reward">정답 +1,000점</div></div></div><div id="sgQuizHearts" class="sg-quiz-hearts" role="img" aria-label="남은 하트"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div></div><div class="sg-quiz-time"><span id="sgTopic"></span><div class="sg-time-track"><div id="sgTimeBar"></div></div><b id="sgTime" role="timer" aria-label="남은 시간(초)">10</b></div><h2 id="sgQuestion"></h2>
     <div id="sgAnswers" class="sg-answers"></div><div id="sgMark" class="sg-mark" aria-hidden="true"></div><p id="sgFeedback" role="status" aria-live="polite"></p>
   </div>
   <div id="sgSpeciesDetail" class="sg-detail-overlay" role="dialog" aria-modal="true" aria-labelledby="sgSpeciesName" hidden>
@@ -31,6 +31,7 @@
   for(const s of species){const ratio=s.h/s.w,long=48*(s.size/.1)**.36;s.w=long/Math.max(1,ratio);s.h=s.w*ratio;} // 세로로 긴 그림(개복치)은 세로가 기준
   // 2026-12-28 사용자 "10000점 기준으로 다음 스테이지": target = 다음 바다로 가는 누적 점수
   const QUIZ_CHANCE=.3; // 사용자 "문제 나오는 확률 30%로"(2026-12-28, 전에는 40%): 나머지는 잡으면 바로 생물 점수, 몸에 닿으면 그냥 지나감
+  const QUIZ_TIME=10; // 2026-12-29 사용자 "문제 푸는 제한 시간 10초". 넘기면 오답과 같다
   const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
   const stages=[
     {name:"얕은 바다",depth:"0–200 m",target:10000,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.62,house:"rock"},
@@ -58,34 +59,7 @@
   let lastHud="",stageIndex=0,stageElapsed=0,stageStartScore=0,transition=null,catches={},fishFx=[],caughtThisSwing=false,previousCoral="",detailToken=0,detailData=null;
   const collection=el("sgCollection"),detail=el("sgSpeciesDetail");
   // 생물과 만날 때 한 바퀴 섞인 고교 기초 공식에서 무작위 출제.
-  const questions = [
-    {f:["(a+b)²"],q:"(a+b)²을 전개하면?",a:["a²+b²","a²+2ab+b²","a²−2ab+b²","2a+2b"],correct:1},
-    {f:["sin²θ+cos²θ"],q:"sin²θ + cos²θ의 값은?",a:["0","2","1","−1"],correct:2},
-    {f:["a²−b²"],q:"a²−b²을 인수분해하면?",a:["(a+b)²","(a−b)²","ab","(a+b)(a−b)"],correct:3},
-    {f:["log₂8"],q:"log₂8의 값은?",a:["3","2","4","8"],correct:0},
-    {f:["sin 30°"],q:"sin 30°의 값은?",a:["1","½","0","√3/2"],correct:1},
-    {f:["cos 60°"],q:"cos 60°의 값은?",a:["0","√3/2","½","1"],correct:2},
-    {f:["tan 45°"],q:"tan 45°의 값은?",a:["1","0","½","√3"],correct:0},
-    {f:["2⁰"],q:"2⁰의 값은?",a:["0","2","4","1"],correct:3},
-    {f:["√(a²)"],q:"실수 a에 대해 √(a²)는?",a:["a","|a|","−a","a²"],correct:1},
-    {f:["y=3x+2"],q:"y=3x+2의 기울기는?",a:["2","5","3","−3"],correct:2},
-    {f:["5!"],q:"5!의 값은?",a:["20","25","60","120"],correct:3},
-    {f:["x²−9"],q:"x²−9=0의 모든 실근은?",a:["±3","±9","3 하나","0"],correct:0},
-    {f:["2³ × 2²"],q:"2³ × 2²의 값은?",a:["16","64","32","8"],correct:2},
-    {f:["(x²)³"],q:"(x²)³을 간단히 하면?",a:["x⁵","x⁶","x⁸","2x³"],correct:1},
-    {q:"(a−b)²을 전개하면?",a:["a²−2ab+b²","a²+b²","a²−b²","a²+2ab+b²"],correct:0},
-    {q:"log₃27의 값은?",a:["9","2","3","1"],correct:2},
-    {q:"2⁻³의 값은?",a:["−8","1/6","1/8","8"],correct:2},
-    {q:"√18을 간단히 하면?",a:["9√2","3√2","2√3","6"],correct:1},
-    {q:"등차수열 2, 5, 8, … 의 제5항은?",a:["11","12","14","17"],correct:2},
-    {q:"등비수열 3, 6, 12, … 의 제4항은?",a:["18","21","24","36"],correct:2},
-    {q:"y=x²의 도함수는?",a:["x","2x","x²","2"],correct:1},
-    {q:"y=3x²+1의 도함수는?",a:["3x","6x","6x+1","3"],correct:1},
-    {q:"sin 90°의 값은?",a:["0","½","1","−1"],correct:2},
-    {q:"cos 0°의 값은?",a:["0","1","½","−1"],correct:1},
-    {q:"log₁₀100의 값은?",a:["0","1","2","10"],correct:2},
-    {q:"이차방정식 x²−5x+6=0의 두 근은?",a:["1, 6","−2, −3","2, 3","1, 5"],correct:2}
-  ];
+  // 문제는 sponge-questions.js(window.spongeMath)에 있다. 바다(stageIndex)마다 과목과 난이도가 다르다.
   const quiz=el("sgQuiz"), answers=el("sgAnswers"), catchButton=el("sgCatch");
   // 물리 단위는 게임 안의 논리 픽셀. 화면 크기와 점수 보너스에 영향받지 않는다.
   // 2026-12-28 사용자 "점프하고 떨어지는 속도도 늘려줘": 체공 0.63 → 0.54초, 높이 129 → 146
@@ -100,7 +74,7 @@
     marlin:{crop:[128,231,785,255],path:"M137 332 L236 340 L281 341 L328 326 Q351 317 378 296 Q419 267 449 262 L434 280 L436 295 L451 303 Q489 315 540 318 Q606 317 674 331 L704 328 L706 333 L778 346 Q803 270 850 237 Q832 255 821 280 Q808 318 820 350 L820 360 Q842 414 904 480 Q872 468 849 445 L813 402 L791 375 Q759 372 718 384 L707 398 L695 401 L568 415 Q621 422 649 448 Q593 434 574 416 Q482 416 401 413 Q336 405 284 388 Q263 377 233 358 L276 353 L137 334 Z"}
   };
   let bonus=0,swing=0,cooldown=0,quizTimer=0,currentQuestion=null,answered=false,quizBorn=0;
-  let questionBag=[],captureFx=null,speed=START_SPEED,previousKind="",lastFish="";
+  let captureFx=null,speed=START_SPEED,previousKind="",lastFish="";
   let stepRemainder=0;
   const fishAssets={},houseAssets={};let netAsset=null;
   let W=960, H=500, ground=410, playerX=130, scale=1, frame=0, last=0, phase="closed";
@@ -202,7 +176,7 @@
   function reset(){
     clearTimeout(quizTimer);quiz.hidden=true;currentQuestion=null;answered=false;catchButton.setAttribute("aria-pressed","false");bonus=0;swing=0;cooldown=0;obstacles=[];distance=0;score=0;spawn=390;spawnCount=0;velocity=0;elevation=0;elapsed=0;
     lastHud="";stageIndex=0;stageElapsed=0;stageStartScore=0;transition=null;catches={};fishFx=[];caughtThisSwing=false;previousCoral="";sameKind=0;hearts=MAX_HEARTS;fishBags={};damageFlash=0;damageText="";currentEncounter=null;updateHearts();
-    speed=START_SPEED;stepRemainder=0;previousKind="";lastFish="";captureFx=null;questionBag=[];setDuck(false);
+    speed=START_SPEED;stepRemainder=0;previousKind="";lastFish="";captureFx=null;setDuck(false);
     collection.hidden=true;collection.replaceChildren();el("sgRank").hidden=true;el("sgRank").replaceChildren();closeDetail(false);message.classList.remove("results");updateStage();
     el("sgScore").textContent="0";el("sgBest").textContent=String(best);
   }
@@ -212,7 +186,7 @@
   function open(){
     if(phase!=="closed")return;
     phase="ready";reset();game.hidden=false;
-    showMessage("바닷속 수학 달리기","산호에 닿으면 하트 반 개, 수학 오답은 하트 −1!\n느낌표(!) 생물은 못 잡으면 공격 · 하트 반 개\nZ로 생물을 잡으면 점수, 가끔 수학 퀴즈!\n정답 +1,000점 · 10,000점마다 다음 바다","시작하기");
+    showMessage("바닷속 수학 달리기","산호는 하트 반 개, 수학 오답은 하트 −1!\n느낌표(!) 생물은 못 잡으면 공격 · 하트 반 개\nZ로 생물을 잡으면 점수, 가끔 수학 퀴즈!\n문제는 10초 안에! 정답 +1,000점\n10,000점마다 다음 바다 · 문제도 어려워져","시작하기");
     loadAssets();resize();startButton.focus({preventScroll:true});
   }
   function close(){
@@ -317,12 +291,6 @@
     const a=list.slice();
     for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
     return a;
-  }
-  function nextQuestion(){
-    // 한 바퀴 섞어서 전부 출제한 뒤에만 반복, 정답 위치도 섞는다.
-    if(!questionBag.length)questionBag=shuffle(questions);
-    const original=questionBag.pop(),correct=original.a[original.correct],a=shuffle(original.a);
-    return {...original,a,correct:a.indexOf(correct)};
   }
   function runningBob(){
     return (phase==="playing"||phase==="transition")&&elevation<=0&&!down?Math.abs(Math.sin(distance*.067))*2.7:0;
@@ -503,7 +471,7 @@
   }
   function askQuestion(o){
     showMark("");
-    phase="quiz";currentQuestion=nextQuestion();currentEncounter={o};answered=false;quizBorn=performance.now();
+    phase="quiz";currentQuestion=window.spongeMath.next(stageIndex);currentEncounter={o};answered=false;quizBorn=performance.now();
     cancelAnimationFrame(frame);frame=0;stepRemainder=0;
     obstacles=obstacles.filter(b=>b!==o);swing=0;catchButton.setAttribute("aria-pressed","false");
     const sp=byId[o.name];
@@ -511,23 +479,33 @@
     el("sgQuizAnimal").alt=sp.name;
     el("sgQuizName").textContent=sp.name+"의 수학 문제";
     el("sgQuizReward").textContent="+1,000점 + 포획 "+sp.points+"점";
-    el("sgQuestion").textContent=currentQuestion.q;el("sgFeedback").textContent="";updateHearts();
+    window.spongeMath.show(el("sgQuestion"),currentQuestion.q);el("sgTopic").textContent=currentQuestion.topic;el("sgFeedback").textContent="";updateHearts();
     answers.replaceChildren();
     currentQuestion.a.forEach((value,i)=>{
       const b=document.createElement("button");b.className="sg-answer";b.type="button";
-      b.textContent=(i+1)+". "+value;b.addEventListener("click",()=>answerQuestion(i));answers.append(b);
+      window.spongeMath.show(b,value,(i+1)+". ");b.setAttribute("aria-label",(i+1)+"번 "+window.spongeMath.plain(value));b.addEventListener("click",()=>answerQuestion(i));answers.append(b);
     });
-    quiz.hidden=false;quiz.focus({preventScroll:true});draw();
+    quiz.hidden=false;quiz.scrollTop=0;quiz.focus({preventScroll:true});draw();tickQuiz(quizBorn);
   }
+  // 남은 시간 막대. 다른 창에 다녀와도 시간은 계속 간다.
+  function tickQuiz(now){
+    if(phase!=="quiz"||answered)return;
+    const left=Math.max(0,QUIZ_TIME-Math.max(0,now-quizBorn)/1000);
+    el("sgTimeBar").style.width=left/QUIZ_TIME*100+"%";el("sgTime").textContent=String(Math.ceil(left));quiz.classList.toggle("hurry",left<=3);
+    if(left<=0){answerQuestion(-1);return;}
+    frame=requestAnimationFrame(tickQuiz);
+  }
+  // index −1 = 시간 초과
   function answerQuestion(index){
     if(phase!=="quiz"||answered||!currentQuestion||!currentEncounter||performance.now()-quizBorn<300)return;
-    if(!Number.isInteger(index)||index<0||index>=currentQuestion.a.length)return;
-    answered=true;const correct=index===currentQuestion.correct,{o}=currentEncounter;
+    if(!Number.isInteger(index)||index<-1||index>=currentQuestion.a.length)return;
+    answered=true;cancelAnimationFrame(frame);frame=0;const late=index===-1,correct=index===currentQuestion.correct,{o}=currentEncounter;
     if(correct){
       bonus+=1000;catchFish(o);score=Math.floor(distance/13)+bonus;
       el("sgScore").textContent=String(score);updateStage();saveCatchRecord();
-    }else loseHeart("오답 · 하트 −1");
-    el("sgFeedback").textContent=correct?"정답! 포획 성공 +"+(1000+byId[o.name].points).toLocaleString("ko-KR")+"점":"정답: "+currentQuestion.a[currentQuestion.correct]+" · 하트 −1";
+    }else loseHeart((late?"시간 초과":"오답")+" · 하트 −1");
+    if(correct)el("sgFeedback").textContent="정답! 포획 성공 +"+(1000+byId[o.name].points).toLocaleString("ko-KR")+"점";
+    else{window.spongeMath.show(el("sgFeedback"),currentQuestion.a[currentQuestion.correct],(late?"시간 초과! ":"")+"정답: ");el("sgFeedback").append(" · 하트 −1");}
     showMark(correct?"right":"wrong");
     [...answers.children].forEach((b,i)=>{b.disabled=true;if(i===currentQuestion.correct)b.classList.add("correct");else if(i===index)b.classList.add("wrong");});
     quizTimer=setTimeout(()=>{
