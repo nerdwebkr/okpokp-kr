@@ -141,7 +141,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #teacher{background:url(teacher.webp?v=20261228-01) center/100% 100%;pointer-events:none}
 .on #teacher,.on .ft,.on #spongeBody{filter:brightness(.5)}
 /* 2026-12-28 사용자 "임의적으로 테두리를 그리지말고 스폰지밥이 벌떡 일어나지는 애니메이션": 동작 12장을 이은 그림(art/sponge_up.py)을 한 칸씩 넘긴다. 커서가 떠나면 거꾸로 앉는다 */
-#spongeBody{background:url(front-sponge.webp?v=20261228-01) 0 0/1200% 100% no-repeat;transition:background-position .45s steps(11);pointer-events:none}
+#spongeBody{background:url(front-sponge.webp?v=20261228-02) 0 0/1200% 100% no-repeat;transition:background-position .45s steps(11);pointer-events:none}
 #spongeHotspot{outline:none}#spongeHotspot:focus-visible+#spongeBody,#spongeHotspot.up+#spongeBody{background-position:100% 0}
 @media(hover:hover){#spongeHotspot:hover+#spongeBody{background-position:100% 0}#spongeHotspot:hover::before{content:"";position:absolute;inset:-150% 0 0}} /* ::before = 일어선 몸 위로 커서를 옮겨도 다시 앉지 않게 */
 @keyframes led{50%{opacity:.25}}

@@ -8,10 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 from classroom import draw_classroom, F, STRIP
 N, BOX = 12, (1020, 790, 1540, 1600)     # 벽 그림(3208×2000)에서 자를 자리: 왼쪽, 위, 오른쪽, 아래
-def pose(i):
-    t = i/(N-1); k = min(1, t/.62); up = 1-(1-k)**2.2                              # 허리를 빠르게 편다
-    h = max(0, (t-.12)/.88); w = max(0, (t-.45)/.55)
-    return up, .17*math.sin(math.pi*h)**1.2 if 0 < h < 1 else 0., .10*math.sin(math.pi*w) if 0 < w < 1 else 0.   # 폴짝, 살짝 젖힘
+def pose(i): return 1-(1-i/(N-1))**2.2     # 엉덩이는 의자에 붙인 채 허리만 벌떡 편다(처음에 빠르게). 사용자 "점프 말고 그냥 몸만 일으키는"
 def layer(p):                            # 앞 책상 층을 앞벽 그림으로 펴기 (draw360.py face()의 yaw=0과 같은 계산)
     student_photo.SPONGE_POSE = p; _, b = draw_classroom(); H, W = b.s.get_height(), b.s.get_width()
     a = np.ndarray((H, W, 4), np.uint8, bytes(b.s.get_data()))
