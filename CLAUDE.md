@@ -185,3 +185,4 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 - board.webp는 art/board.py가 만든다: 테두리·상표·도구줄은 사진(art/board_photo.png, 내 컴퓨터에만 보관)에서 가져오고 화면은 비운 뒤 수식을 적는다. 내용을 바꾸려면 board.py의 body를 고쳐 다시 실행하고 쿼리 버전을 올린다.
 - 왼쪽 그래프는 예전 자리·크기 그대로 index.html #chalk svg에 있고, 흰 화면에 맞춰 선 색만 진하게 했다. 그래프 이름표(y=f(x), α, β 등)는 board.py에 있다.
 - 공 그림은 frontshot.py로 다시 찍고 globe.webp의 칠판 영역만 같은 투영식으로 교체했다.
+- 같은 날 사용자 "선생님과 교탁 위치를 칠판과 살짝 겹치게 살짝만 왼쪽으로": 둘 다 0.17m 왼쪽으로. 강사 사진은 room.js POS.teacher(63.533→61.733), 교탁은 classroom.py podium(1.67→1.50, front.webp). 둘은 늘 같은 거리만큼 같이 옮긴다. 다른 붓질은 same_random_after로 그대로 유지했다.
