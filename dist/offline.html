@@ -14,14 +14,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #sgClose{visibility:hidden}.back #sgClose{visibility:visible}  /* 끊긴 동안에는 돌아갈 교실이 없으니 닫기 버튼을 숨긴다 */
 #net{position:fixed;z-index:60;left:50%;top:104px;transform:translateX(-50%);padding:9px 16px;border-radius:10px;background:#173e48;color:#fff8e7;font-weight:700;font-size:15px;line-height:1.4;white-space:nowrap;pointer-events:none}#net:empty{display:none}
 </style>
-<link rel="stylesheet" href="sponge-game.css?v=20261229-time1">
+<link rel="stylesheet" href="sponge-game.css?v=20261229-stage1">
 </head>
 <body>
 <p id="net" role="status"></p>
 <script src="sponge-species.js?v=20261228-more1"></script>
 <script src="sponge-rank.js?v=20261228-rank2"></script>
 <script src="sponge-questions.js?v=20261229-1"></script>
-<script src="sponge-game.js?v=20261229-time1"></script>
+<script src="sponge-game.js?v=20261229-stage1"></script>
 <script>
 const $ = id => document.getElementById(id);
 spongeRun.open(); $("sgTitle").textContent = "인터넷이 끊겼어요"; $("sgHint").textContent = "다시 연결될 때까지 한 판 하고 있어!\n" + $("sgHint").textContent;

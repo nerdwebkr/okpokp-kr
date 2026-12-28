@@ -5,12 +5,12 @@ function harness(){
   const noop=()=>{},ctx=new Proxy({createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(t,k)=>t[k]||noop,set:(t,k,v)=>(t[k]=v,true)});
   function elem(id){return {id,tagName:id==="sgCanvas"?"CANVAS":"BUTTON",children:[],hidden:false,clientWidth:960,clientHeight:500,style:{},dataset:{},getContext:()=>ctx,addEventListener:noop,setAttribute:noop,focus:noop,blur:noop,querySelector(){return this.children[0]},replaceChildren(){this.children=[]},append(...b){this.children.push(...b)},classList:{add:noop,remove:noop,toggle:noop}}}
   const get=id=>elements[id]??=elem(id);let seed=1978;const math=Object.create(Math);math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  const sandbox={document:{getElementById:get,createElement:()=>elem("button"),addEventListener:noop},window:{},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},Image:class{},requestAnimationFrame:()=>1,cancelAnimationFrame:noop,performance:{now:()=>clock},devicePixelRatio:1,addEventListener:(k,fn)=>{listeners[k]=fn},setTimeout:f=>(timeout=f,1),clearTimeout:noop,Math:math,location:{},console,fetch:async()=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(__dirname,"../dist/sponge-species-info.json"),"utf8"))})};
+  const sandbox={getComputedStyle:()=>({fontFamily:"sans-serif"}),document:{getElementById:get,createElement:()=>elem("button"),addEventListener:noop},window:{},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},Image:class{},requestAnimationFrame:()=>1,cancelAnimationFrame:noop,performance:{now:()=>clock},devicePixelRatio:1,addEventListener:(k,fn)=>{listeners[k]=fn},setTimeout:f=>(timeout=f,1),clearTimeout:noop,Math:math,location:{},console,fetch:async()=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(__dirname,"../dist/sponge-species-info.json"),"utf8"))})};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../dist/sponge-species.js"),"utf8"),sandbox);
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../dist/sponge-questions.js"),"utf8"),sandbox);
   let s=fs.readFileSync(path.join(__dirname,"../dist/sponge-game.js"),"utf8");
-  s=s.replace("window.spongeRun={open,close};",`window.spongeRun={open,close,start,jump,setDuck,catchNet,netPose,checkCatch,askQuestion,answerQuestion,hitsCoral,createObstacle,tickQuiz,step,tickCapture,difficulty,maybeAdvance,tickTransition,catchFish,finish,openSpecies,stages,species,coralTypes,fishY,netTouches,netPolygon,loseHeart,
-    state:()=>({phase,score,bonus,obstacles,swing,ground,playerX,speed,spawn,elapsed,elevation,velocity,down,currentQuestion,captureFx,stageIndex,stageElapsed,catches,transition,hearts,currentEncounter,damageFlash}),
+  s=s.replace("window.spongeRun={open,close};",`window.spongeRun={open,close,start,jump,setDuck,catchNet,netPose,checkCatch,askQuestion,answerQuestion,hitsCoral,createObstacle,tickQuiz,step,tickCapture,difficulty,maybeAdvance,catchFish,finish,openSpecies,stages,species,coralTypes,fishY,netTouches,netPolygon,loseHeart,
+    state:()=>({phase,score,bonus,obstacles,swing,ground,playerX,speed,spawn,elapsed,elevation,velocity,down,currentQuestion,captureFx,stageIndex,stageElapsed,catches,stageAge,hearts,currentEncounter,damageFlash}),
     setObstacles:o=>obstacles=o,setClock:t=>{stageElapsed=t;speed=Math.min(stages[stageIndex].max,stages[stageIndex].speed+t*stages[stageIndex].accel)},setSwing:n=>{swing=n;caughtThisSwing=false},setSpawn:n=>spawn=n,setScore:n=>{score=n;bonus=n-Math.floor(distance/13)},setStage:n=>{stageIndex=n;stageElapsed=0;speed=stages[n].speed;spawnCount=0;previousKind="";lastFish="";sameKind=0}};`);
   vm.runInNewContext(s,sandbox);
   return {g:sandbox.window.spongeRun,advance:ms=>{clock+=ms;return clock},runTimeout:()=>timeout(),key:(key,code)=>listeners.keydown({key,code,preventDefault:noop,target:{tagName:"CANVAS"}}),get,storage};
@@ -46,19 +46,23 @@ assert.equal(g.state().hearts,5);
 g.setSwing(0);st=g.state();const idle=g.netPose(),passive=makeFish(idle);assert(g.netTouches(passive,idle,idle));
 g.setObstacles([passive,{...passive,x:st.playerX,clearance:20}]);for(let i=0;i<20;i++)g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,5);assert.equal(g.state().bonus,1010);
 g.askQuestion(f);h.advance(350);g.answerQuestion((g.state().currentQuestion.correct+1)%4);assert.equal(g.state().hearts,4);assert.equal(g.state().bonus,1010);h.runTimeout();assert.equal(g.state().phase,"playing");
-// 제한 시간 10초: 9.9초까지는 기다리고, 넘기면 오답과 같다(하트 −1, 정답 표시 뒤 이어 달리기).
-{const k=harness(),q=k.g;q.open();q.start();q.setSpawn(1e9);q.askQuestion(f);q.tickQuiz(k.advance(9900));assert.equal(q.state().hearts,5);assert.equal(k.get("sgTime").textContent,"1");
-q.tickQuiz(k.advance(150));assert.equal(q.state().hearts,4);assert.equal(k.get("sgTime").textContent,"0");q.answerQuestion(q.state().currentQuestion.correct);assert.equal(q.state().bonus,0);k.runTimeout();assert.equal(q.state().phase,"playing");
+// 제한 시간은 스테이지마다 10·15·20초: 끝나기 0.1초 전까지는 기다리고, 넘기면 오답과 같다(하트 −1, 정답 표시 뒤 이어 달리기).
+for(const [stage,sec] of [[0,10],[1,15],[2,20]]){const k=harness(),q=k.g;q.open();q.start();q.setStage(stage);q.setSpawn(1e9);q.askQuestion(f);assert.equal(k.get("sgTime").textContent,String(sec));q.tickQuiz(k.advance(sec*1000-100));assert.equal(q.state().hearts,5);assert.equal(k.get("sgTime").textContent,"1");
+q.tickQuiz(k.advance(150));assert.equal(q.state().hearts,4);assert.equal(k.get("sgTime").textContent,"0");q.answerQuestion(q.state().currentQuestion.correct);assert.equal(q.state().bonus,0);k.runTimeout();assert.equal(q.state().phase,"playing");}
+{const k=harness(),q=k.g;q.open();q.start();
 for(const s of [0,1,2]){q.setStage(s);q.askQuestion(f);assert.equal(q.state().currentQuestion.stage,s);k.advance(400);q.answerQuestion(q.state().currentQuestion.correct);k.runTimeout();}
-console.log("PASS — 10 second limit counts as wrong once, question level follows the stage");}
+console.log("PASS — 10/15/20 second limits count as wrong once, question level follows the stage");}
 // Same obstacle is removed, so subsequent ticks don't deduct more hearts.
 g.step(1/120);assert.equal(g.state().hearts,4);
-g.setScore(9999);assert(!g.maybeAdvance());g.setScore(10000);assert(g.maybeAdvance());assert.equal(g.state().transition.house,"rock");
-for(let i=0;i<52;i++)g.tickTransition(h.advance(60));assert.equal(g.state().stageIndex,1);assert.equal(g.state().speed,425);assert.equal(g.state().hearts,4);
-g.setScore(19999);assert(!g.maybeAdvance());g.setScore(20000);assert(g.maybeAdvance());assert.equal(g.state().transition.house,"pineapple");
-for(let i=0;i<52;i++)g.tickTransition(h.advance(60));assert.equal(g.state().stageIndex,2);assert.equal(g.state().speed,540);assert.equal(g.state().hearts,4);
+// 다음 스테이지: 멈추지 않고 달리는 채로 넘어가고, 앞에 있던 산호도 그대로, 속도는 서서히 오른다.
+for(const [next,target,base] of [[1,10000,425],[2,20000,540]]){
+  g.setSpawn(1e9);g.setObstacles([{kind:"coral",type:"goldtube",x:5000,w:50,h:60}]);const before=g.state().speed;g.setScore(target-1);assert(!g.maybeAdvance());g.setScore(target);assert(g.maybeAdvance());
+  assert.equal(g.state().stageIndex,next);assert.equal(g.state().phase,"playing");assert.equal(g.state().obstacles.length,1);assert.equal(g.state().hearts,4);
+  let v=before;for(let i=0;i<240;i++){g.step(1/120);assert(g.state().speed>=v-.001&&g.state().speed-v<3);v=g.state().speed;}assert(v>=base);
+}
+g.setObstacles([]);
 g.setScore(99999);assert(!g.maybeAdvance());
-console.log("PASS — Z, active catch quiz +1000+species reward once, no automatic catch, life persists across both houses");
+console.log("PASS — Z, active catch quiz +1000+species reward once, no automatic catch, running on into stages 2 and 3 with the same hearts");
 
 const c=harness(),a=c.g;a.open();a.start();a.setSpawn(1e9);let ss=a.state();
 const contact={kind:"fish",name:"clown",x:ss.playerX,w:76,h:45,clearance:65,wave:0,bob:0};

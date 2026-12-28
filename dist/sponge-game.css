@@ -46,6 +46,7 @@
 #spongeGame .sg-goal{font-size:12px;font-weight:700;margin-top:7px}
 #spongeGame .sg-progress-track{height:6px;border-radius:9px;background:#173e4840;overflow:hidden;margin-top:6px;max-width:220px}
 #spongeGame #sgProgress{height:100%;background:#f6e27c;border-radius:9px;transition:width .2s linear}
+#spongeGame .sg-top,#spongeGame .sg-stage-info,#spongeGame .sg-name,#spongeGame .sg-scorebox small{transition:color .5s .2s}
 #spongeGame[data-depth="2"] .sg-top,#spongeGame[data-depth="3"] .sg-top{color:#f5fbfb}
 #spongeGame[data-depth="2"] .sg-stage-info,#spongeGame[data-depth="3"] .sg-stage-info,#spongeGame[data-depth="2"] .sg-scorebox small,#spongeGame[data-depth="3"] .sg-scorebox small{color:#e9faff}
 #spongeGame[data-depth="2"] .sg-name,#spongeGame[data-depth="3"] .sg-name{color:#f5fbff;text-shadow:0 2px 3px #072143}

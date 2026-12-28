@@ -1,7 +1,7 @@
 // 인터넷이 끊겼을 때만 일하는 도우미. 평소에는 늘 인터넷에서 새로 받으므로 사이트 수정이 늦게 보이는 일이 없다.
 // 2026-12-28 사용자 "인터넷 끊겼을 때도 스폰지밥 게임으로" → offline.html과 스폰지밥 게임 파일(약 3.3MB)만 저장한다.
 // offline.html을 고치거나 게임 파일을 더하고 뺄 때는 BOX 이름의 숫자를 올린다.
-const BOX = "okpokp-offline-v9", PAGE = "/offline.html";
+const BOX = "okpokp-offline-v10", PAGE = "/offline.html";
 const FILES = [PAGE,
   "/sponge-animal-angler.png",
   "/sponge-animal-clown.jpg",
@@ -41,7 +41,6 @@ const FILES = [PAGE,
   "/sponge-run-player.webp",
   "/sponge-species-info.json",
   "/sponge-species.js",
-  "/sponge-stage-houses.webp",
 ];
 // 서버가 /offline.html을 /offline으로 넘겨 주는 경우, 넘겨받은 응답은 화면으로 못 쓰므로 새 응답으로 다시 담는다
 const keep = async (path, res) => { if (res.status === 200) await (await caches.open(BOX)).put(path, new Response(await res.blob(), { headers: { "Content-Type": res.headers.get("Content-Type") || "" } })); };
