@@ -9,8 +9,9 @@ function harness(){
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../dist/sponge-species.js"),"utf8"),sandbox);
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../dist/sponge-questions.js"),"utf8"),sandbox);
   let s=fs.readFileSync(path.join(__dirname,"../dist/sponge-game.js"),"utf8");
+  assert.match(s,/const STAGE_STEP=\d+;/);s=s.replace(/const STAGE_STEP=\d+;/,"const STAGE_STEP=10000;"); // 테스트용으로 낮춰 두어도 규칙은 10000점으로 검사
   s=s.replace("window.spongeRun={open,close};",`window.spongeRun={open,close,start,jump,setDuck,catchNet,netPose,checkCatch,askQuestion,answerQuestion,hitsCoral,createObstacle,tickQuiz,step,tickCapture,difficulty,maybeAdvance,catchFish,finish,openSpecies,stages,species,coralTypes,fishY,netTouches,netPolygon,loseHeart,
-    state:()=>({phase,score,bonus,obstacles,swing,ground,playerX,speed,spawn,elapsed,elevation,velocity,down,currentQuestion,captureFx,stageIndex,stageElapsed,catches,stageAge,hearts,currentEncounter,damageFlash}),
+    state:()=>({phase,score,bonus,obstacles,swing,ground,playerX,speed,spawn,elapsed,elevation,velocity,down,currentQuestion,captureFx,stageIndex,stageElapsed,stageStartScore,catches,stageAge,hearts,currentEncounter,damageFlash}),
     setObstacles:o=>obstacles=o,setClock:t=>{stageElapsed=t;speed=Math.min(stages[stageIndex].max,stages[stageIndex].speed+t*stages[stageIndex].accel)},setSwing:n=>{swing=n;caughtThisSwing=false},setSpawn:n=>spawn=n,setScore:n=>{score=n;bonus=n-Math.floor(distance/13)},setStage:n=>{stageIndex=n;stageElapsed=0;speed=stages[n].speed;spawnCount=0;previousKind="";lastFish="";sameKind=0}};`);
   vm.runInNewContext(s,sandbox);
   return {g:sandbox.window.spongeRun,advance:ms=>{clock+=ms;return clock},runTimeout:()=>timeout(),key:(key,code)=>listeners.keydown({key,code,preventDefault:noop,target:{tagName:"CANVAS"}}),get,storage};
@@ -55,9 +56,9 @@ console.log("PASS — 10/15/20 second limits count as wrong once, question level
 // Same obstacle is removed, so subsequent ticks don't deduct more hearts.
 g.step(1/120);assert.equal(g.state().hearts,4);
 // 다음 스테이지: 멈추지 않고 달리는 채로 넘어가고, 앞에 있던 산호도 그대로, 속도는 서서히 오른다.
-for(const [next,target,base] of [[1,10000,425],[2,20000,540]]){
+for(const [next,base] of [[1,425],[2,540]]){const target=g.state().stageStartScore+10000;
   g.setSpawn(1e9);g.setObstacles([{kind:"coral",type:"goldtube",x:5000,w:50,h:60}]);const before=g.state().speed;g.setScore(target-1);assert(!g.maybeAdvance());g.setScore(target);assert(g.maybeAdvance());
-  assert.equal(g.state().stageIndex,next);assert.equal(g.state().phase,"playing");assert.equal(g.state().obstacles.length,1);assert.equal(g.state().hearts,4);
+  assert.equal(g.state().stageIndex,next);assert.equal(h.get("sgStage").textContent,["","Stage 2 중간 수심","Stage 3 깊은 수심"][next]);assert.equal(h.get("sgGoal").textContent,["","0/10000","마지막 스테이지"][next]);assert.equal(g.state().phase,"playing");assert.equal(g.state().obstacles.length,1);assert.equal(g.state().hearts,4);
   let v=before;for(let i=0;i<240;i++){g.step(1/120);assert(g.state().speed>=v-.001&&g.state().speed-v<3);v=g.state().speed;}assert(v>=base);
 }
 g.setObstacles([]);

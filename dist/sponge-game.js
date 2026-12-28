@@ -7,7 +7,7 @@
   // 게임 화면 뼈대. 2026-12-28 사용자 "인터넷 끊겼을 때도 스폰지밥 게임으로" → index.html과 offline.html이 같이 쓰도록 여기 한 곳에만 둔다.
   if (!el("spongeGame")) document.body.insertAdjacentHTML("beforeend", `<section id="spongeGame" role="dialog" aria-modal="true" aria-label="바닷속 수학 달리기" hidden>
   <div class="sg-stage"><canvas id="sgCanvas" tabindex="-1" aria-label="산호를 피하고 해양생물을 그물로 잡아 수학 퀴즈 풀기"></canvas></div>
-  <header class="sg-top"><div class="sg-stage-info"><div class="sg-name" id="sgStage">1/3 · 얕은 수심</div><div class="sg-depth" id="sgDepth">0–200 m</div><div class="sg-goal" id="sgGoal"></div><div class="sg-progress-track"><div id="sgProgress"></div></div></div><div class="sg-scorebox"><div id="sgHearts" class="sg-hearts" role="img" aria-label="남은 하트 5개 / 5개"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div><div><small>점수</small><strong id="sgScore">0</strong></div><div><small>최고 기록</small><strong id="sgBest">0</strong></div><button id="sgClose" class="sg-close" aria-label="게임 닫고 교실로 돌아가기">×</button></div></header>
+  <header class="sg-top"><div class="sg-stage-info"><div class="sg-name" id="sgStage">Stage 1 얕은 수심</div><div class="sg-progress-track"><div id="sgProgress"></div><span id="sgGoal"></span></div></div><div class="sg-scorebox"><div id="sgHearts" class="sg-hearts" role="img" aria-label="남은 하트 5개 / 5개"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div><div><small>점수</small><strong id="sgScore">0</strong></div><div><small>최고 기록</small><strong id="sgBest">0</strong></div><button id="sgClose" class="sg-close" aria-label="게임 닫고 교실로 돌아가기">×</button></div></header>
   <a class="sg-credits" href="sponge-photo-credits.html" target="_blank" rel="noopener">사진 출처</a>
   <div id="sgMessage" class="sg-message" tabindex="-1" aria-live="polite"><h2 id="sgTitle">바닷속 수학 달리기</h2><p id="sgHint"></p><section id="sgRank" class="sg-collection sg-rank" hidden></section><section id="sgCollection" class="sg-collection" hidden></section><button id="sgStart" class="sg-start">시작하기</button></div>
   <div id="sgQuiz" class="sg-quiz" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sgQuestion" hidden>
@@ -29,14 +29,16 @@
   const species=window.spongeSpecies, byId=Object.fromEntries(species.map(s=>[s.id,s]));
   // 2026-12-28 사용자 "실제 크기에 비례해서": 실제로는 범고래가 흰동가리의 60배가 넘어 그대로는 화면에 못 담는다. 크기 순서는 지키고 차이만 눌러서(약 4.5배) 보여 준다.
   for(const s of species){const ratio=s.h/s.w,long=48*(s.size/.1)**.36;s.w=long/Math.max(1,ratio);s.h=s.w*ratio;} // 세로로 긴 그림(개복치)은 세로가 기준
-  // 2026-12-28 사용자 "10000점 기준으로 다음 스테이지": target = 다음 바다로 가는 누적 점수
+  // 2026-12-28 사용자 "10000점 기준으로 다음 스테이지": 한 스테이지에서 이만큼 모으면 다음으로 간다.
+  // 2026-12-29 사용자 "테스트하기 쉽게 지금은 100점만 쌓아도 통과": 테스트가 끝나면 10000으로 되돌린다.
+  const STAGE_STEP=100;
   const QUIZ_CHANCE=.3; // 사용자 "문제 나오는 확률 30%로"(2026-12-28, 전에는 40%): 나머지는 잡으면 바로 생물 점수, 몸에 닿으면 그냥 지나감
   // time = 문제 푸는 제한 시간(초). 2026-12-29 사용자 "10초", 이어서 "중간은 15초 심화는 20초". 넘기면 오답과 같다
   const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
   const stages=[
-    {name:"얕은 수심",time:10,depth:"0–200 m",target:10000,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.62},
-    {name:"중간 수심",time:15,depth:"200–1,000 m",target:20000,speed:425,max:520,accel:5.0,gap:[.82,1.08],fish:.64},
-    {name:"깊은 수심",time:20,depth:"수심 1,000 m+",target:null,speed:540,max:680,accel:6.0,gap:[.71,.95],fish:.66}
+    {name:"얕은 수심",time:10,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.62},
+    {name:"중간 수심",time:15,speed:425,max:520,accel:5.0,gap:[.82,1.08],fish:.64},
+    {name:"깊은 수심",time:20,speed:540,max:680,accel:6.0,gap:[.71,.95],fish:.66}
   ];
   // 사용자가 보내 준 애니메이션 참조 이미지의 실제 픽셀만 사용한다.
   // 두 개의 원본 스프라이트 시트 + 열한 개의 독립 실루엣. 다른 게임 에셋을 재현하지 않는다.
@@ -182,7 +184,7 @@
   function open(){
     if(phase!=="closed")return;
     phase="ready";reset();game.hidden=false;
-    showMessage("바닷속 수학 달리기","산호는 피하고, 해양생물은 Z로 잡아 봐!\n느낌표(!) 생물은 못 잡으면 덤벼들어\n가끔 나오는 수학 문제는 정답 +1,000점\n제한 시간은 스테이지마다 10초 · 15초 · 20초\n10,000점마다 다음 스테이지","시작하기");
+    showMessage("바닷속 수학 달리기","산호는 피하고, 해양생물은 Z로 잡아 봐!\n느낌표(!) 생물은 못 잡으면 덤벼들어\n가끔 나오는 수학 문제는 정답 +1,000점\n제한 시간은 스테이지마다 10초 · 15초 · 20초\n"+STAGE_STEP.toLocaleString("ko-KR")+"점마다 다음 스테이지","시작하기");
     loadAssets();resize();startButton.focus({preventScroll:true});
   }
   function close(){
@@ -210,12 +212,11 @@
     hearts=Math.max(0,hearts-amount);damageFlash=HURT_TIME;updateHearts();
   }
   function updateStage(){
-    const st=stages[stageIndex],next=st.target;
+    const final=stageIndex===stages.length-1,got=Math.min(STAGE_STEP,score-stageStartScore);
     const key=stageIndex+":"+stageStartScore+":"+score;if(lastHud===key)return;lastHud=key;
-    el("sgStage").textContent=(stageIndex+1)+"/3 · "+st.name;
-    el("sgDepth").textContent=st.depth;
-    el("sgGoal").textContent=next===null?"최종 수심 · 최고 기록 도전":Math.max(0,next-score).toLocaleString("ko-KR")+"점 후 다음 바다";
-    el("sgProgress").style.width=(next===null?100:clamp((score-stageStartScore)/(next-stageStartScore||1),0,1)*100)+"%";
+    el("sgStage").textContent="Stage "+(stageIndex+1)+" "+stages[stageIndex].name;
+    el("sgGoal").textContent=final?"마지막 스테이지":got+"/"+STAGE_STEP; // 스테이지마다 0부터 다시 찬다
+    el("sgProgress").style.width=(final?100:got/STAGE_STEP*100)+"%";
     game.dataset.depth=String(stageIndex+1);
   }
   function saveCatchRecord(){
@@ -268,7 +269,7 @@
   const difficulty=()=>clamp((speed-stages[stageIndex].speed)/(stages[stageIndex].max-stages[stageIndex].speed),0,1);
   // 2026-12-29 사용자 "10000점 모이면 자연스럽게 이동": 멈추거나 집에 들어가는 장면 없이 달리는 채로 물빛과 속도만 서서히 바뀐다.
   function maybeAdvance(){
-    const st=stages[stageIndex];if(phase!=="playing"||st.target===null||score<st.target)return false;
+    if(phase!=="playing"||stageIndex===stages.length-1||score-stageStartScore<STAGE_STEP)return false;
     stageIndex++;stageElapsed=0;stageStartScore=score;stageAge=0;enterSpeed=speed;updateStage();return true;
   }
   const lerp=(a,b,t)=>a+(b-a)*t;
