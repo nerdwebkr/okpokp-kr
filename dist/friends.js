@@ -7,20 +7,21 @@ const still = matchMedia("(prefers-reduced-motion:reduce)");
 
 // ───────── 누르는 자리 [왼쪽%, 위%, 너비%, 높이%]: 뒷벽·앞벽 그림 기준. 반짝임 그림(glow-*.webp)을 만드는 art/friends.py의 HOTS와 같은 값 ─────────
 const HOTS = {
-  faker: { wall: "front", at: [69.4, 52.6, 7, 17], go: "quote", label: "공부 명언 보기" },
+  faker: { wall: "front", at: [69.4, 52.6, 7, 17], act: speak, label: "공부 명언 듣기" },
+  bunny: { wall: "front", at: [35.6, 52.2, 9.8, 17], go: "month", label: "이달의 학생 보기" },
   teacher: { wall: "front", at: [62.4, 40.6, 7.2, 19.4], go: "contact", label: "강사 연락처 보기" },
   cat: { wall: "back", at: [7, 64.5, 15.6, 27.5], act: meow, label: "고양이 울음소리 듣기" },
   man: { wall: "back", at: [21.6, 41, 11.7, 18.4], act: welcome, label: "어서오삼 아저씨 인사 듣기" },
   burger: { wall: "back", at: [37, 52, 11, 18], go: "event", label: "이벤트 일정 보기" },
   monkey: { wall: "back", at: [52.6, 49.5, 8.4, 26], go: "ask", label: "질문게시판 열기" },
   bart: { wall: "back", at: [67.4, 50.8, 5.3, 15.4], go: "doodle", label: "그림 낙서장 열기" },
-  chiikawa: { wall: "back", at: [78.6, 65, 16.6, 24.5], go: "month", label: "이달의 학생과 자유게시판 열기" },
+  chiikawa: { wall: "back", at: [78.6, 65, 16.6, 24.5], go: "free", label: "자유게시판 열기" },
   ant: { wall: "back", at: [22.8, 84.5, 5, 10.5], go: "dodge", label: "별 피하기 게임 열기" },
 };
 // 왼쪽 위 메뉴: 앞자리와 뒷자리에 있는 것들 (2026-12-29 사용자 "rumegrecords.com처럼 왼쪽 위에 카테고리명 넣고 누르면 해당 아이콘 반짝이게"). [반짝일 것, 이름]
 const MENU = {
-  front: [["doc:reviews", "수강후기"], ["doc:curriculum", "1년 커리큘럼"], ["doc:teacher", "강사 소개"], ["doc:method", "수업방식"], ["proj", "영상 수업"], ["teacher", "연락처"], ["faker", "공부 명언"], ["sponge", "바닷속 게임"]],
-  back: [["chiikawa", "이달의 학생 · 자유게시판"], ["monkey", "질문게시판"], ["burger", "이벤트 일정"], ["bart", "그림 낙서장"], ["ant", "별 피하기 게임"], ["cat", "야옹"], ["man", "어서오삼"]],
+  front: [["doc:reviews", "수강후기"], ["doc:curriculum", "1년 커리큘럼"], ["doc:teacher", "강사 소개"], ["doc:method", "수업방식"], ["proj", "영상 수업"], ["teacher", "연락처"], ["bunny", "이달의 학생"], ["faker", "공부 명언"], ["sponge", "바닷속 게임"]],
+  back: [["chiikawa", "자유게시판"], ["monkey", "질문게시판"], ["burger", "이벤트 일정"], ["bart", "그림 낙서장"], ["ant", "별 피하기 게임"], ["cat", "야옹"], ["man", "어서오삼"]],
 };
 
 // ───────── 제자리에서 소리 내는 친구 ─────────
@@ -28,8 +29,8 @@ function pop(btn, text, cls, ms) {                                   // 머리 �
   btn.querySelector(".say")?.remove(); const e = make("span", "say " + cls, text); btn.append(e); clearTimeout(btn.sayT); btn.sayT = setTimeout(() => e.remove(), ms);
 }
 let meowing;
-function meow(btn) {                                                 // 소리: "Maullido de gata hembra joven" George Miquilena, CC0 (commons.wikimedia.org)
-  meowing ||= new Audio("meow.mp3"); meowing.currentTime = 0; meowing.play().catch(() => {}); pop(btn, "🔊", "sound", 1500);
+function meow(btn) {                                                 // 소리: 2026-12-29 사용자가 준 "고양이 울음소리.mp3"에서 소리가 시작되는 곳부터 1초
+  meowing ||= new Audio("meow.mp3?v=20261229-36"); meowing.currentTime = 0; meowing.play().catch(() => {}); pop(btn, "🔊", "sound", 1500);
 }
 function welcome(btn) {                                              // 음성: 기기에 있는 한국어 읽어 주기 목소리 (실제 인물의 목소리를 흉내 내지 않는다). 없으면 말풍선만
   pop(btn, "어서오삼~\n빨리오삼~", "talk", 3000);
@@ -37,23 +38,18 @@ function welcome(btn) {                                              // 음성: 
   const u = new SpeechSynthesisUtterance("어서 오삼! 빨리 오삼!"); u.lang = "ko-KR"; u.rate = 1.1; u.pitch = .85; const v = s.getVoices().find(v => v.lang.replace("_", "-").startsWith("ko")); if (v) u.voice = v; s.speak(u);
 }
 
-// ───────── 그림 낙서장: 그림은 이 화면 안에서만 있고, 저장하면 보는 사람의 기기에만 남는다 ─────────
-let strokes = [];
-function doodle(root) {
-  const pen = { c: "#1f1b17", w: 5 }, bar = make("div", "tools"), cv = make("canvas"), g = cv.getContext("2d"); let cur = null;
-  cv.width = 1200; cv.height = 750; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "손가락이나 마우스로 그림을 그리는 칸");
-  const line = s => { g.strokeStyle = s.c; g.lineWidth = s.w; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(...s.p[0]); if (s.p.length === 1) g.lineTo(s.p[0][0] + .1, s.p[0][1]); for (let i = 1; i < s.p.length; i++) { const [a, b] = s.p[i - 1], [x, y] = s.p[i]; g.quadraticCurveTo(a, b, (a + x) / 2, (b + y) / 2); } if (s.p.length > 1) g.lineTo(...s.p.at(-1)); g.stroke(); };
-  const draw = () => { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); strokes.forEach(line); };
-  const pick = (group, b) => { bar.querySelectorAll(`[data-g=${group}]`).forEach(x => x.setAttribute("aria-pressed", x === b)); };
-  const tool = (group, label, on, fn) => { const b = make("button"); b.type = "button"; b.dataset.g = group; b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", on); b.onclick = () => { fn(); pick(group, b); }; bar.append(b); return b; };
-  for (const [c, n] of [["#1f1b17", "먹색"], ["#d8483c", "빨강"], ["#e3a51a", "노랑"], ["#3f8f5b", "초록"], ["#2c6d9e", "파랑"], ["#ffffff", "지우개"]]) tool("c", n, c === pen.c, () => { pen.c = c; }).append(c === "#ffffff" ? make("span", "", "지우개") : Object.assign(make("i"), { style: `background:${c}` }));
-  for (const [w, n] of [[5, "가늘게"], [12, "보통"], [28, "굵게"]]) tool("w", n, w === pen.w, () => { pen.w = w; }).append(Object.assign(make("u"), { style: `height:${Math.max(2, w / 2.6)}px` }));
-  for (const [n, fn] of [["되돌리기", () => { strokes.pop(); draw(); }], ["모두 지우기", () => { strokes = []; draw(); }], ["그림 저장", () => cv.toBlob(b => { const a = make("a"); a.href = URL.createObjectURL(b); a.download = "낙서.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); })]]) { const b = make("button", "word", n); b.type = "button"; b.onclick = fn; bar.append(b); }
-  const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.width, (e.clientY - r.top) / r.height * cv.height]; };
-  cv.onpointerdown = e => { if (cur) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { id: e.pointerId, c: pen.c, w: pen.w, p: [at(e)] }; strokes.push(cur); draw(); };
-  cv.onpointermove = e => { if (cur?.id !== e.pointerId) return; for (const x of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) cur.p.push(at(x)); draw(); };
-  cv.onpointerup = cv.onpointercancel = e => { if (cur?.id === e.pointerId) cur = null; };
-  root.replaceChildren(bar, cv); draw();
+// 명언: 머리 위 말풍선에 하나만 (2026-12-29 사용자 "말풍선 안에 랜덤으로 … 다른 명언 클릭 그런 건 필요 없어"). 사진 속 사람이 한 말로 오해하지 않게 출처를 작게 적는다
+let lastQuote = -1;
+function speak(btn) {
+  let i; do i = Math.floor(Math.random() * QUOTES.length); while (i === lastQuote && QUOTES.length > 1); lastQuote = i;
+  btn.querySelector(".bubble")?.remove(); const e = make("div", "bubble"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); e.setAttribute("role", "status"); e.append(svg, make("p", "", QUOTES[i][0]), make("small", "", QUOTES[i][1])); btn.append(e);
+  const r = btn.getBoundingClientRect(), k = r.width / btn.offsetWidth || 1, w = e.offsetWidth, h = e.offsetHeight, tail = 34, head = btn.offsetWidth * .36;   // head = 버튼 왼쪽에서 머리 한가운데까지
+  const x = Math.max((10 - r.left) / k, Math.min(head - 24, (innerWidth - 10 - r.left) / k - w)), t = Math.max(8, Math.min(w - 8, head - x)), flip = t > w * .6, R = Math.min(34, h / 2.2);   // 화면 밖으로 안 나가게 옮기고, 꼬리는 늘 머리를 가리킴
+  Object.assign(e.style, { left: x + "px", top: -h - tail - 2 + "px" }); const a = Math.max(R, Math.min(w - R - 46, flip ? t - 62 : t + 16)), b = a + 46;
+  const d = `M${R} 1H${w - R}Q${w - 1} 1 ${w - 1} ${R}V${h - R}Q${w - 1} ${h} ${w - R} ${h}H${b}` + (flip ? `Q${b + 2} ${h + 8} ${t + 2} ${h + tail - 3}Q${t} ${h + tail} ${t - 4} ${h + tail - 3}Q${a + 14} ${h + 6} ${a - 6} ${h}` : `Q${b - 14} ${h + 6} ${t + 4} ${h + tail - 3}Q${t} ${h + tail} ${t - 2} ${h + tail - 3}Q${a - 2} ${h + 8} ${a} ${h}`) + `H${R}Q1 ${h} 1 ${h - R}V${R}Q1 1 ${R} 1Z`;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h + tail}`); Object.assign(svg.style, { width: w + "px", height: h + tail + "px" }); svg.setAttribute("aria-hidden", "true");   // 사진처럼 볼록한 흰 말풍선: 안쪽 가장자리만 어둡게
+  svg.innerHTML = `<defs><linearGradient id="bbA" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".3" stop-color="#f3f3f3"/><stop offset="1" stop-color="#ededed"/></linearGradient><clipPath id="bbB"><path d="${d}"/></clipPath><filter id="bbC" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="4"/></filter></defs><path d="${d}" fill="url(#bbA)"/><g clip-path="url(#bbB)"><path d="${d}" fill="none" stroke="#4a4a4a" stroke-width="9" opacity=".75" filter="url(#bbC)" transform="translate(-1 2)"/><path d="${d}" fill="none" stroke="#fff" stroke-width="7" opacity=".9" filter="url(#bbC)" transform="translate(-5 5)"/></g><path d="${d}" fill="none" stroke="#fff" stroke-width="2"/>`;
+  clearTimeout(btn.sayT); btn.sayT = setTimeout(() => e.remove(), 9000);
 }
 
 // ───────── 별 피하기: 앤트맨을 움직여 날아오는 별을 피한다. 1초에 10점 ─────────
@@ -107,28 +103,20 @@ function dodge(root) {
 }
 
 // ───────── 창 내용 ─────────
-let lastQuote = -1;
 const PALS = {
-  quote: { title: "공부 명언", open(root) {
-    const q = make("blockquote"), by = make("p", "by"), b = make("button", "line-btn", "다른 명언"); b.type = "button";
-    b.onclick = () => { let i; do i = Math.floor(Math.random() * QUOTES.length); while (i === lastQuote && QUOTES.length > 1); lastQuote = i; q.textContent = QUOTES[i][0]; by.textContent = QUOTES[i][1]; }; b.onclick(); root.setAttribute("aria-live", "polite"); root.replaceChildren(q, by, b);
-  } },
   contact: { title: "오케이박 연락처", open(root) {
     const c = BOARD.contact, dl = make("dl", "rows");
     for (const [name, text, href] of [["유튜브", c.youtube, CHANNEL], ["인스타그램", c.instagram && "@" + c.instagram, "https://www.instagram.com/" + c.instagram], ["전화", c.phone, "tel:" + c.phone], ["이메일", c.email, "mailto:" + c.email], ["학원", c.academy], ["위치", c.address]]) {
       const dd = make("dd"); if (text && href) { const a = make("a", "", text); a.href = href; if (href.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; } dd.append(a); } else { dd.textContent = text || "준비 중"; if (!text) dd.className = "soon"; } dl.append(make("dt", "", name), dd);
     } root.replaceChildren(dl);
   } },
-  month: { title: "이달의 학생 · 자유게시판", keep: true, open(root) {
-    const tabs = make("div", "tabs"), body = make("div"), show = { "이달의 학생"() {
-      const m = STUDENT_OF_MONTH, box = make("div", "month"); if (m.photo) { const i = make("img"); i.src = m.photo; i.alt = ""; box.append(i); } else box.append(make("div", "frame")); box.append(make("h3", "", m.name || " "), make("p", "", m.text || "아직 선정된 학생이 없습니다.")); body.replaceChildren(box);
-    }, "자유게시판"() { openBoard(body, "free"); } };
-    tabs.setAttribute("role", "tablist"); for (const k of Object.keys(show)) { const b = make("button", "", k); b.type = "button"; b.setAttribute("role", "tab"); b.onclick = () => { [...tabs.children].forEach(x => x.setAttribute("aria-selected", x === b)); show[k](); }; tabs.append(b); }
-    root.replaceChildren(tabs, body); tabs.firstChild.onclick();
+  month: { title: "이달의 학생", open(root) {
+    const m = STUDENT_OF_MONTH, box = make("div", "month"); if (m.photo) { const i = make("img"); i.src = m.photo; i.alt = ""; box.append(i); } else box.append(make("div", "frame")); box.append(make("h3", "", m.name || " "), make("p", "", m.text || "아직 선정된 학생이 없습니다.")); root.replaceChildren(box);
   } },
+  free: { title: "자유게시판", keep: true, open(root) { openBoard(root, "free"); } },
   event: { title: "이벤트 일정", open(root) { const dl = make("dl", "rows"); for (const [d, t] of EVENTS) dl.append(make("dt", "", d), make("dd", "", t)); root.replaceChildren(EVENTS.length ? dl : make("p", "empty", "예정된 이벤트가 없습니다.")); } },
   ask: { title: "질문게시판", keep: true, open(root) { openBoard(root, "question"); } },
-  doodle: { title: "그림 낙서장", keep: true, open: doodle },
+  doodle: { title: "제목 없음 - 그림판", keep: true, open: root => openPaint(root), close: () => openPaint.close() },   // paint.js
   dodge: { title: "별 피하기", keep: true, only: true, open: dodge, close() { stopDodge?.(); } },   // keep = 바깥을 눌러도 안 닫힘, only = Esc로도 안 닫힘 (게임은 닫기 단추로만)
 };
 window.FRIENDS = { HOTS, MENU, PALS };

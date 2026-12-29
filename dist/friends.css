@@ -31,6 +31,11 @@
 .say.sound{font-size:max(30px,calc(var(--u)*4.4));line-height:1.1;animation:sound .3s ease-in-out 5 alternate}@keyframes sound{from{opacity:.35;scale:.85}to{opacity:1;scale:1.12}}
 .say.talk{margin-bottom:10px;padding:8px 15px;border:1px solid var(--ink);border-radius:18px;background:#fff;font-size:max(15px,calc(var(--u)*1.7));font-weight:600;line-height:1.35}
 .say.talk::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;margin-left:-5px;background:#fff;border:solid var(--ink);border-width:0 1px 1px 0;rotate:45deg}
+/* 명언 말풍선: 사용자가 준 흰 말풍선 사진처럼 (모양은 friends.js speak) */
+.bubble{position:absolute;z-index:6;width:max-content;max-width:min(330px,calc(100vw - 20px));padding:19px 26px 17px;pointer-events:none;text-align:center;color:#1f1b17;animation:bubble .28s cubic-bezier(.2,1.3,.4,1) both;filter:drop-shadow(0 3px 5px #0004)}
+.bubble svg{position:absolute;left:0;top:0;overflow:visible}.bubble p,.bubble small{position:relative;display:block;margin:0}.bubble p{font-size:17px;font-weight:600;line-height:1.5;text-wrap:balance}.bubble small{margin-top:3px;font-size:12.5px;color:#6b6356}
+@media(max-width:600px){.bubble{max-width:255px}}
+@keyframes bubble{from{opacity:0;scale:.9}}
 /* 창 */
 #palBox{background:rgba(31,27,23,.5);padding:16px}
 #pal{width:min(100%,520px);max-height:min(88vh,760px);display:flex;flex-direction:column;background:#fbfaf6;color:var(--ink);transform:translateY(14px);transition:transform .25s}.show #pal{transform:none}
@@ -41,11 +46,7 @@
 .line-btn{min-height:44px;padding:0 20px;border:1px solid var(--ink);font-weight:500}.line-btn:hover{background:var(--ink);color:#fbfaf6}.line-btn:disabled{opacity:.45}
 #pal .empty,#pal .soon{color:#6b6356}
 #pal .rows{display:grid;grid-template-columns:auto 1fr}#pal .rows>*{margin:0;padding:12px 0;border-bottom:1px solid #1f1b1726}#pal .rows dt{padding-right:26px;color:#6b6356;font-size:15px;white-space:nowrap}#pal .rows>:nth-last-child(-n+2){border:0}#pal .rows a{font-weight:600;text-underline-offset:4px;color:inherit}
-#pal[data-k=quote] #palB{text-align:center;padding:38px 30px 32px}#pal blockquote{margin:0;font-size:23px;font-weight:600;line-height:1.55;text-wrap:balance}#pal .by{margin:14px 0 28px;color:#6b6356;font-size:15px}
-#pal .tabs{display:flex;gap:22px;margin:-8px 0 18px}#pal .tabs button{min-height:44px;color:#6b6356;font-weight:500}#pal .tabs [aria-selected=true]{color:var(--ink);font-weight:600;box-shadow:0 -1px 0 var(--ink) inset}
 #pal .month{text-align:center}#pal .month .frame,#pal .month img{display:block;width:170px;height:210px;margin:0 auto 14px;border:1px solid var(--ink);object-fit:cover;background:#fff}#pal .month h3{min-height:1.5em;font-size:20px;font-weight:600}
-#pal[data-k=doodle]{width:min(100%,980px,calc((88vh - 190px)*1.6 + 52px));min-width:min(100%,300px)}#pal .tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:-8px 0 10px}#pal .tools button{min-width:40px;min-height:42px;display:grid;place-items:center;font-size:14px;font-weight:500;padding:0 6px;border-bottom:2px solid transparent}#pal .tools [aria-pressed=true]{border-color:var(--ink)}#pal .tools i{width:22px;height:22px;border-radius:50%}#pal .tools u{width:24px;border-radius:9px;background:var(--ink)}#pal .tools .word:hover{color:var(--red)}
-#pal[data-k=doodle] canvas{display:block;width:100%;aspect-ratio:1200/750;border:1px solid var(--ink);background:#fff;touch-action:none;cursor:crosshair}
 /* 별 피하기: 창 전체가 작은 정사각형. 위쪽 글씨와 ×는 경기장 위에 얹는다 */
 #pal[data-k=dodge]{position:relative;width:min(100%,88vh,440px);height:auto;aspect-ratio:1;background:#000;color:#f4f2ea;box-shadow:0 0 0 1px #f4f2ea45}#pal[data-k=dodge]>header{position:absolute;inset:0 0 auto auto;z-index:3;margin:0;padding:4px 4px 0 0;border:0}#pal[data-k=dodge] h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#pal[data-k=dodge] #palX{margin:0}#pal[data-k=dodge] #palX:hover{color:#ffb35a}
 #pal[data-k=dodge] #palB{position:relative;flex:1;min-height:0;padding:0;overflow:hidden}#pal[data-k=dodge] canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
@@ -56,5 +57,5 @@
 .dg-rank li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;min-height:33px;border-top:1px solid #f4f2ea2b;font-variant-numeric:tabular-nums}.dg-rank li.sg-rank-empty{display:block;padding:6px 0}.dg-rank li b{font-weight:600;text-align:center}.dg-rank li em{font-style:normal}.dg-rank li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dg-rank .me{color:#ffd95a}
 .dg-rank .medal{width:24px;aspect-ratio:16/20;font-size:0;background:url(sponge-medals.png) 0 0/300% 100% no-repeat;image-rendering:pixelated}.dg-rank .m2{background-position:50% 0}.dg-rank .m3{background-position:100% 0}
 .dg-rank .sg-rank-pages{display:flex;justify-content:center;gap:2px}.dg-rank .sg-rank-pages button{min-width:38px;height:40px}.dg-rank .sg-rank-pages [aria-current]{box-shadow:0 -1px 0 #ffd95a inset;color:#ffd95a}.dg-rank .sg-rank-pages button:disabled{opacity:.3}
-@media(max-width:600px){#palBox{padding:10px}#pal>header{margin:0 18px}#palB{padding:18px 18px 22px}#pal blockquote{font-size:20px}}
-@media(max-height:480px){#palBox{padding:6px}.say.talk{left:100%;bottom:52%;translate:8px 0;margin:0;padding:5px 11px}.say.talk::after{left:-6px;bottom:50%;margin:0 0 -5px;border-width:0 0 1px 1px}#pal .tools{flex-wrap:nowrap;gap:0;margin:-14px 0 6px}#pal .tools button{white-space:nowrap}#pal .month .frame,#pal .month img{width:113px;height:140px}#pal .tabs{margin:-14px 0 8px}#pal{max-height:97vh}#pal>header{padding:7px 0 5px}#pal[data-k=dodge]{width:97vh}#pal[data-k=doodle]{width:min(100%,600px)}#pal[data-k=doodle] #palB{padding-bottom:10px}#pal[data-k=doodle] canvas{width:auto;height:calc(97vh - 128px);max-width:100%;margin:auto}#pal[data-k=quote] #palB{padding:18px 24px}}
+@media(max-width:600px){#palBox{padding:10px}#pal>header{margin:0 18px}#palB{padding:18px 18px 22px}}
+@media(max-height:480px){#palBox{padding:6px}.say.talk{left:100%;bottom:52%;translate:8px 0;margin:0;padding:5px 11px}.say.talk::after{left:-6px;bottom:50%;margin:0 0 -5px;border-width:0 0 1px 1px}#pal .month .frame,#pal .month img{width:113px;height:140px}#pal{max-height:97vh}#pal>header{padding:7px 0 5px}#pal[data-k=dodge]{width:97vh}}

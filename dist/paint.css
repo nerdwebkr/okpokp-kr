@@ -1,0 +1,53 @@
+/* 그림 낙서장: 사용자가 준 옛 윈도우 그림판 사진 그대로 (2026-12-29). 동작은 paint.js */
+#pal[data-k=doodle]{--up:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;--in:inset -1px -1px #fff,inset 1px 1px #808080,inset -2px -2px #dfdfdf,inset 2px 2px #0a0a0a;--thin:inset -1px -1px #fff,inset 1px 1px #808080;
+  position:relative;width:min(100%,900px);height:min(88vh,660px);max-height:none;padding:4px;background:#c0c0c0;color:#000;box-shadow:var(--up);font:13px/1.3 Gulim,"Malgun Gothic","IBM Plex Sans KR",sans-serif}
+#pal.wp-full[data-k=doodle]{width:100%;height:100%}
+#pal[data-k=doodle] button{font:inherit;color:inherit;border-radius:0}
+#pal[data-k=doodle] button:focus-visible{outline:1px dotted #000;outline-offset:-4px}
+/* 제목 줄 */
+#pal[data-k=doodle]>header{margin:0;padding:2px 3px;gap:0;border:0;background:#000080;min-height:24px}
+#pal[data-k=doodle] h2{flex:1;display:flex;align-items:center;gap:5px;color:#fff;font-size:13px;font-weight:700;line-height:1.2}
+#pal[data-k=doodle] h2::before{content:"";width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 7h9l-1 8H3z' fill='%23fff' stroke='%23000'/%3E%3Cpath d='M4 7L2 1M6.500 7V1M9 7l4-6' stroke-width='2' stroke='%23ff0'/%3E%3Cpath d='M1 0h2v2H1z' fill='red'/%3E%3Cpath d='M5.500 0h2v2h-2z' fill='%2300f'/%3E%3Cpath d='M12 0h2v2h-2z' fill='%230a0'/%3E%3C/svg%3E")}
+#pal[data-k=doodle] #palX,.wp-cap{flex:none;width:20px;height:18px;margin:0;background:#c0c0c0 center/12px no-repeat;box-shadow:var(--up)}
+#pal[data-k=doodle] #palX{margin-left:2px;color:#000}#pal[data-k=doodle] #palX svg{stroke-width:4.5}
+.wp-cap.min{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 9h6v2H2z'/%3E%3C/svg%3E")}
+.wp-cap.max{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 1h10v10H1zM2 3v7h8V3z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+.wp-cap:active,#pal[data-k=doodle] #palX:active{box-shadow:var(--in)}
+/* 메뉴 */
+#pal[data-k=doodle] #palB{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden;position:relative;font:inherit}
+.wp-menu{display:flex;flex:none}.wp-menu button{padding:0 8px;min-height:24px}.wp-menu button:hover{box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}#pal .wp-menu [aria-expanded=true]{background:#000080;color:#fff;box-shadow:none}
+.wp-drop{position:absolute;z-index:6;min-width:176px;padding:3px;background:#c0c0c0;box-shadow:var(--up),2px 2px 3px #0006}.wp-drop button{display:flex;justify-content:space-between;gap:26px;width:100%;min-height:25px;align-items:center;padding:0 14px 0 20px;text-align:left}#pal .wp-drop button:hover:enabled,#pal .wp-drop button:focus-visible{background:#000080;color:#fff}.wp-drop button:disabled{color:#707070}.wp-drop hr{margin:4px 2px;border:solid;border-color:#808080 #fff #fff;border-width:1px 0}
+/* 도구 상자와 고르는 칸 */
+.wp-mid{flex:1;min-height:0;display:flex;gap:3px}
+.wp-side{flex:none;width:62px;padding:1px 3px 4px}.wp-tools{display:grid;grid-template-columns:1fr 1fr}
+.wp-tools button{height:26px;display:grid;place-items:center;box-shadow:var(--up)}.wp-tools svg{width:18px;height:18px}
+#pal .wp-tools [aria-pressed=true]{background:repeating-conic-gradient(#fff 0 25%,#dcdcdc 0 50%) 0 0/2px 2px;box-shadow:var(--in)}
+.wp-opts{height:82px;margin:6px 4px 0;padding:3px;box-shadow:var(--thin);display:flex;flex-direction:column}
+.wp-opts.three{display:grid;grid-template-columns:repeat(3,1fr)}.wp-opts button{flex:1;min-height:0;padding:0;display:grid;place-items:center;overflow:hidden}#pal .wp-opts [aria-pressed=true]{background:#000080;color:#fff}
+.wp-opts i{max-height:16px;background:currentColor}.wp-opts svg{width:15px;height:15px;fill:currentColor}.wp-opts:not(.three) svg{width:24px;height:24px}.wp-opts u{width:80%;background:currentColor}.wp-opts b{line-height:1}
+.wp-opts em{width:78%;height:12px;border:1px solid currentColor}.wp-opts .s1{background:#909090}.wp-opts .s2{background:#909090;border-color:#909090}
+/* 종이 */
+.wp-view{flex:1;overflow:scroll;background:#808080;box-shadow:var(--in);border:2px solid transparent;overscroll-behavior:contain}
+.wp-view::-webkit-scrollbar{width:16px;height:16px}.wp-view::-webkit-scrollbar-track{background:repeating-conic-gradient(#fff 0 25%,#c0c0c0 0 50%) 0 0/2px 2px}.wp-view::-webkit-scrollbar-corner{background:#c0c0c0}
+.wp-view::-webkit-scrollbar-thumb{background:#c0c0c0;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff}
+.wp-view::-webkit-scrollbar-button:single-button{display:block;width:16px;height:16px;background:#c0c0c0 center/16px;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff}
+.wp-view::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 10h7L7.500 6z'/%3E%3C/svg%3E")}
+.wp-view::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6h7l-3.500 4z'/%3E%3C/svg%3E")}
+.wp-view::-webkit-scrollbar-button:single-button:horizontal:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10 4v7L6 7.500z'/%3E%3C/svg%3E")}
+.wp-view::-webkit-scrollbar-button:single-button:horizontal:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 4v7l4-3.500z'/%3E%3C/svg%3E")}
+.wp-stage{position:relative;margin:3px;touch-action:none;cursor:crosshair;outline:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.wp-stage[data-t=text]{cursor:text}.wp-stage[data-t=zoom]{cursor:zoom-in}
+.wp-sheet{display:block;width:100%;height:100%;background:#fff}.wp-stage.big .wp-sheet{image-rendering:pixelated}
+.wp-ants{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none}.wp-ants path{vector-effect:non-scaling-stroke;stroke:#fff}.wp-ants path+path{stroke:#000;stroke-dasharray:4 4}
+.wp-text{position:absolute;margin:0;padding:0;border:0;outline:1px dashed #000080;background:none;resize:none;overflow:hidden;white-space:pre;user-select:text;-webkit-user-select:text}
+/* 색 상자와 상태 표시줄 */
+.wp-low{position:relative;flex:none;display:flex;gap:4px;padding:6px 3px;border-top:1px solid #808080;box-shadow:inset 0 1px #fff}
+.wp-now{flex:none;width:38px;box-shadow:var(--in);background:repeating-conic-gradient(#fff 0 25%,#c0c0c0 0 50%) 0 0/2px 2px}.wp-now button{position:relative;width:100%;height:100%}.wp-now i{position:absolute;width:15px;height:15px;left:16px;top:16px;box-shadow:0 0 0 1px #808080,0 0 0 2px #fff}.wp-now i+i{left:7px;top:7px}
+.wp-colors{display:grid;grid-template-columns:repeat(14,20px);grid-auto-rows:20px}.wp-colors button{box-shadow:var(--in);min-width:0}
+.wp-mixer{position:absolute;left:4px;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+.wp-foot{flex:none;display:grid;grid-template-columns:1fr 100px 100px;gap:2px;border-top:1px solid #808080;padding-top:3px}.wp-foot span{min-height:21px;padding:2px 5px;box-shadow:var(--thin);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-about{position:absolute;z-index:7;left:50%;top:38%;translate:-50% -50%;width:min(94%,330px);padding:3px;background:#c0c0c0;box-shadow:var(--up),3px 3px 6px #0006;text-align:center}.wp-about div{padding:4px 6px;background:#000080;color:#fff;font-weight:700;text-align:left}.wp-about p{margin:18px 10px;white-space:pre-line;line-height:1.6}.wp-about button{min-width:84px;min-height:30px;margin-bottom:12px;box-shadow:var(--up)}
+/* 폰: 손가락으로 누르기 좋게 크게 */
+@media(pointer:coarse){#pal[data-k=doodle] #palX,.wp-cap{width:34px;height:30px;background-size:16px}.wp-menu button{min-height:36px;padding:0 9px;font-size:14px}.wp-drop button{min-height:38px}}
+@media(max-width:600px){#pal[data-k=doodle]{height:min(90dvh,680px)}.wp-side{width:74px;padding:1px 1px 4px}.wp-tools button{height:35px}.wp-tools svg{width:21px;height:21px}.wp-opts{height:96px;margin:5px 1px 0}.wp-colors{flex:1;grid-template-columns:repeat(14,1fr);grid-auto-rows:26px}.wp-now{width:40px}.wp-now i{top:22px}.wp-now i+i{top:12px}.wp-foot{grid-template-columns:1fr 62px 62px}}
+/* 눕힌 폰: 도구를 네 줄로 */
+@media(max-height:480px){#pal[data-k=doodle]{height:97vh;padding:3px}#pal[data-k=doodle]>header{min-height:0;padding:1px 3px}#pal[data-k=doodle] #palX,.wp-cap{height:24px}.wp-menu button{min-height:27px}.wp-side{width:126px;padding-bottom:0}.wp-tools{grid-template-columns:repeat(4,1fr)}.wp-tools button{height:30px}.wp-opts{height:64px;margin-top:3px}.wp-low{padding:3px}.wp-colors{grid-auto-rows:18px}.wp-now i{top:15px}.wp-now i+i{top:6px}.wp-foot{display:none}}

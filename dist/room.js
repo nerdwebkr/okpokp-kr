@@ -97,7 +97,7 @@ const lookAt = a => spinTo(yaw + gapTo(a));                           // a 방�
 function flip(k) {                                                   // 앞 ↔ 뒤
   const from = goal ?? yaw; rear = Math.abs(((180 - from) % 360 + 540) % 360 - 180) >= 90; unzoom(true);
   const to = rear ? 180 : front(), d = ((k > 0 ? to - from : from - to) % 360 + 360) % 360;
-  spinTo(from + k * d);
+  spinTo(from + k * d); note();
 }
 // ---- 손가락으로 확대·축소 (폰처럼 세로로 긴 화면만). PC는 전처럼 화살표로만
 // 2026-12-27 사용자 "구 눌러서 교실 들어간 다음에 교실도 손가락으로 확대 축소 되게 만들어줘. 지금처럼 왼쪽 오른쪽 살짝 움직이게 하는 게 아니라"
@@ -199,7 +199,7 @@ function place() {                                                   // 밝게 �
   $("shadow").setAttribute("d", `M0 0H${vw}V${vh}H0Z${hole(B)}${hole(P)}`); $("wires").setAttribute("d", wires.join(""));
 }
 function showGuide(on) { $("guide").classList.toggle("show", on); view.classList.toggle("guiding", on); }
-$("enterRoom").onclick = () => { guide = false; where = "room"; showGuide(false); };  // X = 비로소 교실로
+$("enterRoom").onclick = () => { guide = false; where = "room"; showGuide(false); note(); };  // X = 비로소 교실로
 
 // ---- 영상 화면
 let cat = Object.keys(VIDEOS)[0], cur = 0;
@@ -217,20 +217,23 @@ function tv(play) {                                                // 지금 고
   $("play").querySelector("h3").textContent = v.title;
 }
 // ---- 주소 끝 #이름 하나 = 화면 하나 (뒤로가기가 닫기가 됨)
-let back = null, pal = null, entered = false;                                  // entered = 이번에 열고 나서 모래시계를 지나왔는지
-window.letIn = () => { entered = true; };
+// 2026-12-29 사용자 "랜딩페이지는 제일 처음에만 실행되는 거고 새로고침하면 페이지 위치는 유지해줘": 랜딩을 한 번 지나면 이 탭에 적어 두고(okpIn), 새로고침이면 index.html 맨 위 짧은 코드가 <html class="again">을 붙인다
+let back = null, pal = null, entered = document.documentElement.classList.contains("again");   // entered = 랜딩을 지나왔는지
+const note = () => { try { sessionStorage.okpIn = JSON.stringify({ guide, rear }); } catch {} };       // 안내 창을 닫았는지, 뒤를 보고 있는지도 같이
+window.letIn = () => { entered = true; note(); };
 function route() {
   // 2026-12-26 사용자 "다시 모래시계가 제일 처음에" → 순서: #start 모래시계 → #globe 우주(행성이 이미 다 나와 있음) → 공을 누르면 펼쳐지며 #room 강의실
-  // 주소에 #room 등이 남아 있어도 처음엔 항상 모래시계부터
+  // 주소에 #room 등이 남아 있어도 처음엔 항상 모래시계부터 (새로고침은 보던 자리 그대로)
   let h = location.hash.slice(1);
   if (!entered && h !== "start") { location.replace("#start"); return; }
   if (!(h === "start" || h === "room" || h === "video" || h === "sponge" || DOCS[h] || PALS[h])) h = "globe";
   if (h === "globe" && !globeOK) { location.replace("#room"); return; }   // 3D를 못 쓰는 기기는 우주를 건너뛰고 강의실로
-  clearTimeout(wait); showGuide(false); if (h !== "sponge") window.spongeRun?.close();
+  if (h === "start") document.documentElement.classList.remove("again");
+  clearTimeout(wait); showGuide(false); document.querySelectorAll(".bubble").forEach(e => e.remove()); if (h !== "sponge") window.spongeRun?.close();
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("palBox").classList.remove("show"); pal?.close?.(); pal = null; $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
     where = h === "globe" ? "globe" : "land"; guide = true; goal = null; rear = false; yaw = 0; zm = 1; zx = zy = 0; fingers.clear(); turn(); camera(false); view.inert = true;
-    if (h === "globe") { stopHourglass(); showGlobe(); } else { hideGlobe(); startHourglass(); }
+    if (h === "globe") { stopHourglass(); showGlobe(); note(); } else { hideGlobe(); startHourglass(); }
     return;
   }
   hideGlobe();
@@ -272,5 +275,7 @@ document.querySelectorAll("[data-close]").forEach(b => b.onclick = close);
 for (const id of ["tvBox", "docBox", "palBox"]) $(id).onclick = e => { if (e.target.id === id && !pal?.keep) close(); }; // 바깥 누르면 닫기
 addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") $("enterRoom").click(); else if (e.key === "Escape" && !["", "#room", "#sponge"].includes(location.hash) && !pal?.only) close(); });   // 게임(#sponge)은 오른쪽 위 ×로만 닫는다 (2026-12-28 사용자)
 addEventListener("hashchange", route); addEventListener("resize", () => { size(); if (where === "guide") { aim(); place(); } });
-where = "globe"; size(); route();
+if (entered) { try { ({ guide = true, rear = false } = JSON.parse(sessionStorage.okpIn)); } catch {} }
+where = "globe"; size(); if (entered && !["", "#globe"].includes(location.hash)) { yaw = rear ? 180 : front(); turn(); } route();
+setTimeout(openBoard.warm, 300);                                    // 게시판 글을 미리 받아 두기 (첫 화면 그림이 먼저)
 }
