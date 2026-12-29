@@ -1,20 +1,19 @@
 /* 교실 친구들과 메뉴 (2026-12-29 사용자 할 일 목록 초안). "얇은 선과 함께 텍스트만으로 심플하게": 두꺼운 종이 틀 대신 가는 선과 글씨만 */
-/* 왼쪽 위 메뉴: 큰 글씨 = 지금 보는 자리, 옆의 작은 글씨 = 반대편 */
-#menu{position:fixed;left:max(26px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));z-index:5;color:var(--ink);-webkit-text-stroke:4px #ffffffe8;paint-order:stroke fill;text-shadow:0 0 9px #ffffffb0;pointer-events:none}   /* 창틀·공룡 위에서도 읽히게 화살표처럼 흰 테두리 */
-#menu button{pointer-events:auto;text-shadow:inherit}
-#menu .place{display:flex;align-items:baseline;gap:14px;margin-bottom:5px}
-#menu .place button{font-size:17px;font-weight:600;line-height:44px;color:#575046;order:1}#menu .place [aria-pressed=true]{font-size:29px;color:var(--ink);order:0;letter-spacing:-.03em}
-#menu .place button:hover{color:var(--ink)}
-#menu ul button{display:flex;align-items:center;gap:10px;min-height:31px;font-size:15.5px;font-weight:600;line-height:1.2;text-align:left;white-space:nowrap}
-#menu ul button::before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:#ffffffc0;box-shadow:0 0 0 2px #ffffffd0;transition:background .15s}
-#menu ul button:hover::before,#menu ul button.on::before{background:currentColor}
-.guiding #menu,#view[inert] #menu{visibility:hidden}
-@media(max-width:760px){#menu{left:14px;top:12px}#menu .place [aria-pressed=true]{font-size:24px}#menu .place button{font-size:15px}#menu ul button{font-size:14px;gap:8px;min-height:30px}}
-/* 낮은 화면: 메뉴가 게시판 종이를 가리지 않게 여러 칸으로 */
-@media(max-height:760px){#menu{top:10px}#menu .place{margin:0}#menu .place button{line-height:40px}#menu ul button{min-height:27px}}
-@media(max-width:760px) and (max-height:760px){#menu{top:4px}#menu .place button{line-height:32px}#menu ul button{min-height:25px;font-size:13px;gap:6px}}
-@media(max-width:760px) and (max-height:760px),(max-height:610px){#menu ul{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;justify-content:start;gap:0 18px}}
-@media(max-height:480px){#menu{top:4px}#menu .place{margin:0}#menu .place button{line-height:36px}#menu .place [aria-pressed=true]{font-size:20px}#menu ul{grid-template-rows:repeat(3,auto);gap:0 14px}#menu ul button{min-height:27px;font-size:13px;gap:6px}}
+/* 왼쪽 위 메뉴: 가로선 세 개 → 아래로 열리는 목록 */
+#menu{position:fixed;left:max(18px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));z-index:7;color:var(--ink);pointer-events:none}
+#menu button{pointer-events:auto}
+#menu .burger{display:block;width:52px;height:52px}.burger svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round}.burger g:first-child{stroke:#ffffffe8;stroke-width:9}   /* 창틀·공룡 위에서도 보이게 화살표처럼 흰 테두리 */
+.burger path{transform-box:fill-box;transform-origin:center;transition:transform .2s,opacity .2s}.open .burger path:nth-child(1){transform:translateY(9px) rotate(45deg)}.open .burger path:nth-child(2){opacity:0}.open .burger path:nth-child(3){transform:translateY(-9px) rotate(-45deg)}
+#menuList{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s ease,visibility .28s}.open #menuList{grid-template-rows:1fr;visibility:visible}#menuList>ul{overflow:hidden;pointer-events:auto;padding:0 18px 0 14px;background:#fbfaf6f2;box-shadow:inset 0 0 0 1px var(--ink)}#menuList>ul>li:first-child{padding-top:8px}#menuList>ul>li:last-child{padding-bottom:8px}
+#view:has(#menu.open) #tl{visibility:hidden}   /* 열린 메뉴와 겹치는 왼쪽 화살표 */
+#menu li button{display:flex;align-items:center;gap:10px;min-height:40px;font-size:18px;font-weight:600;line-height:1.2;text-align:left;white-space:nowrap}
+#menu li li button{min-height:34px;padding-left:18px;font-size:15.5px;font-weight:500}
+#menu li button::before{content:"";flex:none;width:9px;height:9px;border:2px solid;border-radius:50%;transition:background .15s}#menu li li button::before{width:10px;height:0;border-width:2px 0 0;border-radius:0}
+@media(hover:hover){#menu li button:hover::before{background:currentColor}#menu li button:hover{color:var(--red)}}
+.guiding #menu,#view[inert] #menu{visibility:hidden}.guiding #menuList,#view[inert] #menuList{visibility:hidden}
+@media(max-width:760px),(max-height:480px){#menu{left:8px;top:6px}#menu .burger{width:48px;height:48px}}
+@media(max-height:480px){#menu li button{min-height:33px;font-size:16px}#menu li li button{min-height:29px;font-size:14.5px}}
+@media(prefers-reduced-motion:reduce){#menuList,.burger path{transition:none}}
 /* 누르는 자리와 반짝임 */
 .hot{position:absolute;-webkit-tap-highlight-color:transparent}
 .hot>i{position:absolute;inset:0;opacity:0;pointer-events:none;background:#fff;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat;transition:opacity .15s}

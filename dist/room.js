@@ -80,7 +80,6 @@ function turn() {                                                    // yaw만�
   for (const f of faces) f.el.style.visibility = Math.abs(gapTo(f.a)) - f.h < half ? "visible" : "hidden";
   const k = Math.abs(gapTo(0)) < 12 ? "C" : gapTo(0) > 0 ? "L" : "R"; document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.x === k));
   if (where === "guide") place();                                    // 안내 창 설명도 같이 따라 움직임
-  menu();
 }
 function roll(now) {                                                 // 매 장면마다 목표 방향으로 부드럽게 돌기
   const ms = Math.min(40, now - (tick0 || now - 16)); tick0 = now;
@@ -134,20 +133,24 @@ addEventListener("pointermove", e => {
 });
 for (const t of ["pointerup", "pointercancel"]) addEventListener(t, e => fingers.delete(e.pointerId));
 addEventListener("keydown", e => { if (where !== "room") return; if (e.key === "ArrowLeft") flip(-1); if (e.key === "ArrowRight") flip(1); });
-// ---- 왼쪽 위 메뉴: 지금 보는 자리의 이름과 거기 있는 것들. 누르면 그것이 반짝인다 (여는 건 그림을 직접 눌러서)
-let side = "";
-function menu() {
-  const now = Math.abs(gapTo(180)) < 90 ? "back" : "front"; if (now === side) return; side = now;
-  const root = $("menu"), top = document.createElement("div"), ul = document.createElement("ul"); top.className = "place";
-  for (const [k, name] of [["front", "앞자리"], ["back", "뒷자리"]]) { const b = document.createElement("button"); b.textContent = name; b.setAttribute("aria-pressed", k === now); b.onclick = () => { if (k !== side) flip(k === "back" ? -1 : 1); }; top.append(b); }
-  for (const [id, name] of MENU[now]) { const li = document.createElement("li"), b = document.createElement("button"); b.textContent = name; b.onclick = () => { flash(id); ul.querySelectorAll(".on").forEach(x => x.classList.remove("on")); b.classList.add("on"); }; li.append(b); ul.append(li); }
-  root.replaceChildren(top, ul);
+// ---- 왼쪽 위 메뉴: 가로선 세 개를 누르면 아래로 열린다. 고르면 그것이 있는 쪽으로 돌아서 반짝인다 (여는 건 그림을 직접 눌러서)
+const burger = document.createElement("button"), sheet = document.createElement("div"); let turning = 0;
+function openMenu(on) { $("menu").classList.toggle("open", on); burger.setAttribute("aria-expanded", on); burger.setAttribute("aria-label", on ? "메뉴 닫기" : "메뉴 열기"); sheet.inert = !on; }
+function show(id) {
+  openMenu(false); clearTimeout(turning); const back = HOTS[id]?.wall === "back"; if (back === rear) { flash(id); return; }
+  flip(back ? -1 : 1); turning = setTimeout(() => { if (where === "room") flash(id); }, still.matches ? 0 : 900);   // 다 돌아선 다음에
 }
+function items(list) {
+  const ul = document.createElement("ul"); for (const [id, name, under] of list) { const li = document.createElement("li"), b = document.createElement("button"); b.textContent = name; b.onclick = () => show(id); li.append(b); if (under) li.append(items(under)); ul.append(li); } return ul;
+}
+burger.className = "burger"; burger.innerHTML = '<svg viewBox="0 0 44 44" aria-hidden="true"><g><path d="M10 13H34"/><path d="M10 22H34"/><path d="M10 31H34"/></g><g><path d="M10 13H34"/><path d="M10 22H34"/><path d="M10 31H34"/></g></svg>'; burger.setAttribute("aria-controls", "menuList"); sheet.id = "menuList"; sheet.append(items(MENU));
+$("menu").append(burger, sheet); openMenu(false); burger.onclick = () => openMenu(sheet.inert);
+addEventListener("pointerdown", e => { if (!sheet.inert && !e.target.closest("#menu")) openMenu(false); }); addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.inert) { openMenu(false); burger.focus(); } });
 let glow = 0, shining = [];
 function flash(id) {
   clearTimeout(glow); shining.forEach(([el, c]) => el.classList.remove(c));
   const hot = $("hot-" + id), pin = id.startsWith("doc:") && document.querySelector(`.pin[data-id=${id.slice(4)}]`);
-  shining = id === "teacher" ? [[$("teacher"), "lit"], [hot, "spark"]] : hot ? [[hot, "flash"]] : id === "sponge" ? [[$("spongeBody"), "lit"], [$("spongeHotspot"), "spark"]] : id === "proj" ? [[$("proj"), "lit"]] : [[pin, "lit"]];
+  shining = id === "teacher" ? [[$("teacher"), "lit"], [hot, "spark"]] : hot ? [[hot, "flash"]] : id === "sponge" ? [[$("spongeBody"), "lit"], [$("spongeHotspot"), "spark"]] : id === "proj" ? [[$("proj"), "lit"]] : id === "board" ? [...$("pinL").children].map(p => [p, "lit"]) : [[pin, "lit"]];
   void view.offsetWidth; shining.forEach(([el, c]) => el.classList.add(c)); glow = setTimeout(() => shining.forEach(([el, c]) => el.classList.remove(c)), 1600);
 }
 $("tl").onclick = () => flip(-1); $("tr").onclick = () => flip(1);
@@ -229,7 +232,7 @@ function route() {
   if (!(h === "start" || h === "room" || h === "video" || h === "sponge" || DOCS[h] || PALS[h])) h = "globe";
   if (h === "globe" && !globeOK) { location.replace("#room"); return; }   // 3D를 못 쓰는 기기는 우주를 건너뛰고 강의실로
   if (h === "start") document.documentElement.classList.remove("again");
-  clearTimeout(wait); showGuide(false); document.querySelectorAll(".say").forEach(e => e.remove()); if (h !== "sponge") window.spongeRun?.close();
+  clearTimeout(wait); openMenu(false); showGuide(false); document.querySelectorAll(".say").forEach(e => e.remove()); if (h !== "sponge") window.spongeRun?.close();
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("palBox").classList.remove("show"); pal?.close?.(); pal = null; $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
     where = h === "globe" ? "globe" : "land"; guide = true; goal = null; rear = false; yaw = 0; zm = 1; zx = zy = 0; fingers.clear(); turn(); camera(false); view.inert = true;
