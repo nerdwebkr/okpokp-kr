@@ -25,15 +25,19 @@ const MENU = {
 };
 
 // ───────── 제자리에서 소리 내는 친구 ─────────
-function pop(btn, text, cls, ms) {                                   // 머리 위에 잠깐 뜨는 말풍선이나 이모지
-  btn.querySelector(".say")?.remove(); const e = make("span", "say " + cls, text); btn.append(e); clearTimeout(btn.sayT); btn.sayT = setTimeout(() => e.remove(), ms);
+// 세 친구 모두 같은 말풍선 (2026-12-29 사용자 "야옹 스피커도 어서오삼 말풍선 안에 … 명언 말풍선도 같은 말풍선으로"). head = 버튼 왼쪽 끝 0 ~ 오른쪽 끝 1에서 머리가 있는 곳
+function pop(btn, inside, ms, head = .5, lean = .5) {   // lean = 말풍선의 어디쯤에 꼬리를 둘지 (0 왼쪽 끝, .5 한가운데)
+  btn.querySelector(".say")?.remove(); const e = make("span", "say"); e.setAttribute("role", "status"); e.append(...inside); btn.append(e);
+  const r = btn.getBoundingClientRect(), k = r.width / btn.offsetWidth || 1, w = e.offsetWidth, at = btn.offsetWidth * head, x = Math.max((8 - r.left) / k, Math.min(at - w * lean, (innerWidth - 8 - r.left) / k - w));   // 화면 밖으로 안 나가게 옮기고, 꼬리는 늘 머리를 가리킴
+  e.style.left = x + "px"; e.style.setProperty("--tail", Math.max(20, Math.min(w - 20, at - x)) + "px"); clearTimeout(btn.sayT); btn.sayT = setTimeout(() => e.remove(), ms);
 }
+const SPEAKER = '<svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 8.500h5L13.500 3v18L7 15.500H2z" fill="currentColor"/><path d="M17 8.200q2.600 3.800 0 7.600M20.200 5.400q5 6.600 0 13.200" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>';   // 검은 스피커
 let meowing;
 function meow(btn) {                                                 // 소리: 2026-12-29 사용자가 준 "고양이 울음소리.mp3"에서 소리가 시작되는 곳부터 1초
-  meowing ||= new Audio("meow.mp3?v=20261229-36"); meowing.currentTime = 0; meowing.play().catch(() => {}); pop(btn, "🔊", "sound", 1500);
+  meowing ||= new Audio("meow.mp3?v=20261229-36"); meowing.currentTime = 0; meowing.play().catch(() => {}); const i = make("i"); i.innerHTML = SPEAKER; pop(btn, [i], 1600, .6);
 }
 function welcome(btn) {                                              // 음성: 기기에 있는 한국어 읽어 주기 목소리 (실제 인물의 목소리를 흉내 내지 않는다). 없으면 말풍선만
-  pop(btn, "어서오삼~\n빨리오삼~", "talk", 3000);
+  pop(btn, ["어서오삼~\n빨리오삼~"], 3000);
   const s = window.speechSynthesis; if (!s) return; s.cancel();
   const u = new SpeechSynthesisUtterance("어서 오삼! 빨리 오삼!"); u.lang = "ko-KR"; u.rate = 1.1; u.pitch = .85; const v = s.getVoices().find(v => v.lang.replace("_", "-").startsWith("ko")); if (v) u.voice = v; s.speak(u);
 }
@@ -42,14 +46,7 @@ function welcome(btn) {                                              // 음성: 
 let lastQuote = -1;
 function speak(btn) {
   let i; do i = Math.floor(Math.random() * QUOTES.length); while (i === lastQuote && QUOTES.length > 1); lastQuote = i;
-  btn.querySelector(".bubble")?.remove(); const e = make("div", "bubble"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); e.setAttribute("role", "status"); e.append(svg, make("p", "", QUOTES[i][0]), make("small", "", QUOTES[i][1])); btn.append(e);
-  const r = btn.getBoundingClientRect(), k = r.width / btn.offsetWidth || 1, w = e.offsetWidth, h = e.offsetHeight, tail = 34, head = btn.offsetWidth * .36;   // head = 버튼 왼쪽에서 머리 한가운데까지
-  const x = Math.max((10 - r.left) / k, Math.min(head - 24, (innerWidth - 10 - r.left) / k - w)), t = Math.max(8, Math.min(w - 8, head - x)), flip = t > w * .6, R = Math.min(34, h / 2.2);   // 화면 밖으로 안 나가게 옮기고, 꼬리는 늘 머리를 가리킴
-  Object.assign(e.style, { left: x + "px", top: -h - tail - 2 + "px" }); const a = Math.max(R, Math.min(w - R - 46, flip ? t - 62 : t + 16)), b = a + 46;
-  const d = `M${R} 1H${w - R}Q${w - 1} 1 ${w - 1} ${R}V${h - R}Q${w - 1} ${h} ${w - R} ${h}H${b}` + (flip ? `Q${b + 2} ${h + 8} ${t + 2} ${h + tail - 3}Q${t} ${h + tail} ${t - 4} ${h + tail - 3}Q${a + 14} ${h + 6} ${a - 6} ${h}` : `Q${b - 14} ${h + 6} ${t + 4} ${h + tail - 3}Q${t} ${h + tail} ${t - 2} ${h + tail - 3}Q${a - 2} ${h + 8} ${a} ${h}`) + `H${R}Q1 ${h} 1 ${h - R}V${R}Q1 1 ${R} 1Z`;
-  svg.setAttribute("viewBox", `0 0 ${w} ${h + tail}`); Object.assign(svg.style, { width: w + "px", height: h + tail + "px" }); svg.setAttribute("aria-hidden", "true");   // 사진처럼 볼록한 흰 말풍선: 안쪽 가장자리만 어둡게
-  svg.innerHTML = `<defs><linearGradient id="bbA" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".3" stop-color="#f3f3f3"/><stop offset="1" stop-color="#ededed"/></linearGradient><clipPath id="bbB"><path d="${d}"/></clipPath><filter id="bbC" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="4"/></filter></defs><path d="${d}" fill="url(#bbA)"/><g clip-path="url(#bbB)"><path d="${d}" fill="none" stroke="#4a4a4a" stroke-width="9" opacity=".75" filter="url(#bbC)" transform="translate(-1 2)"/><path d="${d}" fill="none" stroke="#fff" stroke-width="7" opacity=".9" filter="url(#bbC)" transform="translate(-5 5)"/></g><path d="${d}" fill="none" stroke="#fff" stroke-width="2"/>`;
-  clearTimeout(btn.sayT); btn.sayT = setTimeout(() => e.remove(), 9000);
+  pop(btn, [make("b", "", QUOTES[i][0]), make("small", "", QUOTES[i][1])], 9000, .36, .1);   // 오른쪽으로 비켜서 옆의 선생님 얼굴을 안 가리게
 }
 
 // ───────── 별 피하기: 앤트맨을 움직여 날아오는 별을 피한다. 1초에 10점 ─────────

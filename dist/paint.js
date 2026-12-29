@@ -7,22 +7,22 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ───── 도구 16개: [이름, 상태 표시줄 설명, 그림(16×16)] 사진과 같은 순서 ─────
 const TOOLS = {
-  free: ["자유형 선택", "그림에서 원하는 모양대로 골라 옮깁니다.", '<path d="M8 1.500l1.500 4 5-1-3 4 3 3.500-4.500-.5-2 3.500-1.500-4-5 .5 3-3.500-2-4 4 1z" fill="none" stroke="#000" stroke-dasharray="1.500 1"/>'],
-  pick: ["선택", "그림에서 사각형으로 골라 옮깁니다.", '<path d="M1.500 3.500h13v9h-13z" fill="none" stroke="#000" stroke-dasharray="2 1"/>'],
+  free: ["자유형 선택", "원하는 모양대로 골라 옮깁니다.", '<path d="M8 1.500l1.500 4 5-1-3 4 3 3.500-4.500-.5-2 3.500-1.500-4-5 .5 3-3.500-2-4 4 1z" fill="none" stroke="#000" stroke-dasharray="1.500 1"/>'],
+  pick: ["선택", "사각형으로 골라 옮깁니다.", '<path d="M1.500 3.500h13v9h-13z" fill="none" stroke="#000" stroke-dasharray="2 1"/>'],
   erase: ["지우개", "그림을 지웁니다.", '<path d="M6 3.500h8.500l-5 6H1z" fill="#ffff80" stroke="#000"/><path d="M1 9.500h8.500v3.500H1zM9.500 9.500l5-6v3.500l-5 6z" fill="#fff" stroke="#000"/>'],
-  fill: ["색 채우기", "막힌 곳을 고른 색으로 채웁니다.", '<path d="M8.500 2l6 6-6 6-6-6z" fill="#fff" stroke="#000"/><path d="M4 7.500h10l-5.500 5.500z" fill="#008080"/><path d="M6 6V1.500h2.500V7" fill="none" stroke="#000"/><path d="M3 8C1 9 1 11 1.500 14" fill="none" stroke="#008080" stroke-width="2"/>'],
-  drop: ["색 선택", "그림에 있는 색을 골라 씁니다.", '<path d="M1.500 14.500l1-3.500L8 5.500 10.500 8 5 13.500z" fill="#80ffff" stroke="#000"/><path d="M8 3.500L12.500 8l1-1-1.500-1.500 2.500-2.500-1.500-1.500L10.500 4 9 2.500z"/>'],
+  fill: ["색 채우기", "막힌 곳을 색으로 채웁니다.", '<path d="M8.500 2l6 6-6 6-6-6z" fill="#fff" stroke="#000"/><path d="M4 7.500h10l-5.500 5.500z" fill="#008080"/><path d="M6 6V1.500h2.500V7" fill="none" stroke="#000"/><path d="M3 8C1 9 1 11 1.500 14" fill="none" stroke="#008080" stroke-width="2"/>'],
+  drop: ["색 선택", "그림에 있는 색을 씁니다.", '<path d="M1.500 14.500l1-3.500L8 5.500 10.500 8 5 13.500z" fill="#80ffff" stroke="#000"/><path d="M8 3.500L12.500 8l1-1-1.500-1.500 2.500-2.500-1.500-1.500L10.500 4 9 2.500z"/>'],
   zoom: ["돋보기", "그림을 크게 봅니다.", '<circle cx="6.500" cy="6.500" r="4.500" fill="#c0ffff" stroke="#000" stroke-width="1.400"/><path d="M10 10l5 5" stroke="#000" stroke-width="2.600"/>'],
   pencil: ["연필", "가는 선을 그립니다.", '<path d="M4 11.500l6-10 3.500 2-6 10z" fill="#ffd24a" stroke="#000"/><path d="M4 11.500l3.500 2L3.500 15.500z"/>'],
-  brush: ["붓", "고른 모양과 굵기로 그립니다.", '<path d="M8 1v6" stroke="#000" stroke-width="3"/><path d="M8 1.500v5.500" stroke="#ffd24a"/><path d="M5.500 7h5v3h-5z" fill="#c0c0c0" stroke="#000"/><path d="M5.500 10h5l1 5h-7z" fill="#808000" stroke="#000"/>'],
+  brush: ["붓", "고른 모양으로 그립니다.", '<path d="M8 1v6" stroke="#000" stroke-width="3"/><path d="M8 1.500v5.500" stroke="#ffd24a"/><path d="M5.500 7h5v3h-5z" fill="#c0c0c0" stroke="#000"/><path d="M5.500 10h5l1 5h-7z" fill="#808000" stroke="#000"/>'],
   spray: ["에어브러시", "스프레이처럼 뿌립니다.", '<path d="M8 6.500l5-2 2 8-5 2.500z" fill="#8080ff" stroke="#000"/><path d="M8.500 5.500l3-1.500-.5-2-2.500 1z"/><path d="M1 2h1.500v1.500H1zM4 4h1.500v1.500H4zM1 6h1.500v1.500H1zM4 1h1.500v1.500H4zM3 8h1.500v1.500H3z" fill="#000080"/>'],
-  text: ["텍스트", "그림에 글을 적습니다. 다 적으면 글 바깥을 누르세요.", '<path d="M8 1.500L3 13H1.500v1.500h4.500V13H5l1-2.500h4.500l1 2.500H10v1.500h5V13h-1.500L9 1.500zM8.200 5l1.700 4H6.600z"/>'],
+  text: ["텍스트", "적은 뒤 글 바깥을 누르세요.", '<path d="M8 1.500L3 13H1.500v1.500h4.500V13H5l1-2.500h4.500l1 2.500H10v1.500h5V13h-1.500L9 1.500zM8.200 5l1.700 4H6.600z"/>'],
   line: ["선", "곧은 선을 긋습니다.", '<path d="M2 3l12 10" stroke="#000" stroke-width="1.400"/>'],
-  curve: ["곡선", "선을 그은 다음, 두 번 끌어서 휩니다.", '<path d="M9 1c-7 4 6 6-1 13.500" fill="none" stroke="#000" stroke-width="1.400"/>'],
-  rect: ["사각형", "고른 채우기 모양으로 사각형을 그립니다.", '<path d="M1.500 3.500h13v9h-13z" fill="none" stroke="#000"/>'],
-  poly: ["다각형", "끌어서 첫 변을 그리고 꼭짓점을 차례로 누릅니다. 처음 점을 누르면 닫힙니다.", '<path d="M2.500 2.500H8v5h6.500l-3 6h-9z" fill="none" stroke="#000"/>'],
-  oval: ["타원", "고른 채우기 모양으로 타원을 그립니다.", '<ellipse cx="8" cy="8" rx="6.500" ry="4.500" fill="none" stroke="#000"/>'],
-  round: ["둥근 사각형", "고른 채우기 모양으로 둥근 사각형을 그립니다.", '<rect x="1.500" y="3.500" width="13" height="9" rx="3" fill="none" stroke="#000"/>'],
+  curve: ["곡선", "선을 긋고 두 번 끌어 휩니다.", '<path d="M9 1c-7 4 6 6-1 13.500" fill="none" stroke="#000" stroke-width="1.400"/>'],
+  rect: ["사각형", "사각형을 그립니다.", '<path d="M1.500 3.500h13v9h-13z" fill="none" stroke="#000"/>'],
+  poly: ["다각형", "차례로 누르고 처음 점에서 닫습니다.", '<path d="M2.500 2.500H8v5h6.500l-3 6h-9z" fill="none" stroke="#000"/>'],
+  oval: ["타원", "타원을 그립니다.", '<ellipse cx="8" cy="8" rx="6.500" ry="4.500" fill="none" stroke="#000"/>'],
+  round: ["둥근 사각형", "둥근 사각형을 그립니다.", '<rect x="1.500" y="3.500" width="13" height="9" rx="3" fill="none" stroke="#000"/>'],
 };
 const COLORS = ["000000", "808080", "800000", "808000", "008000", "008080", "000080", "800080", "808040", "004040", "0080ff", "004080", "4000ff", "804000",
   "ffffff", "c0c0c0", "ff0000", "ffff00", "00ff00", "00ffff", "0000ff", "ff00ff", "ffff80", "00ff80", "80ffff", "8080ff", "ff0080", "ff8040"].map(c => "#" + c);
@@ -228,7 +228,7 @@ function open(root) {
     menuOpen?.remove(); menuOpen = null; [...bar.children].forEach(b => b.setAttribute("aria-expanded", b.dataset.m === name)); if (!name) return;
     const top = [...bar.children].find(b => b.dataset.m === name), ul = make("div", "wp-drop"); ul.setAttribute("role", "menu");
     for (const it of MENUS[name]) { if (!it) { ul.append(make("hr")); continue; } const b = make("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.append(make("span", "", it[0]), make("span", "", it[1])); b.disabled = !!it[3] && !it[3](); b.onclick = () => { drop(null); it[2](); }; ul.append(b); }
-    ul.style.left = top.offsetLeft + "px"; ul.style.top = bar.offsetTop + bar.offsetHeight + "px"; root.append(ul); menuOpen = ul;
+    ul.style.top = bar.offsetTop + bar.offsetHeight + "px"; root.append(ul); ul.style.left = Math.max(0, Math.min(top.offsetLeft, root.clientWidth - ul.offsetWidth - 3)) + "px"; menuOpen = ul;
   }
   for (const name of Object.keys(MENUS)) { const b = make("button", "", name); b.type = "button"; b.dataset.m = name; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", false); b.onclick = () => drop(b.getAttribute("aria-expanded") === "true" ? null : name); b.onpointerenter = e => { if (menuOpen && e.pointerType === "mouse") drop(name); }; bar.append(b); }
   on(pal, "pointerdown", e => { if (menuOpen && !e.target.closest(".wp-drop,.wp-menu")) { drop(null); if (e.target.closest(".wp-stage")) { e.stopPropagation(); e.preventDefault(); } } }, true);

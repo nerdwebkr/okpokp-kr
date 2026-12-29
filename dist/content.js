@@ -114,7 +114,7 @@ const BOARD = {
       "수학의 재미를 발견하고, 그 재미가 실력과 성적으로 이어질 수 있도록 아이들 곁에서 함께하겠습니다.",
     ],
   },
-  contact: { phone: "010-8477-1056", academy: "수학의힘 용현캠퍼스", address: "인천 미추홀구 독배로 309, 7층", youtube: "오케이박의 재미난 수학", instagram: "okpokp_", email: "" },   // instagram(아이디만, @ 없이)과 email은 비워 두면 연락처 창에 "준비 중"
+  contact: { phone: "010-8477-1056", academy: "수학의힘 용현캠퍼스", address: "인천 미추홀구 독배로 309, 7층", youtube: "오케이박의 재미난 수학", instagram: "okpokp_", email: "kiyoon3276@gmail.com" },   // instagram(아이디만, @ 없이)과 email은 비워 두면 연락처 창에 "준비 중"
   methods: [
     { title: "정규 수업 & 영상 보강", body: "개념을 이해하는 재미를 느끼고 다양한 문제를 풀어 봅니다. 불가피한 결석은 유튜브 녹화 강의로 보강해 다음 수업의 공백을 줄입니다." },
     { title: "데일리 테스트", body: "매 수업마다 테스트를 실시해 학생들이 수업을 잘 따라오고 있는지 점검합니다." },

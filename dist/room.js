@@ -229,7 +229,7 @@ function route() {
   if (!(h === "start" || h === "room" || h === "video" || h === "sponge" || DOCS[h] || PALS[h])) h = "globe";
   if (h === "globe" && !globeOK) { location.replace("#room"); return; }   // 3D를 못 쓰는 기기는 우주를 건너뛰고 강의실로
   if (h === "start") document.documentElement.classList.remove("again");
-  clearTimeout(wait); showGuide(false); document.querySelectorAll(".bubble").forEach(e => e.remove()); if (h !== "sponge") window.spongeRun?.close();
+  clearTimeout(wait); showGuide(false); document.querySelectorAll(".say").forEach(e => e.remove()); if (h !== "sponge") window.spongeRun?.close();
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("palBox").classList.remove("show"); pal?.close?.(); pal = null; $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
     where = h === "globe" ? "globe" : "land"; guide = true; goal = null; rear = false; yaw = 0; zm = 1; zx = zy = 0; fingers.clear(); turn(); camera(false); view.inert = true;
