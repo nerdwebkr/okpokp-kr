@@ -38,7 +38,7 @@ const isNear = im => im.closest(".face").style.getPropertyValue("--a") === (rear
 const take = im => im.src ? im.got : im.got = new Promise(ok => { im.onload = im.onerror = ok; im.src = im.dataset.src; });
 let started = false;
 window.fetchWalls = async now => {
-  if (started && !now) return; const first = !started; started = true; document.documentElement.classList.add("walls");
+  if (started && !now) return; const first = !started; started = true; const open = () => document.documentElement.classList.add("walls"); if (now) open(); else window.landRest.then(open);   // walls = 가려 둔 교실의 배치를 계산해도 됨 (index.html)
   const near = walls.filter(isNear).map(im => { if (now) im.fetchPriority = "high"; return take(im); }); if (!now) await Promise.all(near);
   await Promise.all(walls.map(take)); if (first) { await window.ballBig?.catch(() => {}); navigator.serviceWorker?.register("/sw.js").catch(() => {}); }   // 다 받았으면 인터넷이 끊겼을 때 보여 줄 게임(offline.html, 약 3.3MB)을 저장
 };

@@ -13,12 +13,15 @@ const plan = [nums.filter(n => n <= 50), nums.filter(n => n > 50)].flatMap((list
   const [a, b] = HALVES[k]; return list.map((n, i) => ({ n, at: a + (b - a) * i / Math.max(1, list.length - 1) }));   // 그 사이에 고르게
 });
 
+// 2026-12-29 화면을 잠깐 붙잡는 무거운 일(공 준비, 교실 배치)이 숫자를 늦추지 않게 알려 주는 신호. landFirst = 첫 숫자가 나왔음(globe.js), landRest = 50%에서 쉬는 때(room.js)
+const signal = () => { let go; const p = new Promise(r => go = r); p.go = go; return p; };
+const first = window.landFirst = signal(), rest = window.landRest = signal();
 const mathReady = () => window.katex && $("katexCss").media === "all";
 function show(n) {                                                // 숫자 하나 보여 주기
   // 2026-12-26 수식 도구(KaTeX)가 아직 안 왔을 수 있음 → 그동안은 숫자 %만
   if (mathReady()) katex.render(String.raw`\textstyle ` + FORMULAS[n] + String.raw`\mkern1.5mu\%`, now, { throwOnError: false });
   else now.textContent = n + "%";
-  now.setAttribute("aria-valuenow", n);
+  now.setAttribute("aria-valuenow", n); first.go(); if (n >= 50) rest.go();
 }
 
 let raf = 0, wait = 0, last = 0, time = 0, next = 0, born = 0;     // time = 흐른 시간, next = 다음에 보여 줄 순서, born = 로딩 화면이 뜬 시각
@@ -40,7 +43,7 @@ window.startHourglass = () => {                                   // 처음부�
   else raf = requestAnimationFrame(loop);
 };
 const stop = () => { cancelAnimationFrame(raf); clearTimeout(wait); raf = wait = 0; };
-window.stopHourglass = () => { stop(); land.classList.add("out"); };   // 로딩 화면 치우기
+window.stopHourglass = () => { stop(); first.go(); rest.go(); land.classList.add("out"); };   // 로딩 화면 치우기
 $("skip").onclick = () => { if (performance.now() - born > 500) finish(); }; // 화면 아무 데나 누르면 바로 넘어감 (버튼을 두 번 눌렀을 때 건너뛰지 않게 처음 0.5초는 무시)
 if (!document.documentElement.classList.contains("again")) startHourglass();   // 다른 파일을 기다리지 않고 바로 시작 (새로고침이면 랜딩을 건너뜀)
 }

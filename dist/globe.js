@@ -63,6 +63,7 @@ if (gl) {
   gl.linkProgram(pr);
   // 그래픽카드가 위 프로그램을 준비하는 동안(0.1~0.3초) 화면을 멈추고 기다리지 않고, 다 됐는지 가끔 물어봄 (2026-12-29)
   const set = async () => {
+    await window.landFirst;                                                          // 첫 숫자가 나온 다음에
     const later = gl.getExtension("KHR_parallel_shader_compile"); do await new Promise(r => setTimeout(r, 16)); while (later && !gl.getProgramParameter(pr, later.COMPLETION_STATUS_KHR));
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { window.globeOK = false; if (location.hash === "#globe") location.replace("#room"); throw parts.map(s => gl.getShaderInfoLog(s)).join(""); }   // 못 만들면 우주를 건너뛰고 강의실로
     gl.useProgram(pr);

@@ -16,7 +16,7 @@
 <link rel="preload" as="image" href="caps.webp?v=20261221-24" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="katex-0.16.9/fonts/KaTeX_Main-Regular.woff2" crossorigin>
 <script async src="katex-0.16.9/katex.min.js" fetchpriority="high"></script> <!-- 수식 도구. 2026-12-29 다른 서버(cdnjs)에서 받던 같은 파일을 우리 사이트에 두어 첫 숫자가 빨리 나오게 -->
-<link id="katexCss" rel="stylesheet" href="katex-0.16.9/katex.min.css" media="print" onload="this.media='all'"> <!-- 2026-12-22 글씨체·수식 파일을 기다리지 않고 우주부터 바로 보이게 (media 속임수) -->
+<link id="katexCss" rel="stylesheet" href="katex-0.16.9/katex.min.css" fetchpriority="high" media="print" onload="this.media='all'"> <!-- 2026-12-22 글씨체·수식 파일을 기다리지 않고 우주부터 바로 보이게 (media 속임수) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* 2026-12-20 사용자 "학교 말고 강의실 느낌으로" → --board는 화이트보드 흰색, --chalk는 마커 먹색 */
@@ -43,6 +43,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 #land.out{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility .9s}
 #now{height:34px;display:grid;place-items:center;font-size:14px;line-height:1;filter:url(#hand2)} /* 2026-12-27 사용자 "랜딩에서 모래시계 빼자. 숫자만 넣고 숫자 크기 조금만 더 키워줘" → 10px → 14px */
 #skip{position:absolute;inset:0;opacity:0;cursor:default}
+html:not(.walls) :is(#view,#guide,.shade){content-visibility:hidden} /* 2026-12-29 우주 그림이 올 때까지 뒤에 가려진 교실과 창은 배치 계산도 안 함 (느린 폰에서 첫 숫자가 1초쯤 빨라짐). walls는 room.js fetchWalls가 붙임 */
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hand" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4.5"/></filter><filter id="hand2"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.2"/></filter></svg>
 <section id="land" aria-label="불러오는 중">
@@ -51,7 +52,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
 </section>
 <!-- 2026-12-29 사용자 "랜딩 느린 부분 체크해서 빠르게": 숫자 코드를 여기 두어 나머지 파일을 기다리지 않고 바로 시작. 교실에서만 쓰는 스타일은 그 뒤로 -->
 <script src="formulas.js"></script>
-<script src="hourglass.js?v=20261229-42"></script>
+<script src="hourglass.js?v=20261229-43"></script>
 <link rel="stylesheet" href="sponge-game.css?v=20261229-32">
 <link rel="stylesheet" href="friends.css?v=20261229-40"><link rel="stylesheet" href="paint.css?v=20261229-37">
 <link rel="stylesheet" href="board.css?v=20261229-34">
@@ -335,7 +336,7 @@ html:not(.walls) :is(#teacher,#spongeBody,#proj){background-image:none} /* 우�
 
 <!-- 5. 게임: 스폰지밥을 누르면 열림. 화면 뼈대는 sponge-game.js 맨 위에 있고 offline.html과 같이 쓴다 -->
 <script src="content.js?v=20261229-37"></script>
-<script src="globe.js?v=20261229-42"></script>
+<script src="globe.js?v=20261229-43"></script>
 <script src="sponge-species.js?v=20261229-31"></script>
 <script src="sponge-rank.js?v=20261229-31"></script>
 <script src="sponge-questions.js?v=20261229-32"></script>
@@ -343,6 +344,6 @@ html:not(.walls) :is(#teacher,#spongeBody,#proj){background-image:none} /* 우�
 <script src="board.js?v=20261229-36"></script>
 <script src="paint.js?v=20261229-37"></script>
 <script src="friends.js?v=20261229-42"></script>
-<script src="room.js?v=20261229-42"></script>
+<script src="room.js?v=20261229-43"></script>
 </body>
 </html>
