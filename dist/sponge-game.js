@@ -32,9 +32,6 @@
   const species=window.spongeSpecies, byId=Object.fromEntries(species.map(s=>[s.id,s]));
   // 2026-12-28 사용자 "실제 크기에 비례해서": 실제로는 범고래가 흰동가리의 60배가 넘어 그대로는 화면에 못 담는다. 크기 순서는 지키고 차이만 눌러서(약 4.5배) 보여 준다.
   for(const s of species){const ratio=s.h/s.w,long=48*(s.size/.1)**.36;s.w=long/Math.max(1,ratio);s.h=s.w*ratio;} // 세로로 긴 그림(개복치)은 세로가 기준
-  // 2026-12-28 사용자 "10000점 기준으로 다음 스테이지": 한 스테이지에서 이만큼 모으면 다음으로 간다.
-  // 2026-12-29 사용자 "테스트하기 쉽게 지금은 100점만 쌓아도 통과": 테스트가 끝나면 10000으로 되돌린다.
-  const STAGE_STEP=100;
   // 사용자 "문제 나오는 확률 30%로"(2026-12-28): 나머지는 잡으면 바로 생물 점수.
   // 2026-12-29 사용자 "스테이지 3에서 물고기를 잡아도 문제가 안 나오네": 마리마다 따로 추첨했더니 17마리를 잡아도 안 나오는 일이 있었다.
   // → 2~4마리째마다 반드시 한 번 나온다(평균 3.3마리 = 30%).
@@ -43,12 +40,13 @@
     if(!untilQuiz){if(!quizGaps.length)quizGaps=shuffle(QUIZ_GAPS);untilQuiz=quizGaps.pop();}
     return --untilQuiz===0;
   }
-  // time = 문제 푸는 제한 시간(초). 2026-12-29 사용자 "10초", 이어서 "중간은 15초 심화는 20초". 넘기면 오답과 같다
+  // time = 문제 푸는 제한 시간(초). 2026-12-29 사용자 "10초", 이어서 "중간은 15초 심화는 20초". 넘기면 오답과 같다. 깊은 수심은 문제 난이도가 섞이므로 그 문제의 난이도에 맞는 시간을 준다
   const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
+  // goal = 이 바다에서 모으면 다음으로 가는 점수. 2026-12-29 사용자 "얕은 수심은 5000점. 중간 수심은 10000점. 깊은 수심은 무제한"
   const stages=[
-    {name:"얕은 수심",time:10,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.25},
-    {name:"중간 수심",time:15,speed:425,max:520,accel:5.0,gap:[.82,1.08],fish:.27},
-    {name:"깊은 수심",time:20,speed:540,max:680,accel:6.0,gap:[.71,.95],fish:.30}
+    {name:"얕은 수심",goal:5000,time:10,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.25},
+    {name:"중간 수심",goal:10000,time:15,speed:425,max:520,accel:5.0,gap:[.82,1.08],fish:.27},
+    {name:"깊은 수심",goal:Infinity,time:20,speed:540,max:680,accel:6.0,gap:[.71,.95],fish:.30}
   ];
   // 사용자가 보내 준 애니메이션 참조 이미지의 실제 픽셀만 사용한다.
   // 두 개의 원본 스프라이트 시트 + 열한 개의 독립 실루엣. 다른 게임 에셋을 재현하지 않는다.
@@ -221,11 +219,11 @@
     hearts=Math.max(0,hearts-amount);damageFlash=HURT_TIME;updateHearts();
   }
   function updateStage(){
-    const final=stageIndex===stages.length-1,got=Math.min(STAGE_STEP,score-stageStartScore);
+    const goal=stages[stageIndex].goal,final=goal===Infinity,got=Math.min(goal,score-stageStartScore);
     const key=stageIndex+":"+stageStartScore+":"+score;if(lastHud===key)return;lastHud=key;
     el("sgStage").textContent=stages[stageIndex].name;
-    el("sgGoal").textContent=final?"마지막 스테이지":got+"/"+STAGE_STEP; // 스테이지마다 0부터 다시 찬다
-    el("sgProgress").style.width=(final?100:got/STAGE_STEP*100)+"%";
+    el("sgGoal").textContent=final?"무제한":got+"/"+goal; // 스테이지마다 0부터 다시 찬다
+    el("sgProgress").style.width=(final?100:got/goal*100)+"%";
     game.dataset.depth=String(stageIndex+1);
   }
   function saveCatchRecord(){
@@ -283,7 +281,7 @@
   const difficulty=()=>clamp((speed-stages[stageIndex].speed)/(stages[stageIndex].max-stages[stageIndex].speed),0,1);
   // 2026-12-29 사용자 "10000점 모이면 자연스럽게 이동": 멈추거나 집에 들어가는 장면 없이 달리는 채로 물빛과 속도만 서서히 바뀐다.
   function maybeAdvance(){
-    if(phase!=="playing"||stageIndex===stages.length-1||score-stageStartScore<STAGE_STEP)return false;
+    if(phase!=="playing"||score-stageStartScore<stages[stageIndex].goal)return false;
     stageIndex++;stageElapsed=0;stageStartScore=score;stageAge=0;enterSpeed=speed;updateStage();return true;
   }
   const lerp=(a,b,t)=>a+(b-a)*t;
@@ -472,7 +470,7 @@
   }
   function askQuestion(o){
     showMark("");
-    phase="quiz";currentQuestion=window.spongeMath.next(stageIndex);currentEncounter={o};answered=false;quizBorn=performance.now();
+    phase="quiz";currentQuestion=stageIndex===2?window.spongeMath.mixed():window.spongeMath.next(stageIndex);currentEncounter={o};answered=false;quizBorn=performance.now();
     cancelAnimationFrame(frame);frame=0;stepRemainder=0;
     obstacles=obstacles.filter(b=>b!==o);swing=0;catchButton.setAttribute("aria-pressed","false");
     const sp=byId[o.name];
@@ -491,7 +489,7 @@
   // 남은 시간 막대. 다른 창에 다녀와도 시간은 계속 간다.
   function tickQuiz(now){
     if(phase!=="quiz"||answered)return;
-    const time=stages[stageIndex].time,left=Math.max(0,time-Math.max(0,now-quizBorn)/1000);
+    const time=stages[currentQuestion.stage].time,left=Math.max(0,time-Math.max(0,now-quizBorn)/1000);
     el("sgTimeBar").style.width=left/time*100+"%";el("sgTime").textContent=String(Math.ceil(left));quiz.classList.toggle("hurry",left<=3);
     if(left<=0){answerQuestion(-1);return;}
     frame=requestAnimationFrame(tickQuiz);

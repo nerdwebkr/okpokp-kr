@@ -9,7 +9,6 @@ function harness(){
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../dist/sponge-species.js"),"utf8"),sandbox);
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../dist/sponge-questions.js"),"utf8"),sandbox);
   let s=fs.readFileSync(path.join(__dirname,"../dist/sponge-game.js"),"utf8");
-  assert.match(s,/const STAGE_STEP=\d+;/);s=s.replace(/const STAGE_STEP=\d+;/,"const STAGE_STEP=10000;"); // 테스트용으로 낮춰 두어도 규칙은 10000점으로 검사
   s=s.replace("window.spongeRun={open,close};",`window.spongeRun={open,close,start,jump,wantsQuiz,catchNet,netPose,checkCatch,askQuestion,answerQuestion,hitsCoral,createObstacle,tickQuiz,step,tickCapture,difficulty,maybeAdvance,catchFish,finish,openSpecies,stages,species,coralTypes,fishY,netTouches,netPolygon,loseHeart,
     state:()=>({phase,score,bonus,obstacles,swing,ground,playerX,speed,spawn,elapsed,elevation,velocity,currentQuestion,captureFx,stageIndex,stageElapsed,stageStartScore,catches,stageAge,hearts,currentEncounter,damageFlash}),
     setObstacles:o=>obstacles=o,setClock:t=>{stageElapsed=t;speed=Math.min(stages[stageIndex].max,stages[stageIndex].speed+t*stages[stageIndex].accel)},setSwing:n=>{swing=n;caughtThisSwing=false},setSpawn:n=>spawn=n,setScore:n=>{score=n;bonus=n-Math.floor(distance/13)},setStage:n=>{stageIndex=n;stageElapsed=0;speed=stages[n].speed;spawnCount=0;previousKind="";lastFish="";sameKind=0}};`);
@@ -48,17 +47,18 @@ g.setSwing(0);st=g.state();const idle=g.netPose(),passive=makeFish(idle);assert(
 g.setObstacles([passive,{...passive,x:st.playerX,clearance:20}]);for(let i=0;i<20;i++)g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,5);assert.equal(g.state().bonus,1050);
 g.askQuestion(f);h.advance(350);g.answerQuestion((g.state().currentQuestion.correct+1)%4);assert.equal(g.state().hearts,4);assert.equal(g.state().bonus,1050);h.runTimeout();assert.equal(g.state().phase,"playing");
 // 제한 시간은 스테이지마다 10·15·20초: 끝나기 0.1초 전까지는 기다리고, 넘기면 오답과 같다(하트 −1, 정답 표시 뒤 이어 달리기).
-for(const [stage,sec] of [[0,10],[1,15],[2,20]]){const k=harness(),q=k.g;q.open();q.start();q.setStage(stage);q.setSpawn(1e9);q.askQuestion(f);assert.equal(k.get("sgTime").textContent,String(sec));q.tickQuiz(k.advance(sec*1000-100));assert.equal(q.state().hearts,5);assert.equal(k.get("sgTime").textContent,"1");
-q.tickQuiz(k.advance(150));assert.equal(q.state().hearts,4);assert.equal(k.get("sgTime").textContent,"0");q.answerQuestion(q.state().currentQuestion.correct);assert.equal(q.state().bonus,0);k.runTimeout();assert.equal(q.state().phase,"playing");}
+for(const [stage,want] of [[0,0],[1,1],[2,0],[2,1],[2,2]]){const k=harness(),q=k.g,sec=[10,15,20][want];q.open();q.start();q.setStage(stage);q.setSpawn(1e9);for(let i=0;i<40;i++){q.askQuestion(f);if(q.state().currentQuestion.stage===want)break;k.advance(400);q.answerQuestion(q.state().currentQuestion.correct);k.runTimeout();}const had=q.state().bonus;assert.equal(k.get("sgTime").textContent,String(sec));q.tickQuiz(k.advance(sec*1000-100));assert.equal(q.state().hearts,5);assert.equal(k.get("sgTime").textContent,"1");
+q.tickQuiz(k.advance(150));assert.equal(q.state().hearts,4);assert.equal(k.get("sgTime").textContent,"0");q.answerQuestion(q.state().currentQuestion.correct);assert.equal(q.state().bonus,had);k.runTimeout();assert.equal(q.state().phase,"playing");}
 {const k=harness(),q=k.g;q.open();q.start();
-for(const s of [0,1,2]){q.setStage(s);q.askQuestion(f);assert.equal(q.state().currentQuestion.stage,s);k.advance(400);q.answerQuestion(q.state().currentQuestion.correct);k.runTimeout();}
-console.log("PASS — 10/15/20 second limits count as wrong once, question level follows the stage");}
+const ask=s=>{q.setStage(s);q.askQuestion(f);const n=q.state().currentQuestion.stage;k.advance(400);q.answerQuestion(q.state().currentQuestion.correct);k.runTimeout();return n;};
+assert.equal(ask(0),0);assert.equal(ask(1),1);const deep=Array.from({length:60},()=>ask(2));for(const s of [0,1,2])assert(deep.filter(n=>n===s).length>=16,"깊은 수심에 난이도가 고르게 섞임");
+console.log("PASS — 10/15/20 second limits count as wrong once, question level follows the stage, deep sea mixes all three levels");}
 // Same obstacle is removed, so subsequent ticks don't deduct more hearts.
 g.step(1/120);assert.equal(g.state().hearts,4);
 // 다음 스테이지: 멈추지 않고 달리는 채로 넘어가고, 앞에 있던 산호도 그대로, 속도는 서서히 오른다.
-for(const [next,base] of [[1,425],[2,540]]){const target=g.state().stageStartScore+10000;
+for(const [next,base,goal] of [[1,425,5000],[2,540,10000]]){const target=g.state().stageStartScore+goal;
   g.setSpawn(1e9);g.setObstacles([{kind:"coral",type:"goldtube",x:5000,w:50,h:60}]);const before=g.state().speed;g.setScore(target-1);assert(!g.maybeAdvance());g.setScore(target);assert(g.maybeAdvance());
-  assert.equal(g.state().stageIndex,next);assert.equal(h.get("sgStage").textContent,["","중간 수심","깊은 수심"][next]);assert.equal(h.get("sgGoal").textContent,["","0/10000","마지막 스테이지"][next]);assert.equal(g.state().phase,"playing");assert.equal(g.state().obstacles.length,1);assert.equal(g.state().hearts,4);
+  assert.equal(g.state().stageIndex,next);assert.equal(h.get("sgStage").textContent,["","중간 수심","깊은 수심"][next]);assert.equal(h.get("sgGoal").textContent,["","0/10000","무제한"][next]);assert.equal(g.state().phase,"playing");assert.equal(g.state().obstacles.length,1);assert.equal(g.state().hearts,4);
   let v=before;for(let i=0;i<240;i++){g.step(1/120);assert(g.state().speed>=v-.001&&g.state().speed-v<3);v=g.state().speed;}assert(v>=base);
 }
 g.setObstacles([]);

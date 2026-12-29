@@ -214,6 +214,10 @@ function next(stage) {
   return build(bags[stage].pop());
 }
 
+// 깊은 수심(2026-12-29 사용자 "난이도 쉬움부터 어려움까지 랜덤으로"): 세 난이도를 두 번씩 섞어 꺼내서 한쪽만 이어지지 않게 한다
+let levels = [];
+function mixed() { if (!levels.length) levels = shuffle([0, 0, 1, 1, 2, 2]); return next(levels.pop()); }
+
 // ───────── 식 그리기 (인터넷이 끊겨도 되게 수식 라이브러리 없이) ─────────
 const box = (cls, ...kids) => { const e = document.createElement("span"); e.className = cls; e.append(...kids); return e; };
 function parse(s) {
@@ -241,5 +245,5 @@ function parse(s) {
 const plain = s => { let t; do { t = s; s = s.replace(/@f\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)").replace(/@r\{([^{}]*)\}/g, "루트($1)").replace(/@[vlm]\{([^{}]*)\}/g, "$1").replace(/\^\{([^{}]*)\}/g, "^($1)").replace(/_\{([^{}]*)\}/g, "_$1"); } while (t !== s); return s; };
 // 괄호 안(좌표 등)은 줄 끝에서 갈라지지 않게 붙는 빈칸으로 바꾼다
 const show = (el, s, before = "") => { el.replaceChildren(); el.append(before, ...parse(s.replace(/\([^()가-힣]*\)/g, m => m.replace(/ /g, "\u00a0")))); };
-window.spongeMath = { types, build, next, show, plain };
+window.spongeMath = { types, build, next, mixed, show, plain };
 })();
