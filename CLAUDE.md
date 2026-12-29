@@ -51,7 +51,7 @@ python -m http.server 3000 --directory dist
 | 강의실 그림/학생·책상 수정 | art/classroom.py 좌석 코드, art/student_photo.py (draw360.py·globe.py는 저장만) |
 | 컷아웃 원본 | art/student_*.png, art/friend*.png |
 
-스크립트 순서: KaTeX → formulas → content → hourglass → globe → friends → room. 
+스크립트 순서: KaTeX → formulas → content → hourglass → globe → (sponge-rank) → board → friends → room. 
 브라우저에서 WebGL 사용이 불가능하면 구체를 건너뛰고 강의실로 진입한다.
 
 ## 5. 절대 주의할 구조
@@ -234,4 +234,8 @@ AI로 생성·분리한 학생 사진과 캐릭터 PNG가 그대로 포함되어
 - 왼쪽 위 메뉴(사용자 "rumegrecords.com 사이트처럼 왼쪽 위에 카테고리명 넣고 누르면 해당 아이콘 반짝이게"): 누르면 열리지 않고 그 물건이 세 번 반짝인다. 낮은 화면에서는 여러 칸으로 나눠 게시판 종이와 프로젝터를 안 가린다.
 - 반짝이는 모양 glow-*.webp와 dodge-ant.webp는 art/friends.py가 만든다. back.webp·front.webp나 인물 자리를 바꾸면 다시 돌리고 HOTS 자리도 맞춘다.
 - 창 닫기: 글을 쓰거나 그리는 중에 날아가지 않게 게시판·낙서장·게임은 바깥을 눌러도 안 닫히고, 별 피하기는 스폰지밥 게임처럼 ×로만 닫힌다.
-- 게시판과 별 피하기 전체 랭킹은 2026-12-29 사용자가 Supabase에서 supabase/boards.sql을 실행해 켜졌다(읽기, 거절, 직접 넣기 막힘까지 확인). 표가 없으면 "게시판을 준비하고 있습니다."와 "이 기기 랭킹"이 나온다. 글은 add_post 함수로만 들어가고 전화번호·이메일·링크는 거절, 전체 1분 6개·하루 200개까지. 답변은 Table Editor posts의 answer, 숨기기는 hidden.
+- 게시판(2026-12-29 사용자 "나만의 비밀번호를 치게 해서 수정 삭제 … 자유롭게 댓글 … 댓글도 수정 삭제 … 질문게시판도 똑같이 … 레이아웃 사진 참고해서 실제 레이아웃처럼"): 화면은 dist/board.js·board.css, 표와 함수는 supabase/boards.sql. 준 사진(공지사항 화면)처럼 가운데 제목, 회색 검색 줄, "전체 N 건", 파란 선 사이의 목록(번호·제목·글쓴이·날짜·조회), 네모 쪽 번호.
+  - 로그인이 없으므로 글과 댓글마다 비밀번호(4~20자)를 정하고, 고치거나 지울 때 다시 적는다. 비밀번호는 bcrypt로 바꿔 아무도 못 읽는 board_keys 표에만 둔다. 5번 이어서 틀리면 10분 잠긴다. 화면이나 기기에 비밀번호를 저장하지 않는다.
+  - 방문자는 표를 직접 못 바꾸고 함수로만 쓴다. 전화번호·이메일·링크, 강사인 척하는 닉네임(오케이박·관리자·선생님 등)은 거절. 전체 글 1분 6개·하루 200개, 댓글 1분 15개·하루 600개까지.
+  - 강사 관리는 Supabase Table Editor: posts의 answer = "오케이박 답변", notice = 맨 위 공지, posts·comments의 hidden = 숨기기.
+  - 표나 칸이 아직 없으면 "게시판을 준비하고 있습니다."가 나온다. boards.sql을 고치면 사용자가 SQL Editor에서 다시 실행해야 한다(여러 번 실행해도 글과 점수는 남는다).

@@ -37,41 +37,6 @@ function welcome(btn) {                                              // 음성: 
   const u = new SpeechSynthesisUtterance("어서 오삼! 빨리 오삼!"); u.lang = "ko-KR"; u.rate = 1.1; u.pitch = .85; const v = s.getVoices().find(v => v.lang.replace("_", "-").startsWith("ko")); if (v) u.voice = v; s.speak(u);
 }
 
-// ───────── 게시판 (Supabase posts 테이블) ─────────
-const DB = window.spongeRank.db, SIZE = 10;
-const call = async (path, body) => {
-  const r = await fetch(DB.url + "/rest/v1/" + path, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), signal: AbortSignal.timeout(8000), headers: { apikey: DB.key, ...(body ? { "Content-Type": "application/json" } : { Prefer: "count=exact" }) } });
-  if (!r.ok) throw Object.assign(new Error("게시판 " + r.status), { status: r.status, info: await r.json().catch(() => ({})) });
-  return r;
-};
-function board(root, kind, hint) {
-  const form = make("form", "write"), name = make("input"), text = make("textarea"), row = make("div", "row"), send = make("button", "line-btn", "올리기"), say = make("p", "note"), list = make("ol", "posts"), more = make("button", "line-btn", "더 보기"); let page = 0, last = 0;
-  name.maxLength = 10; name.placeholder = "닉네임"; name.setAttribute("aria-label", "닉네임 (10자까지)"); name.autocomplete = "off"; text.maxLength = 500; text.rows = 3; text.placeholder = hint; text.setAttribute("aria-label", hint);
-  say.setAttribute("role", "status"); say.textContent = "누구나 볼 수 있으니 이름, 학교, 전화번호는 적지 말아 주세요."; more.type = "button"; more.hidden = true; row.append(name, send); form.append(text, row, say); form.hidden = true; root.replaceChildren(form, list, more);
-  const item = p => {                                                // 글은 모두 textContent로만 넣는다 (방문자가 쓴 코드가 실행되지 않게)
-    const li = make("li"), h = make("p", "who"), d = new Date(p.created_at); h.append(make("b", "", p.nickname), make("time", "", `${d.getMonth() + 1}월 ${d.getDate()}일`)); li.append(h, make("p", "body", p.body));
-    if (p.answer) { const a = make("p", "answer"); a.append(make("b", "", "오케이박 답변"), document.createTextNode(p.answer)); li.append(a); } return li;
-  };
-  async function load(first) {
-    const mine = ++last; if (first) { page = 0; list.replaceChildren(make("li", "empty", "불러오는 중…")); }
-    try {
-      const r = await call(`posts?board=eq.${kind}&select=id,nickname,body,answer,created_at&order=id.desc&limit=${SIZE}&offset=${page * SIZE}`), L = await r.json(); if (mine !== last) return;
-      if (first) list.replaceChildren(); form.hidden = false; L.forEach(p => list.append(item(p))); page++;
-      if (!list.children.length) list.append(make("li", "empty", "아직 글이 없습니다. 첫 글을 남겨 주세요.")); more.hidden = page * SIZE >= (Number((r.headers.get("Content-Range") || "").split("/")[1]) || 0);
-    } catch (e) { if (mine !== last) return; more.hidden = true; list.replaceChildren(make("li", "empty", e.status === 404 ? "게시판을 준비하고 있습니다." : "글을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.")); }
-  }
-  more.onclick = () => load(false);
-  form.onsubmit = async e => {
-    e.preventDefault(); if (send.disabled) return; const n = name.value.replace(/\s+/g, " ").trim(), b = text.value.trim();
-    if (!b) { say.textContent = "내용을 적어 주세요."; text.focus(); return; } if (!n) { say.textContent = "닉네임을 적어 주세요."; name.focus(); return; }
-    send.disabled = true; say.textContent = "올리는 중…";
-    try { await call("rpc/add_post", { p_board: kind, p_nickname: n, p_body: b }); text.value = ""; say.textContent = "올렸습니다."; await load(true); }
-    catch (x) { say.textContent = x.info?.code === "P0001" ? x.info.message : "올리지 못했습니다. 잠시 뒤 다시 눌러 주세요."; }   // P0001 = boards.sql이 알려 주는 이유(전화번호, 너무 잦은 글 등)
-    send.disabled = false;
-  };
-  load(true);
-}
-
 // ───────── 그림 낙서장: 그림은 이 화면 안에서만 있고, 저장하면 보는 사람의 기기에만 남는다 ─────────
 let strokes = [];
 function doodle(root) {
@@ -147,15 +112,15 @@ const PALS = {
       const dd = make("dd"); if (text && href) { const a = make("a", "", text); a.href = href; if (href.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; } dd.append(a); } else { dd.textContent = text || "준비 중"; if (!text) dd.className = "soon"; } dl.append(make("dt", "", name), dd);
     } root.replaceChildren(dl);
   } },
-  month: { title: "이달의 학생 · 자유게시판", open(root) {
+  month: { title: "이달의 학생 · 자유게시판", keep: true, open(root) {
     const tabs = make("div", "tabs"), body = make("div"), show = { "이달의 학생"() {
       const m = STUDENT_OF_MONTH, box = make("div", "month"); if (m.photo) { const i = make("img"); i.src = m.photo; i.alt = ""; box.append(i); } else box.append(make("div", "frame")); box.append(make("h3", "", m.name || " "), make("p", "", m.text || "아직 선정된 학생이 없습니다.")); body.replaceChildren(box);
-    }, "자유게시판"() { board(body, "free", "하고 싶은 이야기를 적어 주세요"); } };
+    }, "자유게시판"() { openBoard(body, "free"); } };
     tabs.setAttribute("role", "tablist"); for (const k of Object.keys(show)) { const b = make("button", "", k); b.type = "button"; b.setAttribute("role", "tab"); b.onclick = () => { [...tabs.children].forEach(x => x.setAttribute("aria-selected", x === b)); show[k](); }; tabs.append(b); }
     root.replaceChildren(tabs, body); tabs.firstChild.onclick();
   } },
   event: { title: "이벤트 일정", open(root) { const dl = make("dl", "rows"); for (const [d, t] of EVENTS) dl.append(make("dt", "", d), make("dd", "", t)); root.replaceChildren(EVENTS.length ? dl : make("p", "empty", "예정된 이벤트가 없습니다.")); } },
-  ask: { title: "질문게시판", open(root) { board(root, "question", "궁금한 문제나 개념을 적어 주세요"); } },
+  ask: { title: "질문게시판", keep: true, open(root) { openBoard(root, "question"); } },
   doodle: { title: "그림 낙서장", keep: true, open: doodle },
   dodge: { title: "별 피하기", keep: true, only: true, open: dodge, close() { stopDodge?.(); } },   // keep = 바깥을 눌러도 안 닫힘, only = Esc로도 안 닫힘 (게임은 닫기 단추로만)
 };
