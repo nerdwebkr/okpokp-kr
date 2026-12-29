@@ -3,5 +3,3 @@
 # 코드(html, js, css)는 늘 새로 확인하므로 사이트 수정은 바로 보인다
 /*.webp
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
-/katex-0.16.9/*
-  Cache-Control: public, max-age=31536000, immutable
