@@ -40,13 +40,13 @@
     if(!untilQuiz){if(!quizGaps.length)quizGaps=shuffle(QUIZ_GAPS);untilQuiz=quizGaps.pop();}
     return --untilQuiz===0;
   }
-  // time = 문제 푸는 제한 시간(초). 2026-12-29 사용자 "10초", 이어서 "중간은 15초 심화는 20초". 넘기면 오답과 같다. 깊은 수심은 문제 난이도가 섞이므로 그 문제의 난이도에 맞는 시간을 준다
+  // time = 문제 푸는 제한 시간(초). 2026-12-29 사용자 "10초" → "중간은 15초 심화는 20초" → "20초로 늘려줘 중간은 25초 마지막은 30초". 넘기면 오답과 같다. 깊은 수심은 문제 난이도가 섞이므로 그 문제의 난이도에 맞는 시간을 준다
   const RIGHT_WAIT=950, WRONG_WAIT=2400; // 답을 고른 뒤 다시 달리기까지(ms). 오답은 정답을 볼 시간을 더 준다
   // goal = 이 바다에서 모으면 다음으로 가는 점수. 2026-12-29 사용자 "얕은 수심은 5000점. 중간 수심은 10000점. 깊은 수심은 무제한"
   const stages=[
-    {name:"얕은 수심",goal:5000,time:10,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.25},
-    {name:"중간 수심",goal:10000,time:15,speed:425,max:520,accel:5.0,gap:[.82,1.08],fish:.27},
-    {name:"깊은 수심",goal:Infinity,time:20,speed:540,max:680,accel:6.0,gap:[.71,.95],fish:.30}
+    {name:"얕은 수심",goal:5000,time:20,speed:310,max:405,accel:4.0,gap:[.94,1.22],fish:.25},
+    {name:"중간 수심",goal:10000,time:25,speed:425,max:520,accel:5.0,gap:[.82,1.08],fish:.27},
+    {name:"깊은 수심",goal:Infinity,time:30,speed:540,max:680,accel:6.0,gap:[.71,.95],fish:.30}
   ];
   // 사용자가 보내 준 애니메이션 참조 이미지의 실제 픽셀만 사용한다.
   // 두 개의 원본 스프라이트 시트 + 열한 개의 독립 실루엣. 다른 게임 에셋을 재현하지 않는다.
