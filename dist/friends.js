@@ -59,44 +59,51 @@ function doodle(root) {
 // ───────── 별 피하기: 앤트맨을 움직여 날아오는 별을 피한다. 1초에 10점 ─────────
 let stopDodge = null;
 function dodge(root) {
-  const cv = make("canvas"), g = cv.getContext("2d"), hud = make("p", "dg-score", "0점"), card = make("div", "dg-card"), ant = new Image(); ant.src = "dodge-ant.webp"; ant.onload = () => { if (phase !== "play") draw(); };
+  const cv = make("canvas"), g = cv.getContext("2d"), hud = make("p", "dg-score"), card = make("div", "dg-card"), ant = new Image(); ant.src = "dodge-ant.webp"; ant.onload = () => { if (phase !== "play") draw(); };
+  // 2026-12-29 사용자가 준 옛 닷지 사진: "창 더 작게 정사각형, 앤트맨 훨씬 작게, 별은 저런 점으로, 난이도 조금 더". 게임 안은 늘 400×400칸이라 어느 기기든 난이도가 같다(랭킹)
   cv.tabIndex = -1; cv.setAttribute("aria-label", "별 피하기 게임 화면"); root.replaceChildren(cv, hud, card);
-  let W = 900, H = 560, phase = "ready", frame = 0, last = 0, t = 0, rest = 0, spawn = 0, stars = [], me = { x: 0, y: 0, tilt: 0 }, keys = new Set(), drag = null;
-  const sky = Array.from({ length: 90 }, () => [Math.random(), Math.random(), .4 + Math.random() * 1.1, .25 + Math.random() * .6]);
-  const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); if (!r.width) return; const k = [me.x / W, me.y / H]; W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); me.x = (phase === "ready" ? .5 : k[0]) * W; me.y = (phase === "ready" ? .5 : k[1]) * H; draw(); };
-  const tall = () => Math.max(54, Math.min(88, H * .15)), score = () => Math.floor(t * 10);
-  function add() {                                                   // 화면 밖 네 방향 중 한 곳에서 나와 앤트맨 쪽(조금 빗나가게)으로 날아온다
-    const side = Math.floor(Math.random() * 4), u = Math.random(), x = side === 0 ? -20 : side === 1 ? W + 20 : u * W, y = side === 2 ? -20 : side === 3 ? H + 20 : u * H;
-    const spread = Math.min(W, H) * .42, a = Math.atan2(me.y + (Math.random() - .5) * spread * 2 - y, me.x + (Math.random() - .5) * spread * 2 - x), v = (105 + Math.min(150, t * 3.2)) * (.8 + Math.random() * .5);
-    stars.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 7 + Math.random() * 7, a: Math.random() * 6, s: (Math.random() - .5) * 5 });
+  const F = 400, ANT = 25, sheet = make("canvas"), glow = make("canvas");   // F = 경기장 한 변, ANT = 앤트맨 키 (칸)
+  let phase = "ready", frame = 0, last = 0, t = 0, rest = 0, stars = [], me = { x: F / 2, y: F / 2 }, keys = new Set(), drag = null, scale = 1, owed = 0;
+  const sky = Array.from({ length: 110 }, () => [Math.random() * F, Math.random() * F, .5 + Math.random() * .5, .2 + Math.random() * .55]);
+  { glow.width = glow.height = 64; const q = glow.getContext("2d"), c = q.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [at, col] of [[0, "#fffbe0"], [.2, "#ffe08a"], [.36, "#ff8b2e"], [.52, "#e0451499"], [1, "#c0300000"]]) c.addColorStop(at, col); q.fillStyle = c; q.fillRect(0, 0, 64, 64); }   // 사진 속 총알 같은 주황 빛점
+  const size = () => { const w = cv.getBoundingClientRect().width, d = Math.min(devicePixelRatio || 1, 3); if (!w) return; cv.width = cv.height = Math.round(w * d); scale = w / F; g.setTransform(cv.width / F, 0, 0, cv.width / F, 0, 0); sheet.width = 0; draw(); };
+  const score = () => Math.floor(t * 10);
+  // 갈수록 어렵게: 떠 있는 별 수와 빠르기가 함께 는다
+  const crowd = () => Math.min(120, 30 + t * .6), pace = () => 54 + Math.min(75, t * .6);
+  function add() {                                                   // 네 변 중 한 곳에서 나와 앤트맨 둘레로 날아온다. 셋 중 하나는 거의 똑바로 겨눠서 한자리에 숨을 수 없다
+    const side = Math.floor(Math.random() * 4), u = Math.random() * F, x = side === 0 ? -6 : side === 1 ? F + 6 : u, y = side === 2 ? -6 : side === 3 ? F + 6 : u;
+    const wide = Math.random() < .33 ? 25 : 170, a = Math.atan2(me.y + (Math.random() - .5) * wide * 2 - y, me.x + (Math.random() - .5) * wide * 2 - x), v = pace() * (.7 + Math.random() * .6);
+    stars.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
   }
-  function star(s) { g.save(); g.translate(s.x, s.y); g.rotate(s.a); g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? s.r * .46 : s.r, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fillStyle = "#ffd95a"; g.shadowColor = "#ffcf3f"; g.shadowBlur = 10; g.fill(); g.restore(); }
   function draw() {
-    g.fillStyle = "#05070f"; g.fillRect(0, 0, W, H); for (const [x, y, r, a] of sky) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(x * W, y * H, r, 0, 7); g.fill(); }
-    stars.forEach(star); const h = tall(), w = h * 194 / 400; g.save(); g.translate(me.x, me.y); g.rotate(me.tilt); if (ant.complete && ant.naturalWidth) g.drawImage(ant, -w / 2, -h / 2, w, h); else { g.fillStyle = "#b3313a"; g.fillRect(-w / 2, -h / 2, w, h); } g.restore();
+    g.fillStyle = "#000"; g.fillRect(0, 0, F, F); for (const [x, y, r, a] of sky) { g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x, y, r, r); }
+    const w = ANT * 194 / 400; if (ant.complete && ant.naturalWidth) {   // 작아도 또렷하게: 이 크기로 한 번만 줄여 두고(조금 밝게) 쓴다
+      if (!sheet.width) { const k = cv.width / F; sheet.width = Math.ceil(w * k); sheet.height = Math.ceil(ANT * k); const q = sheet.getContext("2d"); q.imageSmoothingQuality = "high"; q.filter = "brightness(1.6) saturate(1.2)"; q.drawImage(ant, 0, 0, sheet.width, sheet.height); }
+      g.drawImage(sheet, me.x - w / 2, me.y - ANT / 2, w, ANT);
+    } else { g.fillStyle = "#d8404a"; g.fillRect(me.x - w / 2, me.y - ANT / 2, w, ANT); }
+    for (const s of stars) g.drawImage(glow, s.x - 5, s.y - 5, 10, 10);
   }
   function step(dt) {
-    t += dt; const dx = keys.has("R") - keys.has("L"), dy = keys.has("D") - keys.has("U"), n = Math.hypot(dx, dy) || 1, h = tall(), v = 285;
-    me.x += dx / n * v * dt; me.y += dy / n * v * dt; me.x = Math.max(h * .25, Math.min(W - h * .25, me.x)); me.y = Math.max(h * .5, Math.min(H - h * .5, me.y)); me.tilt += (dx * .28 - me.tilt) * Math.min(1, dt * 12);
-    spawn -= dt; if (spawn <= 0) { add(); spawn = Math.max(.13, .62 - t * .011) * Math.sqrt(500000 / Math.max(180000, W * H)); }   // 화면이 좁으면 별도 그만큼 드물게
-    for (const s of stars) { s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.s * dt; }
-    stars = stars.filter(s => s.x > -40 && s.x < W + 40 && s.y > -40 && s.y < H + 40);
-    // 맞았는지: 몸통(가운데 세로로 긴 칸)과 별의 거리. 팔다리 끝은 봐준다
-    if (stars.some(s => { const y = Math.max(me.y - h * .32, Math.min(me.y + h * .28, s.y)); return Math.hypot(s.x - me.x, s.y - y) < s.r * .72 + h * .115; })) end();
+    t += dt; const dx = keys.has("R") - keys.has("L"), dy = keys.has("D") - keys.has("U"), n = Math.hypot(dx, dy) || 1, v = 150;
+    me.x = Math.max(7, Math.min(F - 7, me.x + dx / n * v * dt)); me.y = Math.max(ANT / 2, Math.min(F - ANT / 2, me.y + dy / n * v * dt));
+    owed = Math.min(3, owed + dt * 38); while (owed >= 1) { owed--; if (stars.length < crowd()) add(); }   // 나간 만큼 바로 채우되 한꺼번에 쏟아지지 않게
+    for (const s of stars) { s.x += s.vx * dt; s.y += s.vy * dt; } stars = stars.filter(s => s.x > -8 && s.x < F + 8 && s.y > -8 && s.y < F + 8);
+    if (stars.some(s => Math.hypot(s.x - me.x, s.y - Math.max(me.y - 8, Math.min(me.y + 7, s.y))) < 4.6)) end();   // 머리~다리 몸통에 점이 닿았을 때만. 팔 끝은 봐준다
   }
-  function tick(now) { if (phase !== "play") return; rest += Math.min(.08, Math.max(0, (now - last) / 1000)); last = now; while (rest >= 1 / 120 && phase === "play") { rest -= 1 / 120; step(1 / 120); } hud.textContent = score().toLocaleString("ko-KR") + "점"; draw(); if (phase === "play") frame = requestAnimationFrame(tick); }
-  function start() { phase = "play"; t = rest = 0; spawn = .5; stars = []; keys.clear(); drag = null; me = { x: W / 2, y: H / 2, tilt: 0 }; card.hidden = true; last = performance.now(); cv.focus({ preventScroll: true }); frame = requestAnimationFrame(tick); }
+  const board = () => { hud.replaceChildren(make("span", "", "별 " + stars.length), make("span", "", t.toFixed(2) + "초")); };
+  function tick(now) { if (phase !== "play") return; rest += Math.min(.08, Math.max(0, (now - last) / 1000)); last = now; while (rest >= 1 / 120 && phase === "play") { rest -= 1 / 120; step(1 / 120); } board(); draw(); if (phase === "play") frame = requestAnimationFrame(tick); }
+  function start() { phase = "play"; t = rest = owed = 0; stars = []; keys.clear(); drag = null; me = { x: F / 2, y: F / 2 }; card.hidden = true; last = performance.now(); cv.focus({ preventScroll: true }); frame = requestAnimationFrame(tick); }
   function show(title, text, btn) { const b = make("button", "line-btn", btn); b.type = "button"; b.onclick = start; const rank = make("div", "dg-rank"); card.replaceChildren(make("h3", "", title), make("p", "", text), b, rank); card.hidden = false; return { b, rank }; }
   function end() { phase = "over"; cancelAnimationFrame(frame); const s = score(), r = show("별에 맞았어요", `${s.toLocaleString("ko-KR")}점 · ${t.toFixed(1)}초`, "다시 하기"); window.spongeRank.mount(r.rank, s, "dodge"); card.scrollTop = 0; }
   const way = e => ({ ArrowLeft: "L", KeyA: "L", ArrowRight: "R", KeyD: "R", ArrowUp: "U", KeyW: "U", ArrowDown: "D", KeyS: "D" })[e.code];
   const down = e => { const k = way(e); if (k && phase === "play" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); keys.add(k); } }, up = e => { keys.delete(way(e)); }, blur = () => keys.clear(), seen = () => { last = performance.now(); keys.clear(); };
   addEventListener("keydown", down); addEventListener("keyup", up); addEventListener("blur", blur); addEventListener("resize", size); document.addEventListener("visibilitychange", seen);
   cv.onpointerdown = e => { if (phase !== "play") return; e.preventDefault(); cv.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; };   // 화면 아무 데나 대고 밀면 그만큼 움직인다 (손가락이 앤트맨을 가리지 않게)
-  cv.onpointermove = e => { if (drag?.id !== e.pointerId || phase !== "play") return; me.x += (e.clientX - drag.x) * 1.25; me.y += (e.clientY - drag.y) * 1.25; drag.x = e.clientX; drag.y = e.clientY; };
+  cv.onpointermove = e => { if (drag?.id !== e.pointerId || phase !== "play") return; me.x += (e.clientX - drag.x) * 1.15 / scale; me.y += (e.clientY - drag.y) * 1.15 / scale; drag.x = e.clientX; drag.y = e.clientY; };
   cv.onpointerup = cv.onpointercancel = () => { drag = null; };
   stopDodge = () => { phase = "closed"; cancelAnimationFrame(frame); removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("blur", blur); removeEventListener("resize", size); document.removeEventListener("visibilitychange", seen); stopDodge = null; };
   show("별 피하기", matchMedia("(pointer:coarse)").matches ? "화면을 밀어서 별을 피하세요." : "방향키나 W A S D로 별을 피하세요.", "시작하기"); size();
-  if (window.dodgeTest) window.dodgeTest({ start, step, draw, state: () => ({ phase, t, stars, me, W, H }), cancel: () => cancelAnimationFrame(frame) });   // 자동 검사용
+  if (window.dodgeTest) window.dodgeTest({ start, step, draw, keys, state: () => ({ phase, t, stars, me, F }), cancel: () => cancelAnimationFrame(frame) });   // 자동 검사용
 }
 
 // ───────── 창 내용 ─────────
