@@ -19,7 +19,7 @@ put($("spongeHotspot"), [28.3, 71.8, 15.2, 11.2]); put($("spongeBody"), [23.929,
 
 // 게시판에 문서 붙이기
 for (const [id, d] of Object.entries(DOCS)) {
-  const b = document.createElement("button"); b.className = d.mini.startsWith("<img") ? "pin sheet" : "pin"; b.dataset.id = id; b.setAttribute("aria-label", "게시판 크게 보기, " + d.title); b.innerHTML = `<b>${d.title}</b>${d.mini}`; put(b, d.at);
+  const b = document.createElement("button"); b.className = d.mini.startsWith("<img") ? "pin sheet" : "pin"; b.dataset.id = id; b.setAttribute("aria-label", "게시판 크게 보기, " + d.title); b.innerHTML = `<b>${d.title}</b>${d.mini.replace("<img src=", "<img data-src=")}`; put(b, d.at);
   b.style.cssText += `--c:${d.c};--p:${d.p};--r:${d.r}deg`;
   $("pinL").append(b);
 }
@@ -31,13 +31,26 @@ const now0 = new Date(); $("day").innerHTML = `${now0.getMonth() + 1}월 ${now0.
 const clock = () => { const d = new Date(), m = d.getMinutes(), h = d.getHours() % 12 + m / 60; $("clock").innerHTML = Array.from({ length: 12 }, (_, i) => `<line y1="-41" y2="${i % 3 ? -36 : -31}" stroke-width="0" transform="rotate(${i * 30})"/>`).join("") + `<line y1="5" y2="-19" stroke-width="8" transform="rotate(${h * 30})"/><line y1="7" y2="-29" stroke-width="5.5" transform="rotate(${m * 6})"/>`; };
 clock(); setInterval(clock, 20000);
 
+// ---- 교실 그림 받기. 2026-12-29 사용자 "랜딩 느린 부분 체크해서 빠르게": 예전엔 교실 그림 약 7MB가 우주 그림과 한꺼번에 내려와 우주가 늦었다
+// → 우주에 필요한 그림이 다 온 뒤(globe.js) 들어가면 보이는 앞벽부터, 다음에 나머지 벽. 교실로 바로 갈 때(now)는 기다리지 않고 보는 쪽부터 모두
+const walls = [...document.querySelectorAll("#world img[data-src]")];
+const isNear = im => im.closest(".face").style.getPropertyValue("--a") === (rear ? "180deg" : "0deg");
+const take = im => im.src ? im.got : im.got = new Promise(ok => { im.onload = im.onerror = ok; im.src = im.dataset.src; });
+let started = false;
+window.fetchWalls = async now => {
+  if (started && !now) return; const first = !started; started = true; document.documentElement.classList.add("walls");
+  const near = walls.filter(isNear).map(im => { if (now) im.fetchPriority = "high"; return take(im); }); if (!now) await Promise.all(near);
+  await Promise.all(walls.map(take)); if (first) { await window.ballBig?.catch(() => {}); navigator.serviceWorker?.register("/sw.js").catch(() => {}); }   // 다 받았으면 인터넷이 끊겼을 때 보여 줄 게임(offline.html, 약 3.3MB)을 저장
+};
+Promise.resolve(window.ballSmall).catch(() => {}).then(() => fetchWalls()); setTimeout(() => fetchWalls(), 4000);                                        // 공 그림이 안 오거나 3D를 못 쓰는 기기도 늦어도 4초 뒤에는
+
 // 친구들 누르는 자리 (2026-12-29 사용자 할 일 목록 초안. 자리·내용은 friends.js)
 const { HOTS, MENU, PALS } = window.FRIENDS;
 for (const [id, h] of Object.entries(HOTS)) {
   const b = document.createElement("button"); b.className = "hot"; b.id = "hot-" + id; b.setAttribute("aria-label", h.label); put(b, h.at);
   const i = document.createElement("i"); if (id === "ant" || id === "teacher") i.className = "round"; else i.style.setProperty("--m", `url(glow-${id}.webp?v=20261229-31)`); if (id !== "teacher") b.append(i);   // 선생님은 오린 사진이 따로 있어 사진째로 밝힘
   if (MENU.some(m => m[1] === id)) {                                 // 메뉴로 부르면 살짝 커지는 친구: 뒤쪽 벽 그림에서 그 자리만 오려 겹침 (크기와 움직임은 friends.css .hot>u)
-    const u = document.createElement("u"), [x, y] = h.at; u.style.cssText = `--m:${i.style.getPropertyValue("--m")};background-image:url(${document.querySelector('.mid3 > img[src^="back.webp"]').getAttribute("src")});background-position:calc(var(--u)*${-21.607 - x}) calc(var(--u)*${-16.116 - y * .5625})`; b.prepend(u);
+    const u = document.createElement("u"), [x, y] = h.at; u.style.cssText = `--m:${i.style.getPropertyValue("--m")};background-image:url(${document.querySelector('.mid3 > img[data-src^="back.webp"]').dataset.src});background-position:calc(var(--u)*${-21.607 - x}) calc(var(--u)*${-16.116 - y * .5625})`; b.prepend(u);
   }
   b.onclick = () => { if (dragged || where !== "room") return; if (h.act) h.act(b); else location.hash = h.go; };
   $(h.wall === "back" ? "hotBack" : "hotFront").append(b);
@@ -245,7 +258,7 @@ function route() {
     if (h === "globe") { stopHourglass(); showGlobe(); note(); } else { hideGlobe(); startHourglass(); }
     return;
   }
-  hideGlobe();
+  hideGlobe(); fetchWalls(true);
   const first = where === "land"; stopHourglass(); view.inert = h !== "room"; const wasOpen = where === "popup";
   if (h === "room") {
     where = guide ? "guide" : "room"; world.style.transitionDuration = first ? "1.9s" : ""; camera(true);

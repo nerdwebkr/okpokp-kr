@@ -5,7 +5,7 @@ const box = $("globe"), cv = $("ball"), hit = $("enter");
 const gl = cv.getContext("webgl", { alpha: true, antialias: true, powerPreference: "high-performance" });                 // 그래픽카드로 공을 그리는 도구
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;                  // 움직임 줄이기 설정
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));            // 한 바퀴, a~b 사이로 막기
-let raf = 0, last = 0, yaw = 0, pitch = 0, push = [0, 0], rest = 0, open = 0, from = [0, 0], ready = false, R = 200, cx = 0, cy = 0, drag = null, moved = false, hold = [0, 0], U = {}, count = 0, works = false;
+let raf = 0, last = 0, yaw = 0, pitch = 0, push = [0, 0], rest = 0, open = 0, from = [0, 0], ready = false, R = 200, cx = 0, cy = 0, drag = null, moved = false, hold = [0, 0], U = {}, count = 0;
 let beat = 0, near = 0, over = false;                                                  // beat = 둥둥 뜨는 시간, near = 마우스를 올린 정도(0~1)
 
 if (gl) {
@@ -59,20 +59,28 @@ if (gl) {
       c+=on*(vec3(1.,.96,.88)*glow*.30*pow(edge,2.2)+vec3(1.,.97,.90)*.20*exp(-band*band));
       gl_FragColor=vec4(c,1.); }`;
   const pr = gl.createProgram();
-  for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(pr, s); }
-  gl.linkProgram(pr); gl.useProgram(pr); works = gl.getProgramParameter(pr, gl.LINK_STATUS);
-  const NX = 224, NY = 112, P = [], I = [];                                           // 그림판을 잘게 나눈 격자
-  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) P.push((i / NX - .5) * TAU, (j / NY - .5) * Math.PI);
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  for (const u of ["k", "rot", "img", "caps", "size", "flat_", "plain", "mid", "view", "glow", "sweep"]) U[u] = gl.getUniformLocation(pr, u);
-  gl.enable(gl.DEPTH_TEST); count = I.length;
-  gl.uniform1i(U.img, 0); gl.uniform1i(U.caps, 1);
+  const parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); return s; });
+  gl.linkProgram(pr);
+  // 그래픽카드가 위 프로그램을 준비하는 동안(0.1~0.3초) 화면을 멈추고 기다리지 않고, 다 됐는지 가끔 물어봄 (2026-12-29)
+  const set = async () => {
+    const later = gl.getExtension("KHR_parallel_shader_compile"); do await new Promise(r => setTimeout(r, 16)); while (later && !gl.getProgramParameter(pr, later.COMPLETION_STATUS_KHR));
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { window.globeOK = false; if (location.hash === "#globe") location.replace("#room"); throw parts.map(s => gl.getShaderInfoLog(s)).join(""); }   // 못 만들면 우주를 건너뛰고 강의실로
+    gl.useProgram(pr);
+    const NX = 224, NY = 112, P = [], I = [];                                           // 그림판을 잘게 나눈 격자
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) P.push((i / NX - .5) * TAU, (j / NY - .5) * Math.PI);
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    for (const u of ["k", "rot", "img", "caps", "size", "flat_", "plain", "mid", "view", "glow", "sweep"]) U[u] = gl.getUniformLocation(pr, u);
+    gl.enable(gl.DEPTH_TEST); count = I.length;
+    gl.uniform1i(U.img, 0); gl.uniform1i(U.caps, 1);
+  };
   const put = (unit, img) => {                                                       // 그림을 그래픽카드에 올림 (unit 0 = 강의실 한 바퀴, 1 = 천장·바닥)
-    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (unit) return;
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); smooth(!unit);
+  };
+  const smooth = room => {                                                           // 지금 묶인 그림을 줄여 볼 때도 매끈하게 (room = 강의실 그림)
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (!room) return;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const sharp = gl.getExtension("EXT_texture_filter_anisotropic"); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)); // 비스듬한 곳도 덜 뭉개지게
   };
@@ -80,11 +88,22 @@ if (gl) {
   // (모래시계가 도는 동안 받아 두므로 우주가 뜰 때 공도 이미 그 자리에 있음)
   const appear = () => { ready = true; box.classList.add("ready"); if (box.classList.contains("show")) draw(); };
   const load = (src, first) => { const im = new Image(); im.fetchPriority = first ? "high" : "auto"; im.src = src; return im.decode().then(() => im); };
+  // 8K 그림을 한 번에 올리면 그 순간 화면이 0.3~0.4초 멈춰서 숫자가 끊겼다 → 뒤에서 풀어 가로 8조각으로 나누고 한 장면에 한 조각씩 올린다. 픽셀은 똑같음 (2026-12-29)
+  const putBig = async src => {
+    const res = await fetch(src, { priority: "low" }); if (!res.ok) throw res.status;
+    const as = { premultiplyAlpha: "none", colorSpaceConversion: "none" }, all = await createImageBitmap(await res.blob(), as), { width: w, height } = all, n = 8, h = height / n;
+    const cuts = await Promise.all(Array.from({ length: n }, (_, k) => createImageBitmap(all, 0, k * h, w, h, as))); all.close();
+    const T = gl.TEXTURE_2D, now = gl.getParameter(gl.TEXTURE_BINDING_2D), tex = gl.createTexture();                       // now = 지금 보이는 작은 그림. 다 올릴 때까지 그대로 보여 줌
+    gl.bindTexture(T, tex); gl.texImage2D(T, 0, gl.RGB, w, height, 0, gl.RGB, gl.UNSIGNED_BYTE, null); gl.bindTexture(T, now);
+    for (const [k, c] of cuts.entries()) { await new Promise(requestAnimationFrame); gl.bindTexture(T, tex); gl.texSubImage2D(T, 0, 0, k * h, gl.RGB, gl.UNSIGNED_BYTE, c); gl.bindTexture(T, now); c.close(); }
+    gl.bindTexture(T, tex); smooth(true); gl.deleteTexture(now);
+  };
   const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261229-36" : "globe.webp?v=20261229-36"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
   // 2026-12-22 사용자 "행성 바로 뜨게 할 방법 없어?" → 작은 그림(globe-s, 73KB)으로 공을 먼저 띄우고, 8K 그림이 오면 그 자리에서 바꿈. 화질은 최종적으로 이전과 같음
-  Promise.all([load("globe-s.webp?v=20261229-36", true), load("caps.webp?v=20261221-24", true)]).then(([s, c]) => {
+  const small = window.ballSmall = Promise.all([load("globe-s.webp?v=20261229-36", true), load("caps.webp?v=20261221-24", true)]);   // room.js가 이것을 기다렸다가 교실 그림을 받음
+  window.ballBig = Promise.all([small, set()]).then(([[s, c]]) => {
     put(1, c); put(0, s); appear();
-    return load(big).then(im => { const small = gl.getParameter(gl.TEXTURE_BINDING_2D); put(0, im); gl.deleteTexture(small); if (!raf && box.classList.contains("show")) draw(); });
+    return putBig(big).catch(() => load(big).then(im => { const old = gl.getParameter(gl.TEXTURE_BINDING_2D); put(0, im); gl.deleteTexture(old); })).then(() => { if (!raf && box.classList.contains("show")) draw(); });
   }).catch(e => console.error("공 그림을 못 받음", e));
 }
 
@@ -269,5 +288,5 @@ for (const t of ["pointerup", "pointercancel"]) addEventListener(t, e => fingers
 
 window.showGlobe = () => { stop(); zoom = 1; view = [600, 280.5]; fingers.clear(); box.classList.remove("open"); open = 0; spin = null; beat = near = 0; over = false; yaw = .9; pitch = 0; rest = 0; push = [calm ? 0 : -.0003, 0]; box.classList.add("show"); box.classList.toggle("ready", ready); fit(); draw(); raf = requestAnimationFrame(loop); }; // 지구본 보이기 (바로 한 장 그려서 지난 장면이 비치지 않게)
 window.hideGlobe = () => { stop(); box.classList.remove("show"); };                  // 지구본 치우기
-window.globeOK = works;                                                              // 3D를 못 쓰는 기기면 바로 강의실로
+window.globeOK = !!gl;                                                               // 3D를 못 쓰는 기기면 바로 강의실로
 }

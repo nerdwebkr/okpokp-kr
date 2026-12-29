@@ -1,0 +1,7 @@
+# 다시 들어올 때 그림을 하나하나 서버에 확인하지 않게 (2026-12-29 사용자 "빠르게 뜰 수 있도록")
+# 1시간은 그대로 쓰고, 그 뒤 30일은 저장해 둔 것을 먼저 보여 주면서 뒤에서 새것을 받는다. 그림을 바꾸면 주소 끝 ?v=를 꼭 올린다
+# 코드(html, js, css)는 늘 새로 확인하므로 사이트 수정은 바로 보인다
+/*.webp
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/katex-0.16.9/*
+  Cache-Control: public, max-age=31536000, immutable

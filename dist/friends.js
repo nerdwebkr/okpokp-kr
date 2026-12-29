@@ -43,7 +43,7 @@ function welcome(btn) {                                              // 음성: 
 let lastQuote = -1;
 function speak(btn) {
   let i; do i = Math.floor(Math.random() * QUOTES.length); while (i === lastQuote && QUOTES.length > 1); lastQuote = i;
-  pop(btn, [make("b", "", QUOTES[i][0]), make("small", "", QUOTES[i][1])], 5000, .36, .1);   // 5초 뒤 저절로 닫힘 (2026-12-29 사용자). 오른쪽으로 비켜서 옆의 선생님 얼굴을 안 가리게
+  pop(btn, [make("b", "", QUOTES[i][0]), make("small", "", QUOTES[i][1])], 3000, .36, .1);   // 3초 뒤 저절로 닫힘 (2026-12-29 사용자). 오른쪽으로 비켜서 옆의 선생님 얼굴을 안 가리게
 }
 
 // ───────── 별 피하기: 앤트맨을 움직여 날아오는 별을 피한다. 1초에 10점 ─────────
