@@ -9,7 +9,7 @@ const still = matchMedia("(prefers-reduced-motion:reduce)");
 const HOTS = {
   faker: { wall: "front", at: [69.4, 52.6, 7, 17], act: speak, label: "공부 명언 듣기" },
   bunny: { wall: "front", at: [35.6, 52.2, 9.8, 17], go: "month", label: "이달의 학생 보기" },
-  teacher: { wall: "front", at: [62.4, 40.6, 7.2, 19.4], go: "contact", label: "강사 연락처 보기" },
+  teacher: { wall: "front", at: [62.4, 40.6, 7.2, 19.4], go: "contact", label: "오케이박 정보 보기" },
   cat: { wall: "back", at: [7, 64.5, 15.6, 27.5], act: meow, label: "고양이 울음소리 듣기" },
   man: { wall: "back", at: [21.6, 41, 11.7, 18.4], act: welcome, label: "어서오삼 아저씨 인사 듣기" },
   burger: { wall: "back", at: [37, 52, 11, 18], go: "event", label: "이벤트 일정 보기" },
@@ -18,11 +18,8 @@ const HOTS = {
   chiikawa: { wall: "back", at: [78.6, 65, 16.6, 24.5], go: "free", label: "자유게시판 열기" },
   ant: { wall: "back", at: [22.8, 84.5, 5, 10.5], go: "dodge", label: "별 피하기 게임 열기" },
 };
-// 왼쪽 위 메뉴: 가로선 세 개를 누르면 아래로 열린다 (2026-12-29 사용자 "앞자리, 뒷자리 말고 가로선 세 개 … 누르면 메뉴가 아래로 열리게"). [반짝일 것, 이름, 그 아래 것들]
-const MENU = [
-  ["board", "게시판", [["doc:reviews", "수강후기"], ["doc:curriculum", "1년 커리큘럼"], ["doc:teacher", "강사소개"], ["doc:method", "수업방식"]]],
-  ["proj", "영상강의"], ["chiikawa", "자유게시판"], ["monkey", "질문게시판"],
-];
+// 왼쪽 위 메뉴: 가로선 세 개를 누르면 아래로 열린다 (2026-12-29 사용자 "심플하게"). [이름, 반짝일 것] 게시판만은 반짝이지 않고 바로 큰 게시판 창이 열린다
+const MENU = [["게시판", ""], ["영상강의", "proj"], ["질문게시판", "monkey"], ["자유게시판", "chiikawa"]];
 
 // ───────── 제자리에서 소리 내는 친구 ─────────
 // 세 친구 모두 같은 말풍선 (2026-12-29 사용자 "야옹 스피커도 어서오삼 말풍선 안에 … 명언 말풍선도 같은 말풍선으로"). head = 버튼 왼쪽 끝 0 ~ 오른쪽 끝 1에서 머리가 있는 곳
@@ -101,7 +98,13 @@ function dodge(root) {
 
 // ───────── 창 내용 ─────────
 const PALS = {
-  contact: { title: "오케이박 연락처", open(root) {
+  // 교실 게시판을 크게: 종이를 누르면 그 내용이 열리고, 닫으면 여기로 돌아온다 (2026-12-29 사용자 "게시판이 비동기창으로 확대되고 그 안에서 클릭하는 로직으로")
+  board: { title: "게시판", open(root, from) {
+    const wall = make("div", "papers"); for (const [id, d] of Object.entries(DOCS)) { const b = make("button"), s = make("span", "paper"); b.type = "button"; s.style.cssText = `--p:${d.p};--r:${d.r}deg`; s.innerHTML = d.mini; b.append(s, make("b", "", d.title)); b.onclick = () => { location.hash = id; }; wall.append(b); } root.replaceChildren(wall);
+    const pal = root.closest("#pal"), small = document.getElementById("pinL"), a = small.getBoundingClientRect(), z = pal.getBoundingClientRect();
+    if (from === "room" && !still.matches && getComputedStyle(small).visibility === "visible" && a.width > 20) pal.animate([{ transform: `translate(${a.x + a.width / 2 - z.x - z.width / 2}px,${a.y + a.height / 2 - z.y - z.height / 2}px) scale(${a.width / z.width})` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });   // 벽에 걸린 자리에서 커지며 나온다
+  } },
+  contact: { title: "오케이박 정보", open(root) {
     const c = BOARD.contact, dl = make("dl", "rows");
     for (const [name, text, href] of [["유튜브", c.youtube, CHANNEL], ["인스타그램", c.instagram && "@" + c.instagram, "https://www.instagram.com/" + c.instagram], ["전화", c.phone, "tel:" + c.phone], ["이메일", c.email, "mailto:" + c.email], ["학원", c.academy], ["위치", c.address]]) {
       const dd = make("dd"); if (text && href) { const a = make("a", "", text); a.href = href; if (href.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; } dd.append(a); } else { dd.textContent = text || "준비 중"; if (!text) dd.className = "soon"; } dl.append(make("dt", "", name), dd);

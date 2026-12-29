@@ -19,10 +19,11 @@ put($("spongeHotspot"), [28.3, 71.8, 15.2, 11.2]); put($("spongeBody"), [23.929,
 
 // 게시판에 문서 붙이기
 for (const [id, d] of Object.entries(DOCS)) {
-  const b = document.createElement("button"); b.className = d.mini.startsWith("<img") ? "pin sheet" : "pin"; b.dataset.id = id; b.setAttribute("aria-label", d.title); b.innerHTML = `<b>${d.title}</b>${d.mini}`; put(b, d.at);
-  b.style.cssText += `--c:${d.c};--p:${d.p};--r:${d.r}deg`; b.onclick = () => { if (!dragged) location.hash = id; };
+  const b = document.createElement("button"); b.className = d.mini.startsWith("<img") ? "pin sheet" : "pin"; b.dataset.id = id; b.setAttribute("aria-label", "게시판 크게 보기, " + d.title); b.innerHTML = `<b>${d.title}</b>${d.mini}`; put(b, d.at);
+  b.style.cssText += `--c:${d.c};--p:${d.p};--r:${d.r}deg`;
   $("pinL").append(b);
 }
+$("pinL").onclick = e => { const p = e.target.closest(".pin"); if (dragged) return; if (where === "room") location.hash = "board"; else if (p) location.hash = p.dataset.id; };   // 교실에서는 큰 게시판 창(friends.js board), 안내 창에서는 그 종이를 바로
 // 빛줄기 모양: 렌즈에서 칠판 네 모서리로
 const [bl, bt, bw, bh] = POS.board; document.querySelector("#beam path").setAttribute("d", `M${POS.lens[0] - 1} ${POS.lens[1]}H${POS.lens[0] + 1}L${bl + bw} ${bt}V${bt + bh}H${bl}V${bt}Z`);
 // 날짜와 시계 (지금 시간)
@@ -133,25 +134,21 @@ addEventListener("pointermove", e => {
 });
 for (const t of ["pointerup", "pointercancel"]) addEventListener(t, e => fingers.delete(e.pointerId));
 addEventListener("keydown", e => { if (where !== "room") return; if (e.key === "ArrowLeft") flip(-1); if (e.key === "ArrowRight") flip(1); });
-// ---- 왼쪽 위 메뉴: 가로선 세 개를 누르면 아래로 열린다. 고르면 그것이 있는 쪽으로 돌아서 반짝인다 (여는 건 그림을 직접 눌러서)
+// ---- 왼쪽 위 메뉴: 가로선 세 개를 누르면 아래로 열린다. 게시판은 바로 큰 창으로, 나머지는 그것이 있는 쪽으로 돌아서 반짝인다 (여는 건 그림을 직접 눌러서)
 const burger = document.createElement("button"), sheet = document.createElement("div"); let turning = 0;
 function openMenu(on) { $("menu").classList.toggle("open", on); burger.setAttribute("aria-expanded", on); burger.setAttribute("aria-label", on ? "메뉴 닫기" : "메뉴 열기"); sheet.inert = !on; }
 function show(id) {
-  openMenu(false); clearTimeout(turning); const back = HOTS[id]?.wall === "back"; if (back === rear) { flash(id); return; }
+  openMenu(false); clearTimeout(turning); if (!id) { location.hash = "board"; return; } const back = HOTS[id]?.wall === "back"; if (back === rear) { flash(id); return; }
   flip(back ? -1 : 1); turning = setTimeout(() => { if (where === "room") flash(id); }, still.matches ? 0 : 900);   // 다 돌아선 다음에
 }
-function items(list) {
-  const ul = document.createElement("ul"); for (const [id, name, under] of list) { const li = document.createElement("li"), b = document.createElement("button"); b.textContent = name; b.onclick = () => show(id); li.append(b); if (under) li.append(items(under)); ul.append(li); } return ul;
-}
-burger.className = "burger"; burger.innerHTML = '<svg viewBox="0 0 44 44" aria-hidden="true"><g><path d="M10 13H34"/><path d="M10 22H34"/><path d="M10 31H34"/></g><g><path d="M10 13H34"/><path d="M10 22H34"/><path d="M10 31H34"/></g></svg>'; burger.setAttribute("aria-controls", "menuList"); sheet.id = "menuList"; sheet.append(items(MENU));
+const ul = document.createElement("ul"); for (const [name, id] of MENU) { const li = document.createElement("li"), b = document.createElement("button"); b.textContent = name; b.onclick = () => show(id); li.append(b); ul.append(li); }
+burger.className = "burger"; burger.innerHTML = '<svg viewBox="0 0 44 44" aria-hidden="true"><g><path d="M10 13H34"/><path d="M10 22H34"/><path d="M10 31H34"/></g><g><path d="M10 13H34"/><path d="M10 22H34"/><path d="M10 31H34"/></g></svg>'; burger.setAttribute("aria-controls", "menuList"); sheet.id = "menuList"; sheet.append(ul);
 $("menu").append(burger, sheet); openMenu(false); burger.onclick = () => openMenu(sheet.inert);
 addEventListener("pointerdown", e => { if (!sheet.inert && !e.target.closest("#menu")) openMenu(false); }); addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.inert) { openMenu(false); burger.focus(); } });
 let glow = 0, shining = [];
-function flash(id) {
-  clearTimeout(glow); shining.forEach(([el, c]) => el.classList.remove(c));
-  const hot = $("hot-" + id), pin = id.startsWith("doc:") && document.querySelector(`.pin[data-id=${id.slice(4)}]`);
-  shining = id === "teacher" ? [[$("teacher"), "lit"], [hot, "spark"]] : hot ? [[hot, "flash"]] : id === "sponge" ? [[$("spongeBody"), "lit"], [$("spongeHotspot"), "spark"]] : id === "proj" ? [[$("proj"), "lit"]] : id === "board" ? [...$("pinL").children].map(p => [p, "lit"]) : [[pin, "lit"]];
-  void view.offsetWidth; shining.forEach(([el, c]) => el.classList.add(c)); glow = setTimeout(() => shining.forEach(([el, c]) => el.classList.remove(c)), 1600);
+function flash(id) {                                                  // 1.1초씩 네 번 천천히 (2026-12-29 사용자 "조금 더 천천히 오래 깜빡깜빡")
+  clearTimeout(glow); shining.forEach(([el, c]) => el.classList.remove(c)); shining = id === "proj" ? [[$("proj"), "lit"]] : [[$("hot-" + id), "flash"]];
+  void view.offsetWidth; shining.forEach(([el, c]) => el.classList.add(c)); glow = setTimeout(() => shining.forEach(([el, c]) => el.classList.remove(c)), 4500);
 }
 $("tl").onclick = () => flip(-1); $("tr").onclick = () => flip(1);
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => lookAt({ L: -22, C: 0, R: 22 }[b.dataset.x]));
@@ -221,6 +218,7 @@ function tv(play) {                                                // 지금 고
 }
 // ---- 주소 끝 #이름 하나 = 화면 하나 (뒤로가기가 닫기가 됨)
 // 2026-12-29 사용자 "랜딩페이지는 제일 처음에만 실행되는 거고 새로고침하면 페이지 위치는 유지해줘": 랜딩을 한 번 지나면 이 탭에 적어 두고(okpIn), 새로고침이면 index.html 맨 위 짧은 코드가 <html class="again">을 붙인다
+let last = "", via = false;                                         // last = 바로 앞 화면, via = 이 문서를 큰 게시판 창에서 열었는지
 let back = null, pal = null, entered = document.documentElement.classList.contains("again");   // entered = 랜딩을 지나왔는지
 const note = () => { try { sessionStorage.okpIn = JSON.stringify({ guide, rear }); } catch {} };       // 안내 창을 닫았는지, 뒤를 보고 있는지도 같이
 window.letIn = () => { entered = true; note(); };
@@ -232,6 +230,7 @@ function route() {
   if (!(h === "start" || h === "room" || h === "video" || h === "sponge" || DOCS[h] || PALS[h])) h = "globe";
   if (h === "globe" && !globeOK) { location.replace("#room"); return; }   // 3D를 못 쓰는 기기는 우주를 건너뛰고 강의실로
   if (h === "start") document.documentElement.classList.remove("again");
+  const from = last; last = h; via = !!DOCS[h] && from === "board";
   clearTimeout(wait); openMenu(false); showGuide(false); document.querySelectorAll(".say").forEach(e => e.remove()); if (h !== "sponge") window.spongeRun?.close();
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("palBox").classList.remove("show"); pal?.close?.(); pal = null; $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
@@ -251,14 +250,14 @@ function route() {
   where = "popup"; camera(true);
   if (h === "sponge") { window.spongeRun?.open(); return; }          // 2026-12-28 스폰지밥 클릭 → 미니게임(sponge-game.js). 다른 화면으로 가면 위에서 close()
   if (PALS[h]) {                                                     // 친구들 창 (friends.js)
-    pal = PALS[h]; $("palT").textContent = pal.title; $("pal").dataset.k = h; $("palB").replaceWith(Object.assign(document.createElement("div"), { id: "palB" })); $("palBox").classList.add("show"); pal.open($("palB")); $("palX").focus({ preventScroll: true }); return;
+    pal = PALS[h]; $("palT").textContent = pal.title; $("pal").dataset.k = h; $("palB").replaceWith(Object.assign(document.createElement("div"), { id: "palB" })); $("palBox").classList.add("show"); pal.open($("palB"), from); $("palX").focus({ preventScroll: true }); return;
   }
   const box = $(h === "video" ? "tvBox" : "docBox");
   if (h === "video") tv();
   else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; }
   box.classList.add("show"); box.querySelector(".close").focus();
 }
-const close = () => location.replace("#room");                     // 닫기 = 교실로
+const close = () => via ? history.back() : location.replace("#room");   // 닫기 = 교실로. 큰 게시판 창에서 연 문서는 그 창으로
 $("proj").onclick = () => { if (!dragged) location.hash = "video"; };
 // 스폰지밥 몸 일으키기: 동작 12장을 늘 한 장씩만 넘긴다. CSS steps()로 넘기면 도중에 커서가 나갔다 들어올 때 두 장이 반씩 걸쳐 몸이 갈라져 보였다 (2026-12-29 사용자 신고)
 const spot = $("spongeHotspot"), hover = matchMedia("(hover:hover)"); let pose = 0, posing = 0;
