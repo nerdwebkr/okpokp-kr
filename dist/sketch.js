@@ -11,7 +11,8 @@ const button = (cls, text, fn) => { const b = make("button", cls, text); b.type 
 function layer(cls, name, closed) {
   const box = document.getElementById("palBox"), pal = document.getElementById("pal"), el = make("div", "layer " + cls), was = document.activeElement, live = new AbortController();
   el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", name); el.tabIndex = -1;
-  const close = () => { if (live.signal.aborted) return; live.abort(); el.remove(); pal.inert = false; if (was?.isConnected) was.focus({ preventScroll: true }); closed?.(); };
+  const view = document.getElementById("view"), room = !box.classList.contains("show"); if (room) { box.classList.add("show", "bare"); view.inert = true; el.addEventListener("keydown", e => e.stopPropagation()); }   // room = 창 없이 교실에서 바로(공룡). 글자를 적는 동안 화살표로 교실이 돌아가지 않게
+  const close = () => { if (live.signal.aborted) return; live.abort(); el.remove(); pal.inert = false; if (room) { box.classList.remove("bare"); if (location.hash === "#room") { box.classList.remove("show"); view.inert = false; } } if (was?.isConnected) was.focus({ preventScroll: true }); closed?.(); };
   addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, { capture: true, signal: live.signal });
   addEventListener("hashchange", close, { signal: live.signal }); box.append(el); pal.inert = true; el.focus({ preventScroll: true }); return { el, close };
 }
@@ -22,15 +23,45 @@ function zoom(src, name, ...foot) {
 }
 
 // ───── 사진 ─────
-async function fromFile(file) {
-  const url = URL.createObjectURL(file), img = new Image(); img.src = url;
-  try { await img.decode(); } catch { throw new Error("열 수 없는 사진입니다. JPG나 PNG 사진을 골라 주세요."); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
-  for (let k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)); k > .01; k *= .8) {   // 긴 쪽 1600px. 그래도 크면 조금씩 줄인다
-    const cv = make("canvas"), g = cv.getContext("2d"); cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
-    g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
-    for (const q of [.88, .8, .7]) { const data = cv.toDataURL("image/jpeg", q); if (data.length <= MOST && SAFE.test(data)) return { data, w: cv.width, h: cv.height }; }
+async function picture(from) {                                        // from = 파일이나 이미 넣은 사진(data:)
+  const url = typeof from === "string" ? from : URL.createObjectURL(from), img = new Image(); img.src = url;
+  try { await img.decode(); } catch { throw new Error("열 수 없는 사진입니다. JPG나 PNG 사진을 골라 주세요."); } finally { if (url !== from) setTimeout(() => URL.revokeObjectURL(url), 1000); } return img;
+}
+const fromFile = async file => { const img = await picture(file), w = img.naturalWidth, h = img.naturalHeight; return pack(w, h, Math.min(1, 1600 / Math.max(w, h)), [.88, .8, .7], (g, W, H) => g.drawImage(img, 0, 0, W, H)); };   // 긴 쪽 1600px
+function pack(w, h, from, quality, paint) {                            // 서버가 받는 크기가 될 때까지 조금씩 줄인다
+  for (let k = from; k > .01; k *= .8) {
+    const cv = make("canvas"), g = cv.getContext("2d"); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+    g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); paint(g, cv.width, cv.height);
+    for (const q of quality) { const data = cv.toDataURL("image/jpeg", q); if (data.length <= MOST && SAFE.test(data)) return { data, w: cv.width, h: cv.height }; }
   }
   throw new Error("사진이 너무 큽니다.");
+}
+
+// ───── 정사각형에 맞추기 (2027-01-02 사용자 "이달의 학생 사진은 정사각형 크기로 … 가로사진이면 증명사진 크기 안에 맞춰서 … 세로 사진도 확대해서 위치"): 끌어서 옮기고, 막대·휠·두 손가락으로 키운다 ─────
+// 돌려주는 값 { data, w, h, src }, 취소하면 null. src = 자르기 전 사진(다시 맞출 때 처음 사진부터). 모든 길이는 틀 한 변을 1로 센다
+async function crop(from) {
+  const img = await picture(from), iw = img.naturalWidth, ih = img.naturalHeight;
+  return new Promise(finish => {
+    let out = null; const { el, close } = layer("sk crop", "사진 자리 맞추기", () => finish(out)), FULL = 1 / Math.min(iw, ih), ALL = 1 / Math.max(iw, ih), MAX = FULL * 5;   // FULL = 틀이 꽉 차는 배율, ALL = 사진이 다 들어가는 배율
+    const card = make("div", "sk-card"), head = make("div", "sk-head"), cv = make("canvas"), g = cv.getContext("2d"), row = make("div", "crop-row"), size = make("input"), l = make("label"), hold = new Map(); let k = FULL, x = 0, y = 0;
+    const paint = (g, n) => g.drawImage(img, (.5 + x - iw * k / 2) * n, (.5 + y - ih * k / 2) * n, iw * k * n, ih * k * n);
+    const show = () => { const n = cv.width; g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, n, n); paint(g, n); size.value = Math.log(k / ALL) / Math.log(MAX / ALL) * 100; };
+    function to(nk, nx = x, ny = y) { k = Math.max(ALL, Math.min(MAX, nk)); const a = Math.max(0, (iw * k - 1) / 2), b = Math.max(0, (ih * k - 1) / 2); x = Math.max(-a, Math.min(a, nx)); y = Math.max(-b, Math.min(b, ny)); show(); }   // 사진이 틀보다 큰 쪽은 빈틈이 안 생길 만큼만 움직인다
+    const zoomAt = (r, px, py) => { const nk = Math.max(ALL, Math.min(MAX, k * r)); r = nk / k; to(nk, px - (px - x) * r, py - (py - y) * r); };                     // (px, py)를 그 자리에 두고 키우기
+    const spot = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width - .5, (e.clientY - b.top) / b.height - .5]; };
+    cv.onpointerdown = e => { if (e.button) return; cv.setPointerCapture(e.pointerId); hold.set(e.pointerId, spot(e)); };
+    cv.onpointermove = e => {
+      const was = hold.get(e.pointerId); if (!was) return; const now = spot(e), other = [...hold].find(([id]) => id !== e.pointerId)?.[1]; hold.set(e.pointerId, now);
+      if (!other) { to(k, x + now[0] - was[0], y + now[1] - was[1]); return; }
+      const d = p => Math.hypot(p[0] - other[0], p[1] - other[1]), mid = i => (now[i] + other[i]) / 2; to(k, x + (now[0] - was[0]) / 2, y + (now[1] - was[1]) / 2); if (d(was) > .02) zoomAt(d(now) / d(was), mid(0), mid(1));
+    };
+    cv.onpointerup = cv.onpointercancel = e => hold.delete(e.pointerId); cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .04 : .0015)), ...spot(e)); }, { passive: false });
+    cv.tabIndex = 0; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "사진 자리. 끌거나 화살표 키로 옮기기"); cv.onkeydown = e => { const m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[e.key]; if (m) { e.preventDefault(); to(k, x + m[0], y + m[1]); } };
+    size.type = "range"; size.min = 0; size.max = 100; size.step = "any"; size.oninput = () => zoomAt(ALL * (MAX / ALL) ** (size.value / 100) / k, 0, 0); l.append(make("span", "", "크기"), size);
+    const done = button("bd-main", "완료", () => { const n = Math.min(1600, Math.max(400, Math.round(1 / k))); try { out = { ...pack(n, n, 1, [.92, .88, .8, .7], paint), src: from }; } catch {} close(); });   // 잘라 낸 자리의 원래 화소 그대로(1600px까지)
+    head.append(make("b", "", "사진 자리 맞추기"), button("bd-line", "취소", close), done); row.append(l, button("bd-line", "꽉 차게", () => to(FULL, 0, 0)), button("bd-line", "사진 전체", () => to(ALL, 0, 0))); card.append(head, cv, make("p", "crop-how", "사진을 끌어서 옮기고, 막대로 크기를 맞추세요."), row); el.append(card);
+    cv.width = cv.height = Math.round(cv.getBoundingClientRect().width * Math.min(devicePixelRatio || 1, 3)) || 600; to(FULL); cv.focus({ preventScroll: true });
+  });
 }
 
 // ───── 그림 도구: 수학 문제에 쓸 만큼만 ─────
@@ -92,5 +123,5 @@ function draw() {
     head.append(make("b", "", "그림 그리기"), button("bd-line", "취소", close), ok); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "손가락이나 마우스로 그리는 칸"); view.append(cv); view.style.setProperty("--r", W / H); card.append(head, bar, low, say, view); el.append(card); show();
   });
 }
-return { layer, zoom, fromFile, draw, SAFE, MOST };
+return { layer, zoom, fromFile, crop, draw, SAFE, MOST };
 })();

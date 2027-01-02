@@ -22,25 +22,30 @@ const load = force => !force && rows && Date.now() - at < 5000 ? Promise.resolve
 function open(root, kind, empty, lock) {
   const K = KIND[kind]; let drawn = "", writing = false; lock(false);
   const mine = () => (rows || []).filter(p => p.board === kind), fresh = () => load(true).catch(() => {}).then(() => { if (root.isConnected && !writing) draw(); });
-  function card(p) {
-    const e = make("article", "pg-card"); dress(e, lookOf(p.look)); if (p.label) e.append(make("p", "pg-label", p.label)); e.append(make("h3", "", p.title), bodyOf(p));
+  function card(p, _, all) {                                          // all = 같은 달 학생들. 몇 월은 줄 위에 한 번만
+    const e = make("article", "pg-card"); dress(e, lookOf(p.look)); if (p.label && !all) e.append(make("p", "pg-label", p.label)); e.append(make("h3", "", p.title), bodyOf(p));
     if (admin.token) { const t = make("div", "pg-tools"), ask = make("div"); t.append(button("bd-line", "수정", () => edit(p)), button("bd-line", "삭제", () => erase(ask, "글과 사진이 지워지고 되돌릴 수 없습니다.", () => admin.act("post", p.id, "delete"), () => { rows = rows.filter(x => x.id !== p.id); draw(); }, true))); e.append(t, ask); } return e;
+  }
+  // 이달의 학생은 같은 달끼리 나란히 (2027-01-02 사용자 "1명이 아니라 2명, 3명도 등록할 수 있게끔"). 먼저 등록한 학생이 왼쪽, 새 달이 위
+  function rowsOf(L) {
+    if (kind !== "month") return L.map(p => card(p)); const by = new Map(); for (const p of L) { const k = (p.label || "").replace(/\s/g, "") || p.id; by.set(k, [p, ...by.get(k) || []]); }
+    return [...by.values()].map(G => { const s = make("section", "pg-group"), r = make("div", "pg-row"); if (G[0].label) { const l = make("p", "pg-label", G[0].label); dress(l, lookOf(G[0].look)); s.append(l); } r.style.setProperty("--n", Math.min(3, G.length)); r.append(...G.map(card)); s.append(r); return s; });
   }
   function draw() {
     writing = false; lock(false); const L = mine(), sig = JSON.stringify([L, !!admin.token]); if (sig === drawn) return; drawn = sig;
-    const list = make("div", "pg pg-" + kind), none = make("div"); if (!L.length) { empty(none); list.append(none); } else list.append(...L.map(card));
+    const list = make("div", "pg pg-" + kind), none = make("div"); if (!L.length) { empty(none); list.append(none); } else list.append(...rowsOf(L)); root.closest("#pal").style.setProperty("--many", Math.max(1, ...[...list.querySelectorAll(".pg-row")].map(r => r.children.length > 2 ? 3 : r.children.length)));
     if (!admin.token) { root.replaceChildren(list); return; }
-    const box = make("div", "bd"), e = make("div", "bd-admin"); e.append(make("b", "", "관리자 모드"), button("bd-main", K.add, () => edit()), button("bd-small", "나가기", () => { admin.leave(); draw(); })); box.append(e, list); root.replaceChildren(box);
+    const box = make("div", "bd"), e = make("div", "bd-admin"); e.append(make("b", "", "관리자 모드"), button("bd-main", K.add, () => edit()), admin.off(draw)); box.append(e, list); root.replaceChildren(box);
   }
   async function edit(p) {
     writing = true; drawn = ""; lock(true); const old = p || drafts[kind] || {}, wait = make("div", "bd"); let had = [];
     if (p) { wait.append(make("p", "bd-empty", "불러오는 중…")); root.replaceChildren(wait); try { had = await photosOf(p); } catch (e) { if (root.isConnected) { wait.replaceChildren(make("p", "bd-empty", why(e)), button("bd-line", "뒤로가기", draw)); } return; } if (!root.isConnected) return; }
     const box = make("div", "bd"), f = make("form", "bd-write pg-form"), say = sayLine(), tools = make("div", "bd-tools"), part = make("div", "bd-field wide"); let look = lookOf(old.look);
     const [lt, title] = field("input", K.title, { maxLength: 60, value: old.title || "" }), [ll, label] = field("input", K.label, { maxLength: 20, value: old.label || "", placeholder: K.ex });
-    const ed = editor(old.body || "", p ? had : old.photos || [], K.hint, () => save()), save = () => { if (!p) drafts[kind] = { title: title.value, label: label.value, look: look.join("-"), ...ed.get() }; };
+    const ed = editor(old.body || "", p ? had : old.photos || [], K.hint, () => save(), kind === "month"), save = () => { if (!p) drafts[kind] = { title: title.value, label: label.value, look: look.join("-"), ...ed.get() }; };
     const pick = (name, all, i, style) => { const w = make("div", "bd-field wide"), g = make("div", "pg-picks"); g.setAttribute("role", "group"); g.setAttribute("aria-label", name); for (const k in all) { const b = button("bd-line", all[k][0], () => { look[i] = k; paint(); save(); }); b.dataset.k = k; b.dataset.i = i; style?.(b, k); g.append(b); } w.append(make("span", "", name), g); return w; };
     const paint = () => { dress(f, look); f.querySelectorAll(".pg-picks button").forEach(b => b.setAttribute("aria-pressed", look[b.dataset.i] === b.dataset.k)); ed.fit(); };
-    part.append(make("span", "", "사진과 내용"), addBar(ed, say, f), ed.box);
+    part.append(make("span", "", "사진과 내용"), addBar(ed, say, f), ed.box); if (kind === "month") ll.append(make("small", "", "같은 달로 등록한 학생은 나란히 보입니다."));
     tools.append(button("bd-line", "취소", draw), make("button", "bd-main", p ? "저장" : "등록")); f.append(make("h3", "", p ? "수정" : K.add.replace("하기", "")), lt, ll, pick("글씨체", FONTS, 0, (b, k) => { need(k); if (FONTS[k][1]) b.style.fontFamily = `"${FONTS[k][1]}"`; b.style.fontSize = Math.round(16 * FONTS[k][3]) + "px"; }), pick("글씨 크기", SIZES, 1), part, say, tools); f.oninput = save;
     onSend(f, say, [[title, K.title + "을 적어 주세요."], [{ get value() { return ed.get().body; }, focus: ed.focus }, "사진이나 내용을 넣어 주세요."]], async () => {
       const { body, photos } = ed.get(); if (body.length > 1000) { say.textContent = `내용은 1000자까지 적을 수 있습니다. 지금 ${body.length}자입니다.`; return; } say.textContent = "올리는 중…";

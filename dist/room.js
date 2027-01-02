@@ -48,7 +48,7 @@ Promise.resolve(window.ballSmall).catch(() => {}).then(() => fetchWalls()); setT
 const { HOTS, MENU, PALS } = window.FRIENDS;
 for (const [id, h] of Object.entries(HOTS)) {
   const b = document.createElement("button"); b.className = "hot"; b.id = "hot-" + id; b.setAttribute("aria-label", h.label); put(b, h.at);
-  const i = document.createElement("i"); if (id === "ant" || id === "teacher") i.className = "round"; else i.style.setProperty("--m", `url(glow-${id}.webp?v=20261229-31)`); if (id !== "teacher") b.append(i);   // 선생님은 오린 사진이 따로 있어 사진째로 밝힘 (friends.css #teacher)
+  const i = document.createElement("i"); if (id === "ant" || id === "teacher") i.className = "round"; else i.style.setProperty("--m", `url(glow-${id}.webp?v=20261229-31)`); if (h.plain) b.tabIndex = -1, b.classList.add("plain"); else if (id !== "teacher") b.append(i);   // 선생님은 오린 사진이 따로 있어 사진째로 밝힘 (friends.css #teacher)
   if (h.wall === "back" && MENU.some(m => m[1] === id)) {                                 // 메뉴로 부르면 살짝 커지는 친구: 뒤쪽 벽 그림에서 그 자리만 오려 겹침 (크기와 움직임은 friends.css .hot>u)
     const u = document.createElement("u"), [x, y] = h.at; u.style.cssText = `--m:${i.style.getPropertyValue("--m")};background-image:url(${document.querySelector('.mid3 > img[data-src^="back.webp"]').dataset.src});background-position:calc(var(--u)*${-21.607 - x}) calc(var(--u)*${-16.116 - y * .5625})`; b.prepend(u);
   }

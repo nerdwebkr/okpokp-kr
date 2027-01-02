@@ -15,6 +15,7 @@
 @media(prefers-reduced-motion:reduce){#menuList,.burger path{transition:none}}
 /* 누르는 자리와 반짝임 */
 .hot{position:absolute;-webkit-tap-highlight-color:transparent}
+.hot.plain{cursor:default;touch-action:manipulation}
 .hot>i{position:absolute;inset:0;opacity:0;pointer-events:none;background:#fff;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat;transition:opacity .15s}
 .hot>i.round{background:radial-gradient(closest-side,#fff,#fff0);-webkit-mask:none;mask:none;inset:-15% -35%}
 #hot-chiikawa>i{background:#ff6fa5;--peak:.6}   /* 하얀 치이카와는 하얗게 반짝이면 안 보여서 분홍 (2026-12-29 사용자) */

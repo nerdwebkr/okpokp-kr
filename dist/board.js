@@ -4,7 +4,7 @@
 // 표와 함수는 supabase/boards.sql. 방문자가 쓴 글은 모두 textContent로만 넣는다 (글 속의 코드가 실행되지 않게)
 window.openBoard = (() => {
 "use strict";
-const DB = window.spongeRank.db, SIZE = 10, { layer, zoom, fromFile, draw, SAFE } = window.boardPics;
+const DB = window.spongeRank.db, SIZE = 10, { layer, zoom, fromFile, crop, draw, SAFE } = window.boardPics;
 const HINT = { free: "하고 싶은 이야기를 적어 주세요", question: "궁금한 문제나 개념을 적어 주세요" };
 const SAID = { wrong: "비밀번호가 맞지 않습니다.", locked: "비밀번호를 여러 번 틀려서 10분 동안 잠겼습니다.", nokey: "비밀번호 없이 올라온 글이라 여기서는 바꿀 수 없습니다.", gone: "이미 지워진 글입니다." };
 const drafts = {}, seen = new Set(); let myName = "";                // 쓰다가 창을 닫아도 다시 열면 이어 쓰게. 비밀번호는 기억하지 않는다
@@ -82,56 +82,76 @@ function bodyOf(p) {
   }).catch(() => { b.firstChild.textContent = "사진을 불러오지 못했습니다."; });
   return box;
 }
+// square = 사진을 넣을 때마다 정사각형에 맞추는 창(sketch.js crop)이 뜨고, 넣은 뒤에도 다시 맞출 수 있다 (이달의 학생)
 // 쓰는 칸: 글칸과 사진이 위아래로 이어진다. 사진은 커서 자리에 들어가고 그 아래에 이어서 쓸 칸이 생긴다 (네이버 블로그처럼)
 const PICS = 5;
-function editor(body, photos, hint, changed) {
+function editor(body, photos, hint, changed, square) {
   const box = make("div", "bd-edit"); let last = null;
   const grow = t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
   const hints = () => { const L = [...box.querySelectorAll("textarea")]; L.forEach((t, i) => { t.placeholder = L.length === 1 ? hint : i === L.length - 1 ? "이어서 적어 주세요" : ""; t.classList.toggle("thin", L.length > 1 && i < L.length - 1 && !t.value); }); };
   function area(text) { const t = make("textarea"); t.rows = 1; t.maxLength = 1000; t.value = text; t.setAttribute("aria-label", "내용"); t.onfocus = () => { last = t; }; t.oninput = () => { grow(t); hints(); changed(); }; return t; }
   function figure(x) {
-    const f = make("figure"), img = make("img"); img.src = x.data; img.alt = "넣은 사진"; f.pic = x; f.append(img, button("bd-off", "×", () => { const a = f.previousSibling, b = f.nextSibling; a.value = [a.value, b.value].filter(Boolean).join("\n"); b.remove(); f.remove(); last = a; grow(a); hints(); changed(); })); f.lastChild.setAttribute("aria-label", "사진 빼기"); return f;
+    const f = make("figure"), img = make("img"); img.src = x.data; img.alt = "넣은 사진"; f.pic = x; f.append(img, button("bd-off", "×", () => { const a = f.previousSibling, b = f.nextSibling; a.value = [a.value, b.value].filter(Boolean).join("\n"); b.remove(); f.remove(); last = a; grow(a); hints(); changed(); })); f.lastChild.setAttribute("aria-label", "사진 빼기");
+    if (square) f.append(button("bd-fit", "자리 맞추기", async () => { const y = await crop(f.pic.src || f.pic.data).catch(() => null); if (y && f.isConnected) { f.pic = y; img.src = y.data; changed(); } })); return f;
   }
   const count = () => box.querySelectorAll("figure").length;
   function add(x) {
     const t = last?.isConnected ? last : box.lastChild, i = t.selectionStart ?? t.value.length, next = area(t.value.slice(i).replace(/^\n/, "")); t.value = t.value.slice(0, i).replace(/\n$/, ""); t.after(figure(x), next); grow(t); grow(next); last = next; next.setSelectionRange(0, 0); hints(); changed();
   }
-  for (const x of pieces(body)) { if (typeof x === "string") { box.append(area(x)); continue; } const pic = photos.find(y => y.no === x.no); if (pic && SAFE.test(pic.data)) box.append(figure({ id: pic.id, data: pic.data, w: x.w, h: x.h })); else box.append(make("i")); }
+  for (const x of pieces(body)) { if (typeof x === "string") { box.append(area(x)); continue; } const pic = photos.find(y => y.no === x.no); if (pic && SAFE.test(pic.data)) box.append(figure({ id: pic.id, data: pic.data, src: pic.src, w: x.w, h: x.h })); else box.append(make("i")); }
   box.querySelectorAll(":scope>i").forEach(i => { const a = i.previousSibling, b = i.nextSibling; a.value = [a.value, b.value].filter(Boolean).join("\n"); b.remove(); i.remove(); });   // 사진이 없어진 자리는 글을 이어 붙인다
   box.onclick = e => { if (e.target === box) box.lastChild.focus(); }; hints();
-  return { box, add, count, fit: () => box.querySelectorAll("textarea").forEach(grow), focus: () => (last?.isConnected ? last : box.firstChild).focus(), get: () => {
+  return { box, add, take: async file => { const x = await (square ? crop(file) : fromFile(file)); if (x && box.isConnected) add(x); }, count, fit: () => box.querySelectorAll("textarea").forEach(grow), focus: () => (last?.isConnected ? last : box.firstChild).focus(), get: () => {
     const list = [], text = []; for (const e of box.children) if (e.pic) { list.push(e.pic); text.push(`[[사진:${list.length}:${e.pic.w}x${e.pic.h}]]`); } else if (e.value.trim()) text.push(e.value.replace(/\s+$/, "")); return { body: text.join("\n"), photos: list.map((x, i) => ({ ...x, no: i + 1 })) };
   } };
 }
 
 // 사진 넣기·그림 그리기 단추 줄. 폰에서는 사진첩이나 카메라를 고르는 창이 뜬다 (pages.js도 쓴다)
+// 복사한 사진 붙여넣기 (2027-01-02 사용자 "사진을 복사해서 글에 붙힐 수 있도록"): 쓰는 화면 어디서든 Ctrl+V. 폰은 글칸에 사진을 붙이는 메뉴가 안 나오기도 해서 단추를 하나 더 둔다
+let pasteTo = null; document.addEventListener("paste", e => pasteTo?.(e));
 function addBar(ed, say, f) {
   const adds = make("div", "bd-adds"), file = make("input"), many = `사진은 글 하나에 ${PICS}장까지 넣을 수 있습니다.`;
   file.type = "file"; file.accept = "image/*"; file.multiple = true; file.hidden = true; const room = () => { if (ed.count() < PICS) return true; say.textContent = many; return false; };
-  file.onchange = async () => { const L = [...file.files]; file.value = ""; say.textContent = "사진을 넣는 중…"; let msg = ""; for (const x of L) { if (ed.count() >= PICS) { msg = many; break; } try { ed.add(await fromFile(x)); } catch (e) { msg = e.message; } } say.textContent = msg; if (!msg) ed.focus(); };
-  adds.append(button("bd-line", "사진 넣기", () => { say.textContent = ""; if (room()) file.click(); }), button("bd-line", "그림 그리기", async () => { say.textContent = ""; if (!room()) return; const x = await draw(); if (x && f.isConnected) { ed.add(x); ed.focus(); } }), file); return adds;
+  let busy = false; const put = async L => { if (busy) return; busy = true; say.textContent = "사진을 넣는 중…"; let msg = ""; for (const x of L) { if (ed.count() >= PICS) { msg = many; break; } try { await ed.take(x); } catch (e) { msg = e.message; } } busy = false; say.textContent = msg; if (!msg && f.isConnected) ed.focus(); };
+  file.onchange = () => { const L = [...file.files]; file.value = ""; put(L); };
+  pasteTo = e => {                                                    // 글과 사진이 같이 복사된 것(한글, 워드, 엑셀)은 글로 붙인다. 파일을 복사하면 글자 쪽에 파일 이름이 오기도 한다
+    if (!f.isConnected || document.querySelector(".layer")) return; const L = [...e.clipboardData?.files || []].filter(x => x.type.startsWith("image/")), text = (e.clipboardData?.getData("text/plain") || "").trim();
+    if (L.length && (!text || L.some(x => text.includes(x.name)))) { e.preventDefault(); put(L); }
+  };
+  const fromBoard = async () => {
+    say.textContent = ""; if (!room()) return; let L = [], msg = "복사한 사진이 없습니다. 사진을 먼저 복사해 주세요.";
+    try { for (const c of await navigator.clipboard.read()) { const t = c.types.find(t => t.startsWith("image/")); if (t) L.push(await c.getType(t)); } } catch { msg = "복사한 사진을 읽지 못했습니다. 사진 넣기로 골라 주세요."; } if (L.length) put(L); else say.textContent = msg;
+  }, touch = matchMedia("(pointer:coarse)").matches;
+  adds.append(button("bd-line", "사진 넣기", () => { say.textContent = ""; if (room()) file.click(); }), button("bd-line", "그림 그리기", async () => { say.textContent = ""; if (!room()) return; const x = await draw(); if (x && f.isConnected) { ed.add(x); ed.focus(); } }), ...(touch ? navigator.clipboard?.read ? [button("bd-line", "붙여넣기", fromBoard)] : [] : [make("small", "", "복사한 사진은 Ctrl+V로 붙여넣을 수 있습니다.")]), file); return adds;
 }
 
 // ───── 관리자: 창 제목을 두 번 누르고 비밀번호를 적으면 12시간 동안 글을 관리한다. 비밀번호는 기억하지 않고 서버가 준 표(token)만 이 탭에 둔다 ─────
-const ADMIN = "okpokp_board_admin", admin = { token: null, knock: null };
-try { admin.token = sessionStorage.getItem(ADMIN); document.documentElement.classList.toggle("boss", !!admin.token); } catch {}
-const keepToken = t => { admin.token = t; full.clear(); pics.clear(); for (const k in bossed) delete bossed[k]; document.documentElement.classList.toggle("boss", !!t); try { t ? sessionStorage.setItem(ADMIN, t) : sessionStorage.removeItem(ADMIN); } catch {} };   // 숨긴 글이 섞이지 않게 받아 둔 것도 비운다
+// stay = 창밖의 따봉 공룡을 두 번 눌러 켠 것 (같은 날 사용자 "공룡 더블클릭하고 비밀번호치면 관리자모드 계속 켜져있고 끄고 싶을 땐 다시 공룡 더블클릭해서"): 창을 닫았다 와도 켜져 있게 localStorage에 둔다. 서버가 준 표는 12시간이면 끝난다
+const ADMIN = "okpokp_board_admin", admin = { token: null, stay: false, knock: null };
+try { const long = localStorage.getItem(ADMIN); admin.stay = !!long; admin.token = long || sessionStorage.getItem(ADMIN); document.documentElement.classList.toggle("boss", !!admin.token); } catch {}
+const keepToken = (t, stay = false) => { admin.token = t; admin.stay = !!t && stay; full.clear(); pics.clear(); for (const k in bossed) delete bossed[k]; document.documentElement.classList.toggle("boss", !!t); try { sessionStorage.removeItem(ADMIN); localStorage.removeItem(ADMIN); if (t) (stay ? localStorage : sessionStorage).setItem(ADMIN, t); } catch {} };   // 숨긴 글이 섞이지 않게 받아 둔 것도 비운다
 admin.rpc = async (name, form, ms = 30000) => {
   const t = admin.token; let d; try { d = await rpc(name, { p_token: t, ...form }, ms, { twice: name === "admin_list" || name === "admin_post" }); } catch (e) { if (admin.token === t && /^관리자 시간/.test(e.info?.message || "")) keepToken(null); throw e; }
   if (admin.token !== t) throw new Error("나간 뒤에 온 답"); return d;   // 나간 다음 숨긴 글이 다시 들어오지 않게
 };
 admin.act = (kind, id, act, text = "") => admin.rpc("admin_do", { p_kind: kind, p_id: id, p_act: act, p_text: text });
 admin.leave = () => { if (admin.token) rpc("admin_logout", { p_token: admin.token }).catch(() => {}); keepToken(null); };
-admin.ask = done => {
+admin.ask = (done, stay) => {
   const { el, close } = layer("ask bd", "관리자"), f = make("form", "bd-ask"), say = sayLine(); f.append(make("b", "", "관리자"));
   if (admin.token) { f.append(make("p", "", "지금 관리자 모드입니다."), button("bd-main", "관리자 모드 나가기", () => { admin.leave(); close(); done(); }), button("bd-line", "닫기", close)); el.append(f); return; }
   const [l, pw] = field("input", "관리자 비밀번호", { cls: "wide", type: "password", maxLength: 40, autocomplete: "off" }); f.append(l, make("button", "bd-main", "들어가기"), button("bd-line", "취소", close), say); el.append(f); pw.focus();
   onSend(f, say, [[pw, "비밀번호를 적어 주세요."]], async () => {
-    const r = await rpc("admin_login", { p_password: pw.value }); if (r.state === "ok") { keepToken(r.token); close(); done(); return; }
+    const r = await rpc("admin_login", { p_password: pw.value }); if (r.state === "ok") { keepToken(r.token, stay); close(); done(); return; }
     pw.value = ""; pw.focus(); say.textContent = { wrong: "비밀번호가 맞지 않습니다.", locked: "비밀번호를 여러 번 틀려서 5분 동안 잠겼습니다.", unset: "관리자 비밀번호를 아직 정하지 않았습니다." }[r.state];
   });
 };
 { const t = document.getElementById("palT"); let was = 0; t.addEventListener("click", () => { const now = performance.now(); if (now - was < 450 && ["free", "ask", "note", "month", "event"].includes(document.getElementById("pal").dataset.k)) { was = 0; admin.knock?.(); } else was = now; }); }   // 폰에서도 되게 dblclick 대신 누른 간격으로
+
+admin.off = draw => admin.stay ? make("span", "", "끄려면 창밖의 공룡을 두 번 누르세요.") : button("bd-small", "나가기", () => { admin.leave(); draw(); });   // 공룡으로 켰으면 공룡으로만 끈다
+let knocked = 0; admin.dino = said => {                               // 공룡을 두 번 누르면 켜고, 켜져 있으면 끈다 (friends.js)
+  const now = performance.now(); if (now - knocked > 450) { knocked = now; return; } knocked = 0;
+  if (admin.token) { admin.leave(); said("관리자 모드를 껐습니다."); } else admin.ask(() => { said("관리자 모드를 켰습니다."); openBoard.warm(); }, true);
+};
 
 // 새로고침해도 보던 글로 (2026-12-29 사용자 "새로고침하면 페이지 위치는 유지해줘")
 const PLACE = "okpokp_board_at"; let place = null; try { if (performance.getEntriesByType("navigation")[0]?.type === "reload") place = JSON.parse(sessionStorage.getItem(PLACE)); } catch {}
@@ -171,7 +191,7 @@ function openBoard(root, kind) {
   const message = text => { const p = make("p", "bd-empty", text); return p; };
   const fresh = () => { if (shelf) shelf.at = 0; list(page); };
   // 2027-01-02 사용자 "글을 처음 들어왔을 땐 나가기 말고 뒤로가기 해서 목록으로 가게 해주고, 목록에선 나가기로 해서 완전히 나갈 수 있도록"
-  const banner = inPost => { if (!admin.token) return []; const e = make("div", "bd-admin"); e.append(make("b", "", "관리자 모드"), make("span", "", inPost ? "이 글을 공지, 답변, 숨기기, 삭제할 수 있습니다." : "글을 누르면 공지, 답변, 숨기기, 삭제를 할 수 있습니다."), inPost ? button("bd-small", "뒤로가기", () => list()) : button("bd-small", "나가기", () => { admin.leave(); fresh(); })); return [e]; };
+  const banner = inPost => { if (!admin.token) return []; const e = make("div", "bd-admin"); e.append(make("b", "", "관리자 모드"), make("span", "", inPost ? "이 글을 공지, 답변, 숨기기, 삭제할 수 있습니다." : "글을 누르면 공지, 답변, 숨기기, 삭제를 할 수 있습니다."), inPost ? button("bd-small", "뒤로가기", () => list()) : admin.off(fresh)); return [e]; };
   admin.knock = () => admin.ask(fresh);
 
   // ───── 목록 ─────

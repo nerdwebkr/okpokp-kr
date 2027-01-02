@@ -10,6 +10,8 @@ const HOTS = {
   faker: { wall: "front", at: [69.4, 52.6, 7, 17], act: speak, label: "공부 명언 듣기" },
   bunny: { wall: "front", at: [35.6, 52.2, 9.8, 17], go: "month", label: "이달의 학생 보기" },
   teacher: { wall: "front", at: [62.4, 40.6, 7.2, 19.4], go: "contact", label: "오케이박 정보 보기" },
+  // 통창 밖 따봉 공룡: 두 번 누르면 관리자 모드 (2027-01-02 사용자). plain = 반짝임도 손 모양도 없음. 폰을 세로로 들면 공룡이 화면 밖이라 창 제목으로 켠다
+  dino: { wall: "front", at: [-1, 53.7, 10.2, 18.4], plain: true, act: b => openBoard.tools.admin.dino(t => pop(b, [t], 2600, .5, .1)), label: "관리자 모드" },
   cat: { wall: "back", at: [7, 64.5, 15.6, 27.5], act: meow, label: "고양이 울음소리 듣기" },
   man: { wall: "back", at: [21.6, 41, 11.7, 18.4], act: welcome, label: "어서오삼 아저씨 인사 듣기" },
   burger: { wall: "back", at: [37, 52, 11, 18], go: "event", label: "이벤트 일정 보기" },
