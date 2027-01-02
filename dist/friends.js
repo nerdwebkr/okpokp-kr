@@ -112,11 +112,12 @@ const PALS = {
       const dd = make("dd"); if (text && href) { const a = make("a", "", text); a.href = href; if (href.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; } dd.append(a); } else { dd.textContent = text || "준비 중"; if (!text) dd.className = "soon"; } dl.append(make("dt", "", name), dd);
     } root.replaceChildren(dl);
   } },
-  month: { title: "이달의 학생", open(root) {
-    const m = STUDENT_OF_MONTH, box = make("div", "month"); if (m.photo) { const i = make("img"); i.src = m.photo; i.alt = ""; box.append(i); } else box.append(make("div", "frame")); box.append(make("h3", "", m.name || " "), make("p", "", m.text || "아직 선정된 학생이 없습니다.")); root.replaceChildren(box);
-  } },
+  // 이달의 학생과 이벤트 일정은 관리자가 등록한 것(pages.js)을 보여 주고, 없으면 아래 함수가 content.js의 것을 그린다
+  month: { title: "이달의 학생", open(root) { openPage(root, "month", at => {
+    const m = STUDENT_OF_MONTH, box = make("div", "month"); if (m.photo) { const i = make("img"); i.src = m.photo; i.alt = ""; box.append(i); } else box.append(make("div", "frame")); box.append(make("h3", "", m.name || " "), make("p", "", m.text || "아직 선정된 학생이 없습니다.")); at.replaceChildren(box);
+  }, on => { PALS.month.keep = on; }); } },
   free: { title: "자유게시판", keep: true, open(root) { openBoard(root, "free"); } },
-  event: { title: "이벤트 일정", open(root) { const dl = make("dl", "rows"); for (const [d, t] of EVENTS) dl.append(make("dt", "", d), make("dd", "", t)); root.replaceChildren(EVENTS.length ? dl : make("p", "empty", "예정된 이벤트가 없습니다.")); } },
+  event: { title: "이벤트 일정", open(root) { openPage(root, "event", at => { const dl = make("dl", "rows"); for (const [d, t] of EVENTS) dl.append(make("dt", "", d), make("dd", "", t)); at.replaceChildren(EVENTS.length ? dl : make("p", "empty", "예정된 이벤트가 없습니다.")); }, on => { PALS.event.keep = on; }); } },
   ask: { title: "질문게시판", keep: true, open(root) { openBoard(root, "question"); } },
   note: { title: "심슨의 공책", open: openNotebook },           // notebook.js. 여기서 "그림 그리기"를 누르면 아래 그림판, 그림판을 닫으면 다시 공책
   doodle: { title: "제목 없음 - 그림판", keep: true, open: (root, from) => openPaint(root, () => { openNotebook.fresh(); if (from === "note") history.back(); else location.replace("#note"); }), close: () => openPaint.close() },   // paint.js

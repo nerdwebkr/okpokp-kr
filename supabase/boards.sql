@@ -31,6 +31,10 @@ update public.posts set title = left(split_part(body, E'\n', 1), 60) where title
 alter table public.posts alter column title set not null;
 alter table public.posts drop constraint if exists posts_body_check, drop constraint if exists posts_title_check;
 alter table public.posts add constraint posts_body_check check (char_length(body) between 1 and 1000), add constraint posts_title_check check (char_length(title) between 1 and 60);
+-- 이달의 학생(month)과 이벤트 일정(event)도 이 표에 둔다. 관리자만 admin_save로 쓴다 (2027-01-02 사용자 "관리자가 사진과 함께 폰트 등록할 수 있게"). label = 몇 월·날짜, look = 글씨체-크기
+alter table public.posts add column if not exists label text, add column if not exists look text;
+alter table public.posts drop constraint if exists posts_board_check;
+alter table public.posts add constraint posts_board_check check (board in ('free', 'question', 'month', 'event'));
 create index if not exists posts_list on public.posts (board, id desc) where not hidden;
 create index if not exists posts_time on public.posts (created_at);
 
@@ -359,14 +363,35 @@ begin
   get diagnostics n = row_count; return case when n > 0 then 'ok' else 'gone' end;
 end $$;
 
+-- 이달의 학생·이벤트 일정 등록(p_id가 비면 새로, 있으면 고치기)
+create or replace function public.admin_save(p_token text, p_board text, p_title text, p_body text, p_label text default null, p_look text default null, p_photos text default '[]', p_id bigint default null) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare v_title text := btrim(regexp_replace(coalesce(p_title, ''), '\s+', ' ', 'g')); v_body text := btrim(coalesce(p_body, ''), E' \t\r\n'); v_label text := nullif(btrim(coalesce(p_label, '')), ''); v_look text := nullif(p_look, ''); v_id bigint := p_id;
+begin
+  perform public.admin_check(p_token);
+  if p_board is null or p_board not in ('month', 'event') then raise exception '없는 게시판입니다.'; end if;
+  if char_length(v_title) not between 1 and 60 then raise exception '제목은 1~60자로 적어 주세요.'; end if;
+  if char_length(v_body) not between 1 and 1000 then raise exception '내용은 1~1000자로 적어 주세요.'; end if;
+  if char_length(v_label) > 20 then raise exception '날짜는 20자까지 적을 수 있습니다.'; end if;
+  if v_look !~ '^[a-z]{1,12}-[sml]$' then raise exception '없는 글씨체입니다.'; end if;
+  perform pg_advisory_xact_lock(20261229);
+  if p_id is null then insert into public.posts (board, title, nickname, body, label, look) values (p_board, v_title, '오케이박', v_body, v_label, v_look) returning id into v_id;
+  else
+    update public.posts set title = v_title, body = v_body, label = v_label, look = v_look, edited_at = now() where id = p_id and board = p_board;
+    if not found then raise exception '이미 지워진 글입니다.'; end if;
+  end if;
+  perform public.board_photos_save(v_id, p_photos);
+  return v_id;
+end $$;
+
 -- 새 함수는 기본으로 누구나 부를 수 있으므로 모두 막은 뒤 사이트가 쓰는 것만 연다
 revoke all on function public.board_count(), public.board_check(text), public.board_name(text), public.board_hash(text), public.board_open(bigint, bigint, text, bigint), public.board_image(text), public.board_photos_save(bigint, text),
   public.add_post(text, text, text, text, text, text), public.edit_post(bigint, text, text, text, text), public.delete_post(bigint, text), public.view_post(bigint),
   public.add_comment(bigint, text, text, text), public.edit_comment(bigint, text, text), public.delete_comment(bigint, text), public.add_doodle(text, text, text), public.delete_doodle(bigint, text),
-  public.set_board_admin(text), public.admin_check(text), public.admin_login(text), public.admin_logout(text), public.admin_list(text, text), public.admin_post(text, bigint), public.admin_do(text, text, bigint, text, text) from public, anon, authenticated;
+  public.set_board_admin(text), public.admin_check(text), public.admin_login(text), public.admin_logout(text), public.admin_list(text, text), public.admin_post(text, bigint), public.admin_do(text, text, bigint, text, text), public.admin_save(text, text, text, text, text, text, text, bigint) from public, anon, authenticated;
 grant execute on function public.add_post(text, text, text, text, text, text), public.edit_post(bigint, text, text, text, text), public.delete_post(bigint, text), public.view_post(bigint),
   public.add_comment(bigint, text, text, text), public.edit_comment(bigint, text, text), public.delete_comment(bigint, text), public.add_doodle(text, text, text), public.delete_doodle(bigint, text),
-  public.admin_login(text), public.admin_logout(text), public.admin_list(text, text), public.admin_post(text, bigint), public.admin_do(text, text, bigint, text, text) to anon, authenticated;
+  public.admin_login(text), public.admin_logout(text), public.admin_list(text, text), public.admin_post(text, bigint), public.admin_do(text, text, bigint, text, text), public.admin_save(text, text, text, text, text, text, text, bigint) to anon, authenticated;
 
 -- 6) 별 피하기(앤트맨) 랭킹: 스폰지밥 게임(game_scores.sql)과 같은 방식
 create table if not exists public.dodge_scores (

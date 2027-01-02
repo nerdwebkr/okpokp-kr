@@ -59,16 +59,16 @@ function details(ids) {                                              // 글 내�
   const job = admin.token ? Promise.all(need.map(id => admin.rpc("admin_post", { p_id: id }).then(p => { if (p) { full.set(id, p); pics.set(picKey(p), Promise.resolve(p.photos)); } else full.delete(id); }))).finally(() => need.forEach(id => going.delete(id))) : call(`posts?id=in.(${need.join()})&select=id,board,title,nickname,body,answer,created_at,edited_at,views,comments(id,nickname,body,created_at,edited_at)&comments.order=id.asc`).then(d => { need.forEach(id => full.delete(id)); d.forEach(p => full.set(p.id, p)); }).finally(() => need.forEach(id => going.delete(id)));
   need.forEach(id => going.set(id, job)); return Promise.all(ids.map(id => going.get(id)));
 }
-// ───── 글 속 사진: 내용의 [[사진:1:가로x세로]] 자리에 첫째 사진. 사진은 커서 글을 열 때만 받는다 ─────
+// ───── 글 속 사진: 내용의 [[사진:1:가로x세로]] 자리에 첫째 사진. 사진은 커서 글을 열 때만 받는다. open = 누구나 보는 글(pages.js) ─────
 const MARK = /\[\[사진:(\d+)(?::(\d+)x(\d+))?\]\]/, pics = new Map(), picKey = p => p.id + "|" + (p.edited_at || ""), hasPics = p => MARK.test(p.body);
 const stamp = p => 100 + (p.edited_at ? Date.parse(p.edited_at) % 2e9 : 0);   // 글을 고치면 주소가 달라져서 옛 사진이 안 나오게 (no는 늘 5 이하라 결과는 그대로)
 function photoOf(p, no) {                                            // 한 장씩 따로 받아 온 것부터 보인다
-  if (admin.token) return photosOf(p).then(L => L.find(x => x.no === no)); const k = picKey(p) + "|" + no;
+  if (admin.token && !p.open) return photosOf(p).then(L => L.find(x => x.no === no)); const k = picKey(p) + "|" + no;
   if (!pics.has(k)) pics.set(k, call(`board_photos?post_id=eq.${p.id}&no=eq.${no}&no=lt.${stamp(p)}&select=id,no,data`, null, 30000, { keep: true }).then(d => d[0]).catch(e => { pics.delete(k); throw e; })); return pics.get(k);
 }
 function photosOf(p) {
   if (!hasPics(p)) return Promise.resolve([]);
-  if (admin.token) return pics.get(picKey(p)) || details([p.id]).then(() => { const q = full.get(p.id); return q && pics.get(picKey(q)) || []; });   // 관리자는 글과 함께 온다 (숨긴 글의 사진도)
+  if (admin.token && !p.open) return pics.get(picKey(p)) || details([p.id]).then(() => { const q = full.get(p.id); return q && pics.get(picKey(q)) || []; });   // 관리자는 글과 함께 온다 (숨긴 글의 사진도)
   return Promise.all(pieces(p.body).filter(x => x.no).map(x => photoOf(p, x.no))).then(L => L.filter(Boolean));
 }
 const peek = id => { const p = full.get(id); (p?.comments ? Promise.resolve() : details([id])).then(() => { const q = full.get(id); if (q) return photosOf(q); }).catch(() => {}); };   // 글 제목에 마우스를 올리거나 손가락을 대는 순간 미리
@@ -104,12 +104,20 @@ function editor(body, photos, hint, changed) {
   } };
 }
 
+// 사진 넣기·그림 그리기 단추 줄. 폰에서는 사진첩이나 카메라를 고르는 창이 뜬다 (pages.js도 쓴다)
+function addBar(ed, say, f) {
+  const adds = make("div", "bd-adds"), file = make("input"), many = `사진은 글 하나에 ${PICS}장까지 넣을 수 있습니다.`;
+  file.type = "file"; file.accept = "image/*"; file.multiple = true; file.hidden = true; const room = () => { if (ed.count() < PICS) return true; say.textContent = many; return false; };
+  file.onchange = async () => { const L = [...file.files]; file.value = ""; say.textContent = "사진을 넣는 중…"; let msg = ""; for (const x of L) { if (ed.count() >= PICS) { msg = many; break; } try { ed.add(await fromFile(x)); } catch (e) { msg = e.message; } } say.textContent = msg; if (!msg) ed.focus(); };
+  adds.append(button("bd-line", "사진 넣기", () => { say.textContent = ""; if (room()) file.click(); }), button("bd-line", "그림 그리기", async () => { say.textContent = ""; if (!room()) return; const x = await draw(); if (x && f.isConnected) { ed.add(x); ed.focus(); } }), file); return adds;
+}
+
 // ───── 관리자: 창 제목을 두 번 누르고 비밀번호를 적으면 12시간 동안 글을 관리한다. 비밀번호는 기억하지 않고 서버가 준 표(token)만 이 탭에 둔다 ─────
 const ADMIN = "okpokp_board_admin", admin = { token: null, knock: null };
 try { admin.token = sessionStorage.getItem(ADMIN); document.documentElement.classList.toggle("boss", !!admin.token); } catch {}
 const keepToken = t => { admin.token = t; full.clear(); pics.clear(); for (const k in bossed) delete bossed[k]; document.documentElement.classList.toggle("boss", !!t); try { t ? sessionStorage.setItem(ADMIN, t) : sessionStorage.removeItem(ADMIN); } catch {} };   // 숨긴 글이 섞이지 않게 받아 둔 것도 비운다
-admin.rpc = async (name, form) => {
-  const t = admin.token; let d; try { d = await rpc(name, { p_token: t, ...form }, 30000, { twice: name !== "admin_do" }); } catch (e) { if (admin.token === t && /^관리자 시간/.test(e.info?.message || "")) keepToken(null); throw e; }
+admin.rpc = async (name, form, ms = 30000) => {
+  const t = admin.token; let d; try { d = await rpc(name, { p_token: t, ...form }, ms, { twice: name === "admin_list" || name === "admin_post" }); } catch (e) { if (admin.token === t && /^관리자 시간/.test(e.info?.message || "")) keepToken(null); throw e; }
   if (admin.token !== t) throw new Error("나간 뒤에 온 답"); return d;   // 나간 다음 숨긴 글이 다시 들어오지 않게
 };
 admin.act = (kind, id, act, text = "") => admin.rpc("admin_do", { p_kind: kind, p_id: id, p_act: act, p_text: text });
@@ -123,7 +131,7 @@ admin.ask = done => {
     pw.value = ""; pw.focus(); say.textContent = { wrong: "비밀번호가 맞지 않습니다.", locked: "비밀번호를 여러 번 틀려서 5분 동안 잠겼습니다.", unset: "관리자 비밀번호를 아직 정하지 않았습니다." }[r.state];
   });
 };
-{ const t = document.getElementById("palT"); let was = 0; t.addEventListener("click", () => { const now = performance.now(); if (now - was < 450 && ["free", "ask", "note"].includes(document.getElementById("pal").dataset.k)) { was = 0; admin.knock?.(); } else was = now; }); }   // 폰에서도 되게 dblclick 대신 누른 간격으로
+{ const t = document.getElementById("palT"); let was = 0; t.addEventListener("click", () => { const now = performance.now(); if (now - was < 450 && ["free", "ask", "note", "month", "event"].includes(document.getElementById("pal").dataset.k)) { was = 0; admin.knock?.(); } else was = now; }); }   // 폰에서도 되게 dblclick 대신 누른 간격으로
 
 // 새로고침해도 보던 글로 (2026-12-29 사용자 "새로고침하면 페이지 위치는 유지해줘")
 const PLACE = "okpokp_board_at"; let place = null; try { if (performance.getEntriesByType("navigation")[0]?.type === "reload") place = JSON.parse(sessionStorage.getItem(PLACE)); } catch {}
@@ -268,11 +276,8 @@ function openBoard(root, kind) {
   let keep = null; const draft = () => { keep?.(); keep = null; };     // 다른 화면으로 갈 때 쓰던 글을 남겨 둠
   async function edit(p) {
     const mine = ++turn; draft(); let had = []; if (p && hasPics(p)) { box.replaceChildren(message("불러오는 중…")); try { had = await photosOf(p); } catch (e) { if (mine === turn) box.replaceChildren(message(why(e)), back()); return; } if (mine !== turn) return; }
-    const old = p || drafts[kind] || {}, f = make("form", "bd-write"), [lt, title] = field("input", "제목", { cls: "wide", maxLength: 60, value: old.title || "" }), [ln, name] = field("input", "닉네임", { maxLength: 10, value: p ? p.nickname : old.name || myName, disabled: !!p }), [lp, pw] = passField(!p), say = sayLine(), tools = make("div", "bd-tools"), ed = editor(old.body || "", p ? had : old.photos || [], HINT[kind], () => keep?.()), part = make("div", "bd-field wide"), adds = make("div", "bd-adds"), file = make("input");
-    // 사진 넣기: 폰에서는 사진첩이나 카메라를 고르는 창이 뜬다
-    file.type = "file"; file.accept = "image/*"; file.multiple = true; file.hidden = true; const room = () => { if (ed.count() < PICS) return true; say.textContent = `사진은 글 하나에 ${PICS}장까지 넣을 수 있습니다.`; return false; };
-    file.onchange = async () => { const L = [...file.files]; file.value = ""; say.textContent = "사진을 넣는 중…"; let msg = ""; for (const x of L) { if (ed.count() >= PICS) { msg = `사진은 글 하나에 ${PICS}장까지 넣을 수 있습니다.`; break; } try { ed.add(await fromFile(x)); } catch (e) { msg = e.message; } } say.textContent = msg; if (!msg) ed.focus(); };
-    adds.append(button("bd-line", "사진 넣기", () => { say.textContent = ""; if (room()) file.click(); }), button("bd-line", "그림 그리기", async () => { say.textContent = ""; if (!room()) return; const x = await draw(); if (x && f.isConnected) { ed.add(x); ed.focus(); } }), file); part.append(make("span", "", "내용"), adds, ed.box);
+    const old = p || drafts[kind] || {}, f = make("form", "bd-write"), [lt, title] = field("input", "제목", { cls: "wide", maxLength: 60, value: old.title || "" }), [ln, name] = field("input", "닉네임", { maxLength: 10, value: p ? p.nickname : old.name || myName, disabled: !!p }), [lp, pw] = passField(!p), say = sayLine(), tools = make("div", "bd-tools"), ed = editor(old.body || "", p ? had : old.photos || [], HINT[kind], () => keep?.()), part = make("div", "bd-field wide");
+    part.append(make("span", "", "내용"), addBar(ed, say, f), ed.box);
     f.append(make("h3", "", p ? "글 수정" : "글쓰기"), ln, lp, lt, part, make("p", "bd-note", p ? "글을 쓸 때 정한 비밀번호를 적어 주세요." : "비밀번호는 나중에 수정하거나 삭제할 때 필요합니다."), say, tools);
     tools.append(button("bd-line", "취소", () => p ? read(p.id) : list()), make("button", "bd-main", p ? "저장" : "등록")); if (!p) { const save = () => { drafts[kind] = { title: title.value, name: name.value, ...ed.get() }; }; f.oninput = save; keep = save; }
     onSend(f, say, [...(p ? [] : [[name, "닉네임을 적어 주세요."]]), [pw, "비밀번호를 적어 주세요."], [title, "제목을 적어 주세요."], [{ get value() { return ed.get().body; }, focus: ed.focus }, "내용을 적어 주세요."]], async () => {
@@ -292,6 +297,6 @@ openBoard.warm = () => {
   if (admin.token) { bossList("free").catch(() => {}); bossList("question").catch(() => {}); } if (shelf && Date.now() - shelf.at < 60000) return;
   refresh().then(() => { if (admin.token) return; const ids = ["free", "question"].flatMap(k => ofBoard(k).slice(0, SIZE)).map(p => p.id).filter(id => !full.has(id)); if (ids.length) return details(ids); }).catch(() => {});
 };
-openBoard.tools = { call, rpc, make, button, field, passField, onSend, sayLine, erase, why, day, admin, oneLine };   // notebook.js와 paint.js가 같이 쓴다
+openBoard.tools = { call, rpc, make, button, field, passField, onSend, sayLine, erase, why, day, admin, oneLine, editor, addBar, bodyOf, photosOf };   // notebook.js, paint.js, pages.js가 같이 쓴다
 return openBoard;
 })();
