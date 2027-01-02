@@ -2,7 +2,7 @@
 // 표지 → 펼친 공책(4장씩) → 누르면 크게. 그림은 그림판(paint.js)의 "공책에 올리기"로 들어온다. 표와 함수는 supabase/boards.sql의 doodles
 window.openNotebook = (() => {
 "use strict";
-const { call, rpc, make, button, why, day, erase, admin } = window.openBoard.tools, { zoom, SAFE } = window.boardPics, SIZE = 4;
+const { call, rpc, make, button, why, day, erase, admin } = window.openBoard.tools, { zoom, SAFE } = window.boardPics;
 // all = 그림 목록(최신순), at = 받은 때, pics = 받아 둔 그림. 목록은 교실에 들어올 때, 그림은 표지가 뜰 때 미리 받고, 한 장씩 오는 대로 보인다
 let all = null, at = 0, asking = null; const pics = new Map(), coming = new Map();
 const load = () => all && Date.now() - at < 5000 ? Promise.resolve() : asking ||= call("doodles?select=id,nickname,created_at&order=id.desc&limit=1000").then(d => { all = d; at = Date.now(); }).finally(() => { asking = null; });
@@ -12,6 +12,7 @@ function fetchPic(id) {
 const ahead = list => { for (const x of list) fetchPic(x.id).catch(() => {}); };
 const rings = (n = 17) => { const e = make("span", "nb-rings"); e.setAttribute("aria-hidden", "true"); for (let i = 0; i < n; i++) e.append(make("i")); return e; };
 const calm = matchMedia("(prefers-reduced-motion:reduce)"), one = matchMedia("(max-width:600px),(max-height:480px)");   // one = 휴대폰: 한 쪽만 띄우고 그 안에 네 개 (2027-01-02 사용자 "모바일에선 두 페이지가 아니라 한페이지만 띄운채로"). notebook.css의 @media와 같은 값
+const many = () => one.matches ? 4 : 8;                               // 한 쪽에 네 개씩 (같은 날 사용자 "한 페이지 안에 두 장이 올라가는데 4장이 올라가게"). 컴퓨터는 두 쪽이라 여덟 개
 const arrow = (d, label, act) => { const b = button("nb-turn", null, act); b.innerHTML = `<svg viewBox="0 0 44 72" aria-hidden="true"><path d="${d}"/></svg>`; b.setAttribute("aria-label", label); return b; };
 
 // 종이 한 장이 책등을 축으로 넘어간다 (2027-01-02 사용자 "눌렀을 때 공책이 넘어가는 애니메이션"). 진짜 공책 위에 잠깐 얹었다가 다 넘어가면 치운다
@@ -28,17 +29,17 @@ function flip(book, { front, back, flat, away = true, from, ms }) {
 }
 
 function open(root, from) {
-  let page = 0, turn = 0; load().then(() => ahead(all.slice(0, SIZE))).catch(() => {});
+  let page = 0, turn = 0; load().then(() => ahead(all.slice(0, many()))).catch(() => {});
   function cover() {                                                 // 공책만 보인다 (2027-01-02 사용자 "심슨 공책만 나오게 해줘. 배경이나 글씨 빼고"). 바깥을 누르거나 Esc로 닫는다
     const b = button("nb-cover", null, () => { const r = b.parentNode.getBoundingClientRect(); pages({ left: r.left + b.offsetLeft, top: r.top + b.offsetTop, width: b.offsetWidth, height: b.offsetHeight }, img); }), img = make("img"); img.src = "notebook-cover.webp?v=20270102-02"; img.alt = ""; img.width = 880; img.height = 1240; b.setAttribute("aria-label", "공책 펼치기"); b.append(img, rings());
     const box = make("div", "nb first"); box.append(b); root.replaceChildren(box); setTimeout(() => { if (b.isConnected) b.focus({ preventScroll: true }); });
   }
   function pages(at, img) {                                         // at = 표지가 있던 자리, img = 표지 그림
-    const solo = one.matches, box = make("div", "nb"), row = make("div", "nb-row"), book = make("div", solo ? "nb-book one" : "nb-book"), left = solo ? null : make("div", "nb-page l"), right = make("div", "nb-page r"), first = left || right, foot = make("div", "nb-foot"), count = make("span"), prev = arrow("M29 14L15 36L29 58", "앞 장", () => go(page - 1)), next = arrow("M15 14L29 36L15 58", "다음 장", () => go(page + 1));
+    const solo = one.matches, SIZE = many(), box = make("div", "nb"), row = make("div", "nb-row"), book = make("div", solo ? "nb-book one" : "nb-book"), left = solo ? null : make("div", "nb-page l"), right = make("div", "nb-page r"), first = left || right, foot = make("div", "nb-foot"), count = make("span"), prev = arrow("M29 14L15 36L29 58", "앞 장", () => go(page - 1)), next = arrow("M15 14L29 36L15 58", "다음 장", () => go(page + 1));
     count.setAttribute("role", "status"); if (left) book.append(left); book.append(right, rings()); book.tabIndex = -1; row.append(prev, book, next); foot.append(count, button("line-btn", "그림 그리기", () => { location.hash = "doodle"; })); box.append(row, foot); box.classList.toggle("opening", !!at && !calm.matches); root.replaceChildren(box);
-    one.addEventListener("change", () => { if (box.isConnected) { turn++; pages(); } }, { once: true });   // 휴대폰을 돌리면 그 모양에 맞게 다시
+    one.addEventListener("change", () => { if (box.isConnected) { turn++; page = Math.floor(page * SIZE / many()); pages(); } }, { once: true });   // 휴대폰을 돌리면 그 모양에 맞게 다시
     if (at) { book.focus({ preventScroll: true }); if (!calm.matches) flip(book, { front: img, back: make("div", "nb-page l"), from: at, ms: 700 }).then(() => { box.classList.remove("opening"); box.classList.add("opened"); }); }
-    const fill = cards => { left?.replaceChildren(...cards.slice(0, 2)); right.replaceChildren(...cards.slice(left ? 2 : 0)); }, note = text => { right.replaceChildren(); first.replaceChildren(make("p", "nb-note", text)); };
+    const fill = cards => { left?.replaceChildren(...cards.slice(0, 4)); right.replaceChildren(...cards.slice(left ? 4 : 0)); }, note = text => { right.replaceChildren(); first.replaceChildren(make("p", "nb-note", text)); };
     const fail = e => note(e.status === 404 || e.info?.code === "42P01" ? "공책을 준비하고 있습니다." : why(e));
     const put = x => { for (const b of book.querySelectorAll(`.nb-pic[data-id="${x.id}"]`)) { if (b.querySelector("img")) continue; const img = make("img"); img.src = pics.get(x.id); img.alt = ""; b.firstChild.replaceChildren(img); b.disabled = false; } };   // 넘어가는 중인 종이에도
     let drawn = "";
