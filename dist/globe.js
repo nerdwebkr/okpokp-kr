@@ -99,9 +99,9 @@ if (gl) {
     for (const [k, c] of cuts.entries()) { await new Promise(requestAnimationFrame); gl.bindTexture(T, tex); gl.texSubImage2D(T, 0, 0, k * h, gl.RGB, gl.UNSIGNED_BYTE, c); gl.bindTexture(T, now); c.close(); }
     gl.bindTexture(T, tex); smooth(true); gl.deleteTexture(now);
   };
-  const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20261229-36" : "globe.webp?v=20261229-36"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
+  const big = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192 ? "globe-m.webp?v=20270102-11" : "globe.webp?v=20270102-11"; // 2026-12-21 사용자 "그래픽은 늘 최상으로" → 기기가 허용하면 모바일에도 8K 원본 사용
   // 2026-12-22 사용자 "행성 바로 뜨게 할 방법 없어?" → 작은 그림(globe-s, 73KB)으로 공을 먼저 띄우고, 8K 그림이 오면 그 자리에서 바꿈. 화질은 최종적으로 이전과 같음
-  const small = window.ballSmall = Promise.all([load("globe-s.webp?v=20261229-36", true), load("caps.webp?v=20261221-24", true)]);   // room.js가 이것을 기다렸다가 교실 그림을 받음
+  const small = window.ballSmall = Promise.all([load("globe-s.webp?v=20270102-11", true), load("caps.webp?v=20261221-24", true)]);   // room.js가 이것을 기다렸다가 교실 그림을 받음
   window.ballBig = Promise.all([small, set()]).then(([[s, c]]) => {
     put(1, c); put(0, s); appear();
     return putBig(big).catch(() => load(big).then(im => { const old = gl.getParameter(gl.TEXTURE_BINDING_2D); put(0, im); gl.deleteTexture(old); })).then(() => { if (!raf && box.classList.contains("show")) draw(); });
