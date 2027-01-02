@@ -1,7 +1,7 @@
 // Run: node tests/sponge-questions.test.cjs
 // 유형마다 여러 번 만들어 보며 (1) 정답을 문제 파일과 다른 방법(직접 세기, 수치 미분·적분, 대입)으로 검산하고 (2) 보기 4개의 값이 모두 다른지 본다.
 const assert=require("node:assert/strict");global.window={};require("../dist/sponge-questions.js");
-const {types,build,next,plain}=window.spongeMath,TIMES=400;
+const {types,REST,build,next,plain}=window.spongeMath,TIMES=400;
 // 보기의 식을 숫자로: 2x^{2}, 3@r{2}, @f{1}{2}, e^{2x}, 2 cos 3x …
 function num(src,env={}){
   let i=0;const s=src.replace(/−/g,"-").replace(/\s+/g," ");
@@ -93,5 +93,5 @@ for(const t of types){
   variety.forEach(v=>seen.add(t.stage+v));
 }
 assert.equal(new Set(types.map(t=>t.id)).size,types.length);
-for(const s of [0,1,2]){const n=types.filter(t=>t.stage===s).length,ids=range(1,n).map(()=>next(s));assert.equal(new Set(ids.map(q=>q.id)).size,n);assert(ids.every(q=>q.stage===s));console.log("PASS — 바다",s+1,"유형",n,"단원",new Set(types.filter(t=>t.stage===s).map(t=>t.topic)).size,"확인한 서로 다른 문제",[...seen].filter(v=>v[0]==s).length);}
+for(const s of [0,1,2]){const n=types.filter(t=>t.stage===s&&!REST.has(t.id)).length,ids=range(1,n).map(()=>next(s));assert.equal(new Set(ids.map(q=>q.id)).size,n);assert(ids.every(q=>q.stage===s));console.log("PASS — 바다",s+1,"유형",n,"단원",new Set(types.filter(t=>t.stage===s).map(t=>t.topic)).size,"확인한 서로 다른 문제",[...seen].filter(v=>v[0]==s).length);}
 console.log("PASS — 정답 검산",total,"번, 유형",types.length);

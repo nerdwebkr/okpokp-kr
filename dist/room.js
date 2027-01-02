@@ -239,7 +239,7 @@ function tv(play) {                                                // 지금 고
 }
 // ---- 주소 끝 #이름 하나 = 화면 하나 (뒤로가기가 닫기가 됨)
 // 2026-12-29 사용자 "랜딩페이지는 제일 처음에만 실행되는 거고 새로고침하면 페이지 위치는 유지해줘": 랜딩을 한 번 지나면 이 탭에 적어 두고(okpIn), 새로고침이면 index.html 맨 위 짧은 코드가 <html class="again">을 붙인다
-let last = "", via = false;                                         // last = 바로 앞 화면, via = 이 문서를 큰 게시판 창에서 열었는지
+let last = "", via = false;                                         // last = 바로 앞 화면, via = 큰 게시판 창에서 연 문서이거나 공책에서 연 그림판인지
 let back = null, pal = null, entered = document.documentElement.classList.contains("again");   // entered = 랜딩을 지나왔는지
 const note = () => { try { sessionStorage.okpIn = JSON.stringify({ guide, rear }); } catch {} };       // 안내 창을 닫았는지, 뒤를 보고 있는지도 같이
 window.letIn = () => { entered = true; note(); };
@@ -251,7 +251,7 @@ function route() {
   if (!(h === "start" || h === "room" || h === "video" || h === "sponge" || DOCS[h] || PALS[h])) h = "globe";
   if (h === "globe" && !globeOK) { location.replace("#room"); return; }   // 3D를 못 쓰는 기기는 우주를 건너뛰고 강의실로
   if (h === "start") document.documentElement.classList.remove("again");
-  const from = last; last = h; via = !!DOCS[h] && from === "board";
+  const from = last; last = h; via = (!!DOCS[h] && from === "board") || (h === "doodle" && from === "note");
   clearTimeout(wait); openMenu(false); showGuide(false); document.querySelectorAll(".say").forEach(e => e.remove()); if (h !== "sponge") window.spongeRun?.close();
   $("tvBox").classList.remove("show"); $("docBox").classList.remove("show"); $("palBox").classList.remove("show"); pal?.close?.(); pal = null; $("play").innerHTML = ""; world.classList.toggle("on", h === "video");
   if (h === "globe" || h === "start") {
@@ -278,7 +278,7 @@ function route() {
   else { const d = DOCS[h]; $("docT").textContent = d.title; $("docS").textContent = d.sub; $("docB").innerHTML = d.html(); $("doc").scrollTop = 0; }
   box.classList.add("show"); box.querySelector(".close").focus();
 }
-const close = () => via ? history.back() : location.replace("#room");   // 닫기 = 교실로. 큰 게시판 창에서 연 문서는 그 창으로
+const close = () => via ? history.back() : location.replace("#room");   // 닫기 = 교실로. 큰 게시판 창에서 연 문서와 공책에서 연 그림판은 그 창으로
 $("proj").onclick = () => { if (!dragged) location.hash = "video"; };
 // 스폰지밥 몸 일으키기: 동작 12장을 늘 한 장씩만 넘긴다. CSS steps()로 넘기면 도중에 커서가 나갔다 들어올 때 두 장이 반씩 걸쳐 몸이 갈라져 보였다 (2026-12-29 사용자 신고)
 const spot = $("spongeHotspot"), hover = matchMedia("(hover:hover)"); let pose = 0, posing = 0;

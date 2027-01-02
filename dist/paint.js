@@ -1,5 +1,5 @@
 // 그림 낙서장 = 옛 윈도우 그림판 (2026-12-29 사용자 "낙서장 레이아웃은 사진처럼 윈도우 그림판으로 바꿔줘"). friends.js의 doodle이 openPaint(자리)로 연다. 모양은 paint.css
-// 그림은 이 화면 안에만 있고, 저장하면 보는 사람의 기기에만 남는다. 창을 닫았다 다시 열면 이어서 그린다
+// 그림은 이 화면 안에만 있고, 저장하면 보는 사람의 기기에만 남는다. "공책에 올리기"를 눌렀을 때만 친구들 그림 공책(notebook.js)에 올라간다 (2027-01-02). 창을 닫았다 다시 열면 이어서 그린다
 window.openPaint = (() => {
 "use strict";
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -74,7 +74,7 @@ const curveOf = ([a, b], c, d) => Array.from({ length: 49 }, (_, i) => { const t
 const hex = (x, y) => "#" + [...g.getImageData(x, y, 1, 1).data].slice(0, 3).map(v => v.toString(16).padStart(2, "0")).join("");
 
 let shutDown = null;
-function open(root) {
+function open(root, posted) {                                         // posted = 공책에 올린 다음 할 일
   const pal = root.closest("#pal"), head = pal.querySelector("header"), closeBtn = pal.querySelector("#palX"), bar = make("div", "wp-menu"), mid = make("div", "wp-mid"), side = make("div", "wp-side"), box = make("div", "wp-tools"), opts = make("div", "wp-opts"),
     view = make("div", "wp-view"), stage = make("div", "wp-stage"), low = make("div", "wp-low"), foot = make("div", "wp-foot"), now = make("span", "wp-now"), grid = make("div", "wp-colors"), say = make("span"), where = make("span"), dim = make("span");
   const ants = document.createElementNS("http://www.w3.org/2000/svg", "svg"); ants.setAttribute("class", "wp-ants"); ants.innerHTML = "<path/><path/>";
@@ -216,10 +216,16 @@ function open(root) {
   const blank = () => whole(() => { g.fillStyle = "#fff"; g.fillRect(0, 0, sheet.width, sheet.height); });
   const save = () => { settle(); sheet.toBlob(b => { const a = make("a"); a.href = URL.createObjectURL(b); a.download = "제목 없음.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }); };
   const all = () => { setTool("pick"); choose([[0, 0], [sheet.width, 0], [sheet.width, sheet.height], [0, sheet.height]]); };
-  function about() {
-    const d = make("div", "wp-about"), b = make("button", "", "확인"), h = make("div", "", "그림판 정보"), was = document.activeElement; b.type = "button"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-label", "그림판 정보"); d.append(h, make("p", "", "그린 그림은 서버에 올라가지 않습니다.\n[파일 - 저장]을 누르면 이 기기에 저장됩니다."), b); b.onclick = () => { d.remove(); was?.focus?.({ preventScroll: true }); }; root.append(d); b.focus();
+  function post() {                                                  // 공책에 올리기: 닉네임과 비밀번호를 적으면 친구들도 볼 수 있다
+    settle(); drop(null); if (root.querySelector(".wp-about")) return; const { rpc, field, passField, onSend, sayLine, oneLine } = window.openBoard.tools, d = make("div", "wp-about wp-post"), f = make("form"), say = sayLine(), no = make("button", "", "취소"), ok = make("button", "", "올리기");
+    const px = new Uint32Array(shot().data.buffer), empty = px.every(v => v === px[0]), [ln, name] = field("input", "닉네임", { maxLength: 10 }), [lp, pw] = passField(true); no.type = "button"; no.dataset.esc = ""; no.onclick = () => { d.remove(); stage.focus({ preventScroll: true }); };
+    d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "공책에 올리기"); const row = make("div", "wp-yes"); row.append(ok, no); f.append(make("p", "", empty ? "그림을 먼저 그려 주세요." : "친구들 그림 공책에 올립니다.\n누구나 볼 수 있습니다."), ...(empty ? [] : [ln, lp, make("small", "", "비밀번호는 나중에 삭제할 때 필요합니다.")]), say, row); ok.hidden = empty; if (empty) no.textContent = "확인"; d.append(make("div", "", "공책에 올리기"), f); root.append(d); (empty ? no : name).focus();
+    onSend(f, say, empty ? [] : [[name, "닉네임을 적어 주세요."], [pw, "비밀번호를 적어 주세요."]], async () => { if (empty) return; let data = sheet.toDataURL("image/png"); if (data.length > window.boardPics.MOST) data = sheet.toDataURL("image/jpeg", .85); await rpc("add_doodle", { p_nickname: oneLine(name.value), p_data: data, p_password: pw.value }, 60000); d.remove(); posted?.(); });
   }
-  const MENUS = { "파일": [["새로 만들기", "", blank], ["저장", "Ctrl+S", save], null, ["끝내기", "", () => closeBtn.click()]],
+  function about() {
+    const d = make("div", "wp-about"), b = make("button", "", "확인"), h = make("div", "", "그림판 정보"), was = document.activeElement; b.type = "button"; b.dataset.esc = ""; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-label", "그림판 정보"); d.append(h, make("p", "", "[파일 - 저장]을 누르면 이 기기에 저장됩니다.\n[공책에 올리기]를 누르면 친구들도 볼 수 있습니다."), b); b.onclick = () => { d.remove(); was?.focus?.({ preventScroll: true }); }; root.append(d); b.focus();
+  }
+  const MENUS = { "파일": [["새로 만들기", "", blank], ["저장", "Ctrl+S", save], ["공책에 올리기", "", post], null, ["끝내기", "", () => closeBtn.click()]],
     "편집": [["실행 취소", "Ctrl+Z", back, () => undo.length], ["다시 실행", "Ctrl+Y", again, () => redo.length], null, ["잘라내기", "Ctrl+X", () => { copy(); wipe(); }, () => picked], ["복사", "Ctrl+C", copy, () => picked], ["붙여넣기", "Ctrl+V", paste, () => clip], ["선택한 곳 지우기", "Del", wipe, () => picked], ["모두 선택", "Ctrl+A", all]],
     "보기": ZOOM.map(z => [z === 1 ? "보통 크기" : z + "배", "", () => magnify(z)]),
     "이미지": [["좌우로 뒤집기", "", () => mirror(-1, 1)], ["위아래로 뒤집기", "", () => mirror(1, -1)], ["색 반전", "", () => whole(() => { const d = shot(); for (let i = 0; i < d.data.length; i++) if (i % 4 < 3) d.data[i] = 255 - d.data[i]; g.putImageData(d, 0, 0); })], ["이미지 지우기", "", blank]],
@@ -231,13 +237,14 @@ function open(root) {
     ul.style.top = bar.offsetTop + bar.offsetHeight + "px"; root.append(ul); ul.style.left = Math.max(0, Math.min(top.offsetLeft, root.clientWidth - ul.offsetWidth - 3)) + "px"; menuOpen = ul;
   }
   for (const name of Object.keys(MENUS)) { const b = make("button", "", name); b.type = "button"; b.dataset.m = name; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", false); b.onclick = () => drop(b.getAttribute("aria-expanded") === "true" ? null : name); b.onpointerenter = e => { if (menuOpen && e.pointerType === "mouse") drop(name); }; bar.append(b); }
+  const send = make("button", "wp-send", "공책에 올리기"); send.type = "button"; send.onclick = post; bar.append(send);
   on(pal, "pointerdown", e => { if (menuOpen && !e.target.closest(".wp-drop,.wp-menu")) { drop(null); if (e.target.closest(".wp-stage")) { e.stopPropagation(); e.preventDefault(); } } }, true);
 
   // ── 글쇠. 한글 입력 상태에서도 되게 글쇠 자리(code)로 본다
   on(window, "keydown", e => {
     const done = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (e.key === "Escape") { const a = root.querySelector(".wp-about button"); if (a) { done(); a.click(); } else if (menuOpen) { done(); drop(null); } else if (writing || draft || picked) { done(); settle(); stage.focus({ preventScroll: true }); } return; }
-    if (e.target === writing?.t) return; if (e.key === "Delete" && picked) { done(); wipe(); return; } if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.key === "Escape") { const a = root.querySelector(".wp-about [data-esc]"); if (a) { done(); a.click(); } else if (menuOpen) { done(); drop(null); } else if (writing || draft || picked) { done(); settle(); stage.focus({ preventScroll: true }); } return; }
+    if (e.target === writing?.t || root.querySelector(".wp-post")) return; if (e.key === "Delete" && picked) { done(); wipe(); return; } if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const f = { KeyZ: e.shiftKey ? again : back, KeyY: again, KeyS: save, KeyX: () => { copy(); wipe(); }, KeyC: copy, KeyV: paste, KeyA: all }[e.code]; if (f) { done(); drop(null); f(); }
   }, true);
   on(window, "resize", fit);

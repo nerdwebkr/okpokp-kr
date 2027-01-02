@@ -14,7 +14,7 @@ const HOTS = {
   man: { wall: "back", at: [21.6, 41, 11.7, 18.4], act: welcome, label: "어서오삼 아저씨 인사 듣기" },
   burger: { wall: "back", at: [37, 52, 11, 18], go: "event", label: "이벤트 일정 보기" },
   monkey: { wall: "back", at: [52.6, 49.5, 8.4, 26], go: "ask", label: "질문게시판 열기" },
-  bart: { wall: "back", at: [67.4, 50.8, 5.3, 15.4], go: "doodle", label: "그림 낙서장 열기" },
+  bart: { wall: "back", at: [67.4, 50.8, 5.3, 15.4], go: "note", label: "친구들 그림 공책 열기" },
   chiikawa: { wall: "back", at: [78.6, 65, 16.6, 24.5], go: "free", label: "자유게시판 열기" },
   ant: { wall: "back", at: [22.8, 84.5, 5, 10.5], go: "dodge", label: "별 피하기 게임 열기" },
 };
@@ -54,7 +54,7 @@ function dodge(root) {
   // 2026-12-29 사용자가 준 옛 닷지 사진: "창 더 작게 정사각형, 앤트맨 훨씬 작게, 별은 저런 점으로, 난이도 조금 더". 게임 안은 늘 400×400칸이라 어느 기기든 난이도가 같다(랭킹)
   cv.tabIndex = -1; cv.setAttribute("aria-label", "별 피하기 게임 화면"); root.replaceChildren(cv, hud, card);
   const F = 400, ANT = 25, sheet = make("canvas"), glow = make("canvas");   // F = 경기장 한 변, ANT = 앤트맨 키 (칸)
-  let phase = "ready", frame = 0, last = 0, t = 0, rest = 0, stars = [], me = { x: F / 2, y: F / 2 }, keys = new Set(), drag = null, scale = 1, owed = 0;
+  let phase = "ready", soon = 0, frame = 0, last = 0, t = 0, rest = 0, stars = [], me = { x: F / 2, y: F / 2 }, keys = new Set(), drag = null, scale = 1, owed = 0;
   const sky = Array.from({ length: 110 }, () => [Math.random() * F, Math.random() * F, .5 + Math.random() * .5, .2 + Math.random() * .55]);
   { glow.width = glow.height = 64; const q = glow.getContext("2d"), c = q.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [at, col] of [[0, "#fffbe0"], [.2, "#ffe08a"], [.36, "#ff8b2e"], [.52, "#e0451499"], [1, "#c0300000"]]) c.addColorStop(at, col); q.fillStyle = c; q.fillRect(0, 0, 64, 64); }   // 사진 속 총알 같은 주황 빛점
   const size = () => { const w = cv.getBoundingClientRect().width, d = Math.min(devicePixelRatio || 1, 3); if (!w) return; cv.width = cv.height = Math.round(w * d); scale = w / F; g.setTransform(cv.width / F, 0, 0, cv.width / F, 0, 0); sheet.width = 0; draw(); };
@@ -92,9 +92,10 @@ function dodge(root) {
   cv.onpointerdown = e => { if (phase !== "play") return; e.preventDefault(); cv.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; };   // 화면 아무 데나 대고 밀면 그만큼 움직인다 (손가락이 앤트맨을 가리지 않게)
   cv.onpointermove = e => { if (drag?.id !== e.pointerId || phase !== "play") return; me.x += (e.clientX - drag.x) * 1.15 / scale; me.y += (e.clientY - drag.y) * 1.15 / scale; drag.x = e.clientX; drag.y = e.clientY; };
   cv.onpointerup = cv.onpointercancel = () => { drag = null; };
-  stopDodge = () => { phase = "closed"; cancelAnimationFrame(frame); removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("blur", blur); removeEventListener("resize", size); document.removeEventListener("visibilitychange", seen); stopDodge = null; };
-  show("별 피하기", matchMedia("(pointer:coarse)").matches ? "화면을 밀어서 별을 피하세요." : "방향키나 W A S D로 별을 피하세요.", "시작하기"); size();
-  if (window.dodgeTest) window.dodgeTest({ start, step, draw, keys, state: () => ({ phase, t, stars, me, F }), cancel: () => cancelAnimationFrame(frame) });   // 자동 검사용
+  stopDodge = () => { phase = "closed"; clearTimeout(soon); cancelAnimationFrame(frame); removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("blur", blur); removeEventListener("resize", size); document.removeEventListener("visibilitychange", seen); stopDodge = null; };
+  // 2027-01-02 사용자 "이 문구만 2초간 띄워주고 자동으로 시작되게끔"
+  card.replaceChildren(make("p", "dg-how", matchMedia("(pointer:coarse)").matches ? "화면을 밀어서 별을 피하세요." : "방향키나 W A S D로 별을 피하세요.")); size(); soon = setTimeout(start, 2000);
+  if (window.dodgeTest) window.dodgeTest({ start: () => { clearTimeout(soon); start(); }, step, draw, keys, state: () => ({ phase, t, stars, me, F }), cancel: () => cancelAnimationFrame(frame) });   // 자동 검사용
 }
 
 // ───────── 창 내용 ─────────
@@ -117,7 +118,8 @@ const PALS = {
   free: { title: "자유게시판", keep: true, open(root) { openBoard(root, "free"); } },
   event: { title: "이벤트 일정", open(root) { const dl = make("dl", "rows"); for (const [d, t] of EVENTS) dl.append(make("dt", "", d), make("dd", "", t)); root.replaceChildren(EVENTS.length ? dl : make("p", "empty", "예정된 이벤트가 없습니다.")); } },
   ask: { title: "질문게시판", keep: true, open(root) { openBoard(root, "question"); } },
-  doodle: { title: "제목 없음 - 그림판", keep: true, open: root => openPaint(root), close: () => openPaint.close() },   // paint.js
+  note: { title: "친구들 그림 공책", open: openNotebook },           // notebook.js. 여기서 "그림 그리기"를 누르면 아래 그림판, 그림판을 닫으면 다시 공책
+  doodle: { title: "제목 없음 - 그림판", keep: true, open: (root, from) => openPaint(root, () => { openNotebook.fresh(); if (from === "note") history.back(); else location.replace("#note"); }), close: () => openPaint.close() },   // paint.js
   dodge: { title: "별 피하기", keep: true, only: true, open: dodge, close() { stopDodge?.(); } },   // keep = 바깥을 눌러도 안 닫힘, only = Esc로도 안 닫힘 (게임은 닫기 단추로만)
 };
 window.FRIENDS = { HOTS, MENU, PALS };

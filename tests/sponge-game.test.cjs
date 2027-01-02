@@ -47,12 +47,12 @@ g.setSwing(0);st=g.state();const idle=g.netPose(),passive=makeFish(idle);assert(
 g.setObstacles([passive,{...passive,x:st.playerX,clearance:20}]);for(let i=0;i<20;i++)g.step(1/120);assert.equal(g.state().phase,"playing");assert.equal(g.state().hearts,5);assert.equal(g.state().bonus,1050);
 g.askQuestion(f);h.advance(350);g.answerQuestion((g.state().currentQuestion.correct+1)%4);assert.equal(g.state().hearts,4);assert.equal(g.state().bonus,1050);h.runTimeout();assert.equal(g.state().phase,"playing");
 // 제한 시간은 스테이지마다 10·15·20초: 끝나기 0.1초 전까지는 기다리고, 넘기면 오답과 같다(하트 −1, 정답 표시 뒤 이어 달리기).
-for(const [stage,want] of [[0,0],[1,1],[2,0],[2,1],[2,2]]){const k=harness(),q=k.g,sec=[10,15,20][want];q.open();q.start();q.setStage(stage);q.setSpawn(1e9);for(let i=0;i<40;i++){q.askQuestion(f);if(q.state().currentQuestion.stage===want)break;k.advance(400);q.answerQuestion(q.state().currentQuestion.correct);k.runTimeout();}const had=q.state().bonus;assert.equal(k.get("sgTime").textContent,String(sec));q.tickQuiz(k.advance(sec*1000-100));assert.equal(q.state().hearts,5);assert.equal(k.get("sgTime").textContent,"1");
+for(const [stage,want] of [[0,0],[1,1],[2,0],[2,1],[2,2]]){const k=harness(),q=k.g,sec=[20,25,30][want];q.open();q.start();q.setStage(stage);q.setSpawn(1e9);for(let i=0;i<40;i++){q.askQuestion(f);if(q.state().currentQuestion.stage===want)break;k.advance(400);q.answerQuestion(q.state().currentQuestion.correct);k.runTimeout();}const had=q.state().bonus;assert.equal(k.get("sgTime").textContent,String(sec));q.tickQuiz(k.advance(sec*1000-100));assert.equal(q.state().hearts,5);assert.equal(k.get("sgTime").textContent,"1");
 q.tickQuiz(k.advance(150));assert.equal(q.state().hearts,4);assert.equal(k.get("sgTime").textContent,"0");q.answerQuestion(q.state().currentQuestion.correct);assert.equal(q.state().bonus,had);k.runTimeout();assert.equal(q.state().phase,"playing");}
 {const k=harness(),q=k.g;q.open();q.start();
 const ask=s=>{q.setStage(s);q.askQuestion(f);const n=q.state().currentQuestion.stage;k.advance(400);q.answerQuestion(q.state().currentQuestion.correct);k.runTimeout();return n;};
-assert.equal(ask(0),0);assert.equal(ask(1),1);const deep=Array.from({length:60},()=>ask(2));for(const s of [0,1,2])assert(deep.filter(n=>n===s).length>=16,"깊은 수심에 난이도가 고르게 섞임");
-console.log("PASS — 10/15/20 second limits count as wrong once, question level follows the stage, deep sea mixes all three levels");}
+assert.equal(ask(0),0);assert.equal(ask(1),1);const deep=Array.from({length:60},()=>ask(2));for(const [s,least] of [[0,20],[1,20],[2,14]])assert(deep.filter(n=>n===s).length>=least,"깊은 수심에 난이도가 고르게 섞임");
+console.log("PASS — 20/25/30 second limits count as wrong once, question level follows the stage, deep sea mixes all three levels");}
 // Same obstacle is removed, so subsequent ticks don't deduct more hearts.
 g.step(1/120);assert.equal(g.state().hearts,4);
 // 다음 스테이지: 멈추지 않고 달리는 채로 넘어가고, 앞에 있던 산호도 그대로, 속도는 서서히 오른다.
