@@ -92,7 +92,7 @@ function editor(body, photos, hint, changed, square) {
   function area(text) { const t = make("textarea"); t.rows = 1; t.maxLength = 1000; t.value = text; t.setAttribute("aria-label", "내용"); t.onfocus = () => { last = t; }; t.oninput = () => { grow(t); hints(); changed(); }; return t; }
   function figure(x) {
     const f = make("figure"), img = make("img"); img.src = x.data; img.alt = "넣은 사진"; f.pic = x; f.append(img, button("bd-off", "×", () => { const a = f.previousSibling, b = f.nextSibling; a.value = [a.value, b.value].filter(Boolean).join("\n"); b.remove(); f.remove(); last = a; grow(a); hints(); changed(); })); f.lastChild.setAttribute("aria-label", "사진 빼기");
-    if (square) f.append(button("bd-fit", "자리 맞추기", async () => { const y = await crop(f.pic.src || f.pic.data).catch(() => null); if (y && f.isConnected) { f.pic = y; img.src = y.data; changed(); } })); return f;
+    if (square) f.append(button("bd-fit", "사진 수정", async () => { const y = await crop(f.pic.src || f.pic.data).catch(() => null); if (y && f.isConnected) { f.pic = y; img.src = y.data; changed(); } })); return f;
   }
   const count = () => box.querySelectorAll("figure").length;
   function add(x) {
