@@ -48,8 +48,8 @@ Promise.resolve(window.ballSmall).catch(() => {}).then(() => fetchWalls()); setT
 const { HOTS, MENU, PALS } = window.FRIENDS;
 for (const [id, h] of Object.entries(HOTS)) {
   const b = document.createElement("button"); b.className = "hot"; b.id = "hot-" + id; b.setAttribute("aria-label", h.label); put(b, h.at);
-  const i = document.createElement("i"); if (id === "ant" || id === "teacher") i.className = "round"; else i.style.setProperty("--m", `url(glow-${id}.webp?v=20261229-31)`); if (id !== "teacher") b.append(i);   // 선생님은 오린 사진이 따로 있어 사진째로 밝힘
-  if (MENU.some(m => m[1] === id)) {                                 // 메뉴로 부르면 살짝 커지는 친구: 뒤쪽 벽 그림에서 그 자리만 오려 겹침 (크기와 움직임은 friends.css .hot>u)
+  const i = document.createElement("i"); if (id === "ant" || id === "teacher") i.className = "round"; else i.style.setProperty("--m", `url(glow-${id}.webp?v=20261229-31)`); if (id !== "teacher") b.append(i);   // 선생님은 오린 사진이 따로 있어 사진째로 밝힘 (friends.css #teacher)
+  if (h.wall === "back" && MENU.some(m => m[1] === id)) {                                 // 메뉴로 부르면 살짝 커지는 친구: 뒤쪽 벽 그림에서 그 자리만 오려 겹침 (크기와 움직임은 friends.css .hot>u)
     const u = document.createElement("u"), [x, y] = h.at; u.style.cssText = `--m:${i.style.getPropertyValue("--m")};background-image:url(${document.querySelector('.mid3 > img[data-src^="back.webp"]').dataset.src});background-position:calc(var(--u)*${-21.607 - x}) calc(var(--u)*${-16.116 - y * .5625})`; b.prepend(u);
   }
   b.onclick = () => { if (dragged || where !== "room") return; if (h.act) h.act(b); else location.hash = h.go; };
@@ -157,8 +157,9 @@ function show(id) {
   openMenu(false); clearTimeout(turning); if (!id) { location.hash = "board"; return; } const h = HOTS[id], back = h?.wall === "back", there = back === rear;
   if (!there) flip(back ? -1 : 1); else if (narrow) unzoom(true);
   // 폰에서는 치이카와가 화면 밖으로 반쯤 나가서, 메뉴로 부르면 다 보일 만큼만(약 7도) 그쪽으로 더 돈다. 화살표를 누르면 원래 방향으로 (2026-12-29)
-  const deg = 57.2958, from = goal ?? yaw, seen = Math.atan(vw / 2 / zm / (W * .714286)) * deg, l = h ? h.at[0] - 50 : 0, r = h ? l + h.at[2] : 0, end = Math.atan(Math.max(-l, r) / 71.4286) * deg + 2;
-  spinTo(from + (((back ? 180 : front()) - from) % 360 + 540) % 360 - 180 + Math.max(0, end - seen) * Math.sign(l + r));
+  // 앞쪽은 폰에서 게시판이 보이게 왼쪽으로 조금 돌아 있어서(front) 그만큼도 더한다: 오른쪽에 있는 강사까지 (2027-01-02)
+  const deg = 57.2958, from = goal ?? yaw, base = back ? 180 : front(), seen = Math.atan(vw / 2 / zm / (W * .714286)) * deg, l = h ? h.at[0] - 50 : 0, r = h ? l + h.at[2] : 0, end = Math.atan(Math.max(-l, r) / 71.4286) * deg + 2, way = Math.sign(l + r), off = back ? 0 : base;
+  spinTo(from + ((base - from) % 360 + 540) % 360 - 180 + Math.max(0, end - seen - way * off) * way);
   if (there) { flash(id); return; } turning = setTimeout(() => { if (where === "room") flash(id); }, still.matches ? 0 : 900);   // 다 돌아선 다음에
 }
 const ul = document.createElement("ul"); for (const [name, id] of MENU) { const li = document.createElement("li"), b = document.createElement("button"); b.textContent = name; b.onclick = () => show(id); li.append(b); ul.append(li); }
@@ -167,7 +168,7 @@ $("menu").append(burger, sheet); openMenu(false); burger.onclick = () => openMen
 addEventListener("pointerdown", e => { if (!sheet.inert && !e.target.closest("#menu")) openMenu(false); }); addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.inert) { openMenu(false); burger.focus(); } });
 let glow = 0, shining = [];
 function flash(id) {                                                  // 1.1초씩 네 번 천천히 (2026-12-29 사용자 "조금 더 천천히 오래 깜빡깜빡")
-  clearTimeout(glow); shining.forEach(([el, c]) => el.classList.remove(c)); shining = id === "proj" ? [[$("proj"), "lit"]] : [[$("hot-" + id), "flash"]];
+  clearTimeout(glow); shining.forEach(([el, c]) => el.classList.remove(c)); shining = id === "proj" ? [[$("proj"), "lit"]] : [[$("hot-" + id), "flash"]]; if (id === "teacher") shining.push([$("teacher"), "shine"]);
   void view.offsetWidth; shining.forEach(([el, c]) => el.classList.add(c)); glow = setTimeout(() => shining.forEach(([el, c]) => el.classList.remove(c)), 4500);
 }
 $("tl").onclick = () => flip(-1); $("tr").onclick = () => flip(1);

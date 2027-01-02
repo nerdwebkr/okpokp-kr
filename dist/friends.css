@@ -25,11 +25,17 @@
 @keyframes grow{50%{scale:1.08}}
 .hot.flash>i{animation:blink 1.1s ease-in-out 4,grow 1.1s ease-in-out 4}
 @keyframes blink{0%,100%{opacity:0}50%{opacity:var(--peak,.55)}}
+/* 강사는 오린 사진(#teacher)이 따로 있어 사진째로 밝아지며 살짝 커진다 (2027-01-02 사용자 "칠판 앞에 있는 강사도 호버 되게"). 아래쪽은 교탁 뒤라 발밑을 기준으로 키워야 떠 보이지 않는다. 테두리는 그리지 않는다 */
+#teacher{transform-origin:50% 100%;transition:scale .18s,filter .18s}
+.mid3:has(#hot-teacher:focus-visible) #teacher{scale:1.05;filter:brightness(1.14)}
+@media(hover:hover){.mid3:has(#hot-teacher:hover) #teacher{scale:1.05;filter:brightness(1.14)}}
+#teacher.shine{animation:shine 1.1s ease-in-out 4}
+@keyframes shine{50%{scale:1.08;filter:brightness(1.3)}}
 .hot.flash::after{content:"✦";position:absolute;left:50%;top:-1.1em;transform:translateX(-50%);font-size:max(20px,calc(var(--u)*2.6));line-height:1;color:#ffd84a;text-shadow:0 0 6px #fff,0 0 14px #ffc400;pointer-events:none;animation:spark 1.1s ease-in-out 4 both;z-index:4}
 @keyframes spark{0%,100%{opacity:0;scale:.4}50%{opacity:1;scale:1.15}}
 .lit{animation:lit 1.1s ease-in-out 4}
 @keyframes lit{50%{scale:1.08;filter:brightness(1.45) drop-shadow(0 0 calc(var(--u)*.7) #ffe27a) drop-shadow(0 0 calc(var(--u)*.25) #fff)}}
-@media(prefers-reduced-motion:reduce){.hot.flash>i{opacity:.6;animation:none}.hot.flash>u{animation:none}.hot.flash::after{opacity:1}.lit{filter:brightness(1.35) drop-shadow(0 0 8px #ffe27a)}}
+@media(prefers-reduced-motion:reduce){.hot.flash>i{opacity:.6;animation:none}.hot.flash>u{animation:none}.hot.flash::after{opacity:1}.lit{filter:brightness(1.35) drop-shadow(0 0 8px #ffe27a)}#teacher{transition:none}#teacher.shine{animation:none;filter:brightness(1.3)}}
 /* 말풍선: 야옹, 어서오삼, 명언이 모두 같은 모양 (자리는 friends.js pop) */
 .say{position:absolute;bottom:calc(100% + 10px);z-index:6;width:max-content;max-width:min(300px,calc(100vw - 16px));padding:8px 15px;border:1px solid var(--ink);border-radius:18px;background:#fff;color:var(--ink);pointer-events:none;white-space:pre-line;text-align:center;font-size:max(15px,calc(var(--u)*1.7));font-weight:600;line-height:1.35}
 .say::after{content:"";position:absolute;left:var(--tail,50%);bottom:-6px;width:10px;height:10px;margin-left:-5px;background:#fff;border:solid var(--ink);border-width:0 1px 1px 0;rotate:45deg}
