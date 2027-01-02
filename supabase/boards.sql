@@ -298,7 +298,7 @@ begin
   if p_password is null or char_length(p_password) not between 8 and 40 or p_password like '여기에%' then raise exception '관리자 비밀번호는 8~40자로 정해 주세요.'; end if;
   insert into public.board_admin (id, hash) values (true, extensions.crypt(p_password, extensions.gen_salt('bf', 10)))
     on conflict (id) do update set hash = excluded.hash, fails = 0, locked_until = null;
-  delete from public.board_admin_tokens;                                      -- 비밀번호를 바꾸면 들어와 있던 기기는 모두 나간다
+  delete from public.board_admin_tokens where until is not null;                                      -- 비밀번호를 바꾸면 들어와 있던 기기는 모두 나간다
   return '관리자 비밀번호를 정했습니다.';
 end $$;
 -- {"state": "ok" | "wrong" | "locked" | "unset", "token": …}. 10번 이어서 틀리면 5분 잠긴다
@@ -310,10 +310,10 @@ begin
   if not found then return '{"state": "unset"}'; end if;
   if k.locked_until > now() then return '{"state": "locked"}'; end if;
   if char_length(coalesce(p_password, '')) > 40 or k.hash <> extensions.crypt(coalesce(p_password, ''), k.hash) then
-    update public.board_admin set fails = case when k.fails >= 9 then 0 else k.fails + 1 end, locked_until = case when k.fails >= 9 then now() + interval '5 minutes' end;
+    update public.board_admin set fails = case when k.fails >= 9 then 0 else k.fails + 1 end, locked_until = case when k.fails >= 9 then now() + interval '5 minutes' end where id;   -- Supabase는 사이트에서 부를 때 조건(where) 없는 update·delete를 막는다
     return case when k.fails >= 9 then '{"state": "locked"}' else '{"state": "wrong"}' end::jsonb;
   end if;
-  update public.board_admin set fails = 0, locked_until = null;
+  update public.board_admin set fails = 0, locked_until = null where id;
   delete from public.board_admin_tokens where until < now();
   v_token := encode(extensions.gen_random_bytes(24), 'hex');
   insert into public.board_admin_tokens values (encode(extensions.digest(v_token, 'sha256'), 'hex'), now() + interval '12 hours');
