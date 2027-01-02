@@ -10,7 +10,7 @@ function fetchPic(id) {
   if (pics.has(id)) return Promise.resolve(); if (!coming.has(id)) coming.set(id, call(`doodles?id=eq.${id}&select=id,data`, null, 20000, { keep: true }).then(d => { if (!d[0] || !SAFE.test(d[0].data)) throw new Error("그림 없음"); pics.set(id, d[0].data); }).finally(() => coming.delete(id))); return coming.get(id);
 }
 const ahead = list => { for (const x of list) fetchPic(x.id).catch(() => {}); };
-const rings = (n = 17) => { const e = make("span", "nb-rings"); e.setAttribute("aria-hidden", "true"); for (let i = 0; i < n; i++) e.append(make("i")); return e; };
+const rings = () => { const e = make("span", "nb-rings"); e.setAttribute("aria-hidden", "true"); return e; };   // 사진에서 오린 스프링 (notebook.css)
 const calm = matchMedia("(prefers-reduced-motion:reduce)"), one = matchMedia("(max-width:600px),(max-height:480px)");   // one = 휴대폰: 한 쪽만 띄우고 그 안에 네 개 (2027-01-02 사용자 "모바일에선 두 페이지가 아니라 한페이지만 띄운채로"). notebook.css의 @media와 같은 값
 const many = () => one.matches ? 4 : 8;                               // 한 쪽에 네 개씩 (같은 날 사용자 "한 페이지 안에 두 장이 올라가는데 4장이 올라가게"). 컴퓨터는 두 쪽이라 여덟 개
 const arrow = (d, label, act) => { const b = button("nb-turn", null, act); b.innerHTML = `<svg viewBox="0 0 44 72" aria-hidden="true"><path d="${d}"/></svg>`; b.setAttribute("aria-label", label); return b; };
@@ -32,7 +32,7 @@ function open(root, from) {
   let page = 0, turn = 0; load().then(() => ahead(all.slice(0, many()))).catch(() => {});
   function cover() {                                                 // 공책만 보인다 (2027-01-02 사용자 "심슨 공책만 나오게 해줘. 배경이나 글씨 빼고"). 바깥을 누르거나 Esc로 닫는다
     const b = button("nb-cover", null, () => { const r = b.parentNode.getBoundingClientRect(); pages({ left: r.left + b.offsetLeft, top: r.top + b.offsetTop, width: b.offsetWidth, height: b.offsetHeight }, img); }), img = make("img"); img.src = "notebook-cover.webp?v=20270102-02"; img.alt = ""; img.width = 880; img.height = 1240; b.setAttribute("aria-label", "공책 펼치기"); b.append(img, rings());
-    const box = make("div", "nb first"); box.append(b); root.replaceChildren(box); setTimeout(() => { if (b.isConnected) b.focus({ preventScroll: true }); });
+    const box = make("div", "nb first"); box.append(b, make("i", "nb-pre")); root.replaceChildren(box); setTimeout(() => { if (b.isConnected) b.focus({ preventScroll: true }); });
   }
   function pages(at, img) {                                         // at = 표지가 있던 자리, img = 표지 그림
     const solo = one.matches, SIZE = many(), box = make("div", "nb"), row = make("div", "nb-row"), book = make("div", solo ? "nb-book one" : "nb-book"), left = solo ? null : make("div", "nb-page l"), right = make("div", "nb-page r"), first = left || right, foot = make("div", "nb-foot"), count = make("span"), prev = arrow("M29 14L15 36L29 58", "앞 장", () => go(page - 1)), next = arrow("M15 14L29 36L15 58", "다음 장", () => go(page + 1));
