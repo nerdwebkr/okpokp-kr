@@ -1,10 +1,10 @@
 /* 친구들 그림 공책 (2027-01-02): 사용자가 준 사진의 호머 공책. 동작은 notebook.js, 표지 그림은 art/notebook.py */
-/* 창 바탕 없이 교실 위에 공책만 (사용자 "심슨 공책만 나오게 해줘. 배경이나 글씨 빼고"). 표지일 때는 닫기도 숨기고, 공책 아닌 곳을 누르면 닫힌다. 제목은 화면을 읽어 주는 기기에만 남긴다("친구들 그림공책 문구 지우고") */
+/* 창 바탕 없이 교실 위에 공책만 (사용자 "심슨 공책만 나오게 해줘. 배경이나 글씨 빼고"). 표지일 때는 닫기도 숨기고, 공책 아닌 곳을 누르면 닫힌다. 펼치면 제목 "심슨의 공책"이 보이고 두 번 누르면 관리자 (같은 날 사용자 "심슨의 공책 으로 문구 바꿔서 다시 등장하게 … 그래야만 관리자 페이지로 들어갈 수 있으니까") */
 /* --bw·--bh = 펼친 공책의 너비·높이. 컴퓨터는 처음 크기의 3분의 2 (사용자 "공책 크기 3/2로 줄여줘"). --ar = 공책 양옆 화살표 너비, --rw = 스프링 너비 */
 #pal[data-k=note]{--bw:calc((min(100vw - 32px,860px,128vh) - 52px)*.6667);--bh:min(427px,(96vh - 142px)*.6667);--ar:52px;--rw:26px;width:calc(var(--bw) + var(--ar)*2);max-height:none;background:none;color:#fffdf8;pointer-events:none}
-#palBox:has([data-k=note]){background:rgba(31,27,23,.66)}#pal[data-k=note]>header{justify-content:flex-end;border:0;margin:0;padding:6px 14px 4px;transition:opacity .3s}#pal[data-k=note] #palB{padding:4px 0 12px;overflow:visible}
-#pal[data-k=note] #palT{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#pal[data-k=note] #palX{margin:0}#pal[data-k=note] #palX:hover{color:#ffd83d}
-#pal[data-k=note]:has(.nb.first)>header{position:absolute;opacity:0}#pal[data-k=note]:has(.opening)>header,.opening .nb-foot,.opening .nb-turn{opacity:0!important}#pal[data-k=note]:not(:has(.first,.opening)) :is(#palX,.nb-turn),.nb-book,.nb-foot .line-btn{pointer-events:auto}
+#palBox:has([data-k=note]){background:rgba(31,27,23,.66)}#pal[data-k=note]>header{border:0;margin:0 4px 0 var(--ar);padding:6px 0 4px;transition:opacity .3s}#pal[data-k=note] #palB{padding:4px 0 12px;overflow:visible}
+.boss #pal[data-k=note] #palT::after{content:"관리자 모드";margin-left:10px;padding:3px 8px;border-radius:5px;background:#fbf0d4;color:#26272e;font-size:13px;font-weight:600;vertical-align:2px}#pal[data-k=note] #palX{margin:0}#pal[data-k=note] #palX:hover{color:#ffd83d}
+#pal[data-k=note]:has(.nb.first)>header{position:absolute;opacity:0}#pal[data-k=note]:has(.opening)>header,.opening .nb-foot,.opening .nb-turn{opacity:0!important}#pal[data-k=note]:not(:has(.first,.opening)) :is(#palX,#palT,.nb-turn),.nb-book,.nb-foot .line-btn{pointer-events:auto}
 .nb{display:grid;gap:12px}.nb.first{justify-items:center;perspective:1600px}
 .nb-cover{position:relative;display:block;width:min(58vw,300px,var(--bh)*.7097);pointer-events:auto;aspect-ratio:880/1240;border-radius:3px 9px 9px 3px;box-shadow:2px 3px 3px #0003,6px 12px 24px #0006;transform-origin:0 50%;transition:transform .3s}
 .nb-cover img{display:block;width:100%;height:100%;border-radius:inherit}
@@ -22,7 +22,7 @@
 .nb-fly .flat{top:0;width:50%}.nb-fly .flat.l{left:0}.nb-fly .flat.r{left:50%}.one .nb-fly .flat{left:0;width:100%}
 @keyframes nb-in{from{opacity:0}}@keyframes nb-shade{50%{filter:brightness(.82)}}
 .nb-pic{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:4px;min-width:0;min-height:0}.nb-frame{display:grid;place-items:center;min-height:0;height:100%;width:100%}
-.nb-frame img{display:block;max-width:100%;max-height:100%;min-height:0;background:#fff;box-shadow:0 0 0 1px #1f1b1738,2px 4px 8px #0003;transition:transform .15s}.nb-pic:nth-child(odd) img{rotate:-1.200deg}.nb-pic:nth-child(even) img{rotate:1deg}
+.nb-wait{display:grid;place-items:center;width:84%;height:76%;background:#1f1b170d;color:#6b6356;font-size:13px}.nb-frame img{display:block;max-width:100%;max-height:100%;min-height:0;background:#fff;box-shadow:0 0 0 1px #1f1b1738,2px 4px 8px #0003;transition:transform .15s}.nb-pic:nth-child(odd) img{rotate:-1.200deg}.nb-pic:nth-child(even) img{rotate:1deg}
 .nb-pic:hover:enabled img,.nb-pic:focus-visible img{transform:scale(1.04)}.nb-pic small{max-width:100%;padding:0 6px;background:#fffdf8;font-size:13.5px;font-weight:500;line-height:1.35}.nb-note{grid-area:1/1/-1/-1;place-self:center;padding:3px 10px;background:#fffdf8;text-align:center;text-wrap:balance}
 /* 장 넘기는 화살표는 공책 양 끝 바깥에 (사용자 "장넘기는 화살표는 노트 끝의 왼쪽 오른쪽에 위치시켜줘") */
 .nb-turn{justify-self:center;width:44px;height:72px}.nb-turn svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}.nb-turn:disabled{opacity:.25}.nb-turn:hover:enabled{color:#ffd83d}

@@ -14,7 +14,7 @@ const HOTS = {
   man: { wall: "back", at: [21.6, 41, 11.7, 18.4], act: welcome, label: "어서오삼 아저씨 인사 듣기" },
   burger: { wall: "back", at: [37, 52, 11, 18], go: "event", label: "이벤트 일정 보기" },
   monkey: { wall: "back", at: [52.6, 49.5, 8.4, 26], go: "ask", label: "질문게시판 열기" },
-  bart: { wall: "back", at: [67.4, 50.8, 5.3, 15.4], go: "note", label: "친구들 그림 공책 열기" },
+  bart: { wall: "back", at: [67.4, 50.8, 5.3, 15.4], go: "note", label: "심슨의 공책 열기" },
   chiikawa: { wall: "back", at: [78.6, 65, 16.6, 24.5], go: "free", label: "자유게시판 열기" },
   ant: { wall: "back", at: [22.8, 84.5, 5, 10.5], go: "dodge", label: "별 피하기 게임 열기" },
 };
@@ -118,7 +118,7 @@ const PALS = {
   free: { title: "자유게시판", keep: true, open(root) { openBoard(root, "free"); } },
   event: { title: "이벤트 일정", open(root) { const dl = make("dl", "rows"); for (const [d, t] of EVENTS) dl.append(make("dt", "", d), make("dd", "", t)); root.replaceChildren(EVENTS.length ? dl : make("p", "empty", "예정된 이벤트가 없습니다.")); } },
   ask: { title: "질문게시판", keep: true, open(root) { openBoard(root, "question"); } },
-  note: { title: "친구들 그림 공책", open: openNotebook },           // notebook.js. 여기서 "그림 그리기"를 누르면 아래 그림판, 그림판을 닫으면 다시 공책
+  note: { title: "심슨의 공책", open: openNotebook },           // notebook.js. 여기서 "그림 그리기"를 누르면 아래 그림판, 그림판을 닫으면 다시 공책
   doodle: { title: "제목 없음 - 그림판", keep: true, open: (root, from) => openPaint(root, () => { openNotebook.fresh(); if (from === "note") history.back(); else location.replace("#note"); }), close: () => openPaint.close() },   // paint.js
   dodge: { title: "별 피하기", keep: true, only: true, open: dodge, close() { stopDodge?.(); } },   // keep = 바깥을 눌러도 안 닫힘, only = Esc로도 안 닫힘 (게임은 닫기 단추로만)
 };

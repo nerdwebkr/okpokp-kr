@@ -300,5 +300,5 @@ addEventListener("keydown", e => { if (e.key === "Escape" && where === "guide") 
 addEventListener("hashchange", route); addEventListener("resize", () => { size(); if (where === "guide") { aim(); place(); } });
 if (entered) { try { ({ guide = true, rear = false } = JSON.parse(sessionStorage.okpIn)); } catch {} }
 where = "globe"; size(); if (entered && !["", "#globe"].includes(location.hash)) { yaw = rear ? 180 : front(); turn(); } route();
-setTimeout(openBoard.warm, 300);                                    // 게시판 글을 미리 받아 두기 (첫 화면 그림이 먼저)
+setTimeout(() => { openBoard.warm(); openNotebook.warm(); }, 300);                                    // 게시판 글을 미리 받아 두기 (첫 화면 그림이 먼저)
 }

@@ -22,13 +22,26 @@ const time = t => { const d = new Date(t); return day(t) + " " + String(d.getHou
 // ───── 빠르게 (2026-12-29 사용자 "게시판 로딩이 너무 느린데"): 서버가 답 하나에 0.3~1.2초 걸린다. 그래서
 // ① 교실에 들어오는 동안 두 게시판 목록을 한 번에 미리 받고 ② 보이는 쪽의 글과 댓글도 미리 받고 ③ 받아 둔 것을 먼저 보여 준 다음 뒤에서 새것으로 바꾼다
 // ④ 열쇠를 머리글이 아니라 주소에 넣고 폼 모양으로 보내서, 브라우저가 요청마다 서버에 먼저 허락을 묻는 왕복(CORS preflight)을 없앤다
-async function call(path, form, ms = 8000) {
-  const r = await fetch(DB.url + "/rest/v1/" + path + (path.includes("?") ? "&" : "?") + "apikey=" + DB.key, { ...(form && { method: "POST", body: new URLSearchParams(form) }), signal: AbortSignal.timeout(ms) });
-  const text = await r.text(); let data = null; try { data = JSON.parse(text); } catch {}
-  if (!r.ok) throw Object.assign(new Error("게시판 " + r.status), { status: r.status, info: data || {} });
-  return data;
+// ⑤ 2027-01-02 사용자 "로딩이 너무 느려 … 가장 빠르게": 재 보니 보통 0.3초인데 셋 중 하나는 1.1초가 걸린다(데이터베이스를 안 쓰는 요청도). 읽기만 하는 요청은 0.35초 안에 답이 없으면 하나 더 보내서 먼저 온 답을 쓴다
+//   keep = 한 번 올라오면 안 바뀌는 사진·그림: 브라우저가 받아 둔 것이 있으면 서버에 묻지 않는다
+const WAIT = 350, TRIES = 3;                                          // no-store: 크롬은 같은 주소를 또 부르면 앞 요청이 끝날 때까지 세워 두므로, 저장소를 안 거치게 해야 두 번째가 바로 떠난다
+function ask(url, opt, ms, twice) {
+  const all = AbortSignal.timeout(ms); if (!twice) return fetch(url, { ...opt, signal: all });
+  return new Promise((ok, no) => {
+    const sent = []; let left = 0, done = false, timer;
+    const go = () => {
+      if (done || sent.length >= TRIES) return; clearTimeout(timer); const c = new AbortController(); sent.push(c); left++; if (sent.length < TRIES) timer = setTimeout(go, WAIT);
+      fetch(url, { ...opt, ...(sent.length > 1 && { cache: "no-store" }), signal: AbortSignal.any ? AbortSignal.any([all, c.signal]) : all }).then(r => { left--; if (done) return; if (r.status >= 500 && (left || sent.length < TRIES)) { go(); return; } done = true; clearTimeout(timer); sent.forEach(x => { if (x !== c) x.abort(); }); ok(r); },
+        e => { left--; if (done) return; if (!all.aborted && sent.length < TRIES) go(); else if (!left) { done = true; clearTimeout(timer); no(e); } });
+    }; go();
+  });
 }
-const rpc = (name, form, ms) => call("rpc/" + name, form, ms);
+async function call(path, form, ms = 8000, { twice = !form, keep = false } = {}) {
+  const url = DB.url + "/rest/v1/" + path + (path.includes("?") ? "&" : "?") + "apikey=" + DB.key, get = cache => ask(url, form ? { method: "POST", body: new URLSearchParams(form) } : { cache }, ms, twice);
+  const read = async r => { const text = await r.text(); let data = null; try { data = JSON.parse(text); } catch {} if (!r.ok) throw Object.assign(new Error("게시판 " + r.status), { status: r.status, info: data || {} }); return data; };
+  const data = await read(await get(keep ? "force-cache" : "no-store")); return keep && !data?.length ? read(await get("reload")) : data;
+}
+const rpc = (name, form, ms, opt) => call("rpc/" + name, form, ms, opt);
 const COLS = "select=id,board,title,nickname,created_at,views,replies,notice,answer", MOST = 400, KEEP = "okpokp_board_v1";
 let shelf = null, asking = null, wrote = 0;                                     // shelf = 받아 둔 목록 { rows, at, more }, more = MOST개보다 많아서 다 못 받음
 const full = new Map(), going = new Map();                           // full = 받아 둔 글 내용과 댓글
@@ -36,7 +49,11 @@ try { shelf = JSON.parse(sessionStorage.getItem(KEEP)); if (shelf) shelf.at = 0;
 function stock(rows, more = shelf?.more) { shelf = { rows, more, at: Date.now() }; try { sessionStorage.setItem(KEEP, JSON.stringify({ rows: rows.slice(0, 60), more: more || rows.length > 60 })); } catch {} }
 const refresh = () => asking ||= (async () => { for (;;) { const w = wrote, d = await call(`posts?${COLS}&order=id.desc&limit=${MOST}`); if (w === wrote) { stock(d, d.length === MOST); return; } } })().finally(() => { asking = null; });   // wrote = 내가 쓰거나 지운 횟수. 받는 사이에 바뀌었으면 옛 목록이니 다시 받는다
 const ofBoard = kind => shelf.rows.filter(p => p.board === kind);
-const change = (id, f) => { if (shelf) stock(shelf.rows.map(p => p.id === id ? { ...p, ...f(p) } : p)); };
+// 관리자가 보는 목록(숨긴 글까지)은 따로, 이 탭의 기억에만 둔다. bossed = { free: […], question: […] }
+const bossed = {}, bossing = {};
+const change = (id, f) => { const on = L => L.map(p => p.id === id ? { ...p, ...f(p) } : p); if (shelf) stock(on(shelf.rows).filter(p => !p.hidden)); for (const k in bossed) bossed[k] = on(bossed[k]); };
+const drop = id => { const off = L => L.filter(p => p.id !== id); full.delete(id); if (shelf) stock(off(shelf.rows)); for (const k in bossed) bossed[k] = off(bossed[k]); };
+const bossList = kind => bossing[kind] ||= (async () => { for (;;) { const w = wrote, d = await admin.rpc("admin_list", { p_board: kind }); if (w !== wrote) continue; bossed[kind] = d; for (const p of d) full.set(p.id, { ...full.get(p.id), ...p }); return; } })().finally(() => { bossing[kind] = null; });   // 목록에 내용이 들어 있어서 글을 누르면 바로 보인다(댓글만 뒤따라옴)
 function details(ids) {                                              // 글 내용과 댓글을 한 번에. 같은 것을 두 번 묻지 않는다
   const need = ids.filter(id => !going.has(id)); if (!need.length) return Promise.all(ids.map(id => going.get(id)));
   const job = admin.token ? Promise.all(need.map(id => admin.rpc("admin_post", { p_id: id }).then(p => { if (p) { full.set(id, p); pics.set(picKey(p), Promise.resolve(p.photos)); } else full.delete(id); }))).finally(() => need.forEach(id => going.delete(id))) : call(`posts?id=in.(${need.join()})&select=id,board,title,nickname,body,answer,created_at,edited_at,views,comments(id,nickname,body,created_at,edited_at)&comments.order=id.asc`).then(d => { need.forEach(id => full.delete(id)); d.forEach(p => full.set(p.id, p)); }).finally(() => need.forEach(id => going.delete(id)));
@@ -44,15 +61,25 @@ function details(ids) {                                              // 글 내�
 }
 // ───── 글 속 사진: 내용의 [[사진:1:가로x세로]] 자리에 첫째 사진. 사진은 커서 글을 열 때만 받는다 ─────
 const MARK = /\[\[사진:(\d+)(?::(\d+)x(\d+))?\]\]/, pics = new Map(), picKey = p => p.id + "|" + (p.edited_at || ""), hasPics = p => MARK.test(p.body);
-function photosOf(p) {
-  if (!hasPics(p)) return Promise.resolve([]); const k = picKey(p); if (!pics.has(k)) pics.set(k, call(`board_photos?post_id=eq.${p.id}&select=id,no,data&order=no`, null, 30000).catch(e => { pics.delete(k); throw e; })); return pics.get(k);
+const stamp = p => 100 + (p.edited_at ? Date.parse(p.edited_at) % 2e9 : 0);   // 글을 고치면 주소가 달라져서 옛 사진이 안 나오게 (no는 늘 5 이하라 결과는 그대로)
+function photoOf(p, no) {                                            // 한 장씩 따로 받아 온 것부터 보인다
+  if (admin.token) return photosOf(p).then(L => L.find(x => x.no === no)); const k = picKey(p) + "|" + no;
+  if (!pics.has(k)) pics.set(k, call(`board_photos?post_id=eq.${p.id}&no=eq.${no}&no=lt.${stamp(p)}&select=id,no,data`, null, 30000, { keep: true }).then(d => d[0]).catch(e => { pics.delete(k); throw e; })); return pics.get(k);
 }
+function photosOf(p) {
+  if (!hasPics(p)) return Promise.resolve([]);
+  if (admin.token) return pics.get(picKey(p)) || details([p.id]).then(() => { const q = full.get(p.id); return q && pics.get(picKey(q)) || []; });   // 관리자는 글과 함께 온다 (숨긴 글의 사진도)
+  return Promise.all(pieces(p.body).filter(x => x.no).map(x => photoOf(p, x.no))).then(L => L.filter(Boolean));
+}
+const peek = id => { const p = full.get(id); (p?.comments ? Promise.resolve() : details([id])).then(() => { const q = full.get(id); if (q) return photosOf(q); }).catch(() => {}); };   // 글 제목에 마우스를 올리거나 손가락을 대는 순간 미리
 // 내용 → ["글", { no, w, h }, "글", …]
 const pieces = body => { const out = []; let s = body, m; while ((m = MARK.exec(s))) { out.push(s.slice(0, m.index).replace(/\n$/, ""), { no: +m[1], w: +m[2] || 4, h: +m[3] || 3 }); s = s.slice(m.index + m[0].length).replace(/^\n/, ""); } out.push(s); return out; };
 function bodyOf(p) {
   const box = make("div", "bd-body"); if (!hasPics(p)) { box.textContent = p.body; return box; } const spots = [];
   for (const x of pieces(p.body)) { if (typeof x === "string") { if (x) box.append(make("div", "", x)); continue; } const b = button("bd-photo"); b.disabled = true; b.setAttribute("aria-label", "사진 크게 보기"); b.style.cssText = `--w:${x.w};--h:${x.h}`; b.append(make("span", "", "사진 불러오는 중…")); spots.push([b, x.no]); box.append(b); }
-  photosOf(p).then(list => { for (const [b, no] of spots) { const x = list.find(y => y.no === no); if (!x || !SAFE.test(x.data)) { b.remove(); continue; } const img = make("img"); img.src = x.data; img.alt = "글에 넣은 사진"; b.replaceChildren(img); b.disabled = false; b.onclick = () => zoom(x.data, "글에 넣은 사진"); } }).catch(() => spots.forEach(([b]) => { b.firstChild.textContent = "사진을 불러오지 못했습니다."; }));
+  for (const [b, no] of spots) photoOf(p, no).then(x => {
+    if (!x || !SAFE.test(x.data)) { b.remove(); return; } const img = make("img"); img.src = x.data; img.alt = "글에 넣은 사진"; b.replaceChildren(img); b.disabled = false; b.onclick = () => zoom(x.data, "글에 넣은 사진");
+  }).catch(() => { b.firstChild.textContent = "사진을 불러오지 못했습니다."; });
   return box;
 }
 // 쓰는 칸: 글칸과 사진이 위아래로 이어진다. 사진은 커서 자리에 들어가고 그 아래에 이어서 쓸 칸이 생긴다 (네이버 블로그처럼)
@@ -79,9 +106,12 @@ function editor(body, photos, hint, changed) {
 
 // ───── 관리자: 창 제목을 두 번 누르고 비밀번호를 적으면 12시간 동안 글을 관리한다. 비밀번호는 기억하지 않고 서버가 준 표(token)만 이 탭에 둔다 ─────
 const ADMIN = "okpokp_board_admin", admin = { token: null, knock: null };
-try { admin.token = sessionStorage.getItem(ADMIN); } catch {}
-const keepToken = t => { admin.token = t; full.clear(); pics.clear(); try { t ? sessionStorage.setItem(ADMIN, t) : sessionStorage.removeItem(ADMIN); } catch {} };   // 숨긴 글이 섞이지 않게 받아 둔 것도 비운다
-admin.rpc = async (name, form) => { try { return await rpc(name, { p_token: admin.token, ...form }, 30000); } catch (e) { if (/^관리자 시간/.test(e.info?.message || "")) keepToken(null); throw e; } };
+try { admin.token = sessionStorage.getItem(ADMIN); document.documentElement.classList.toggle("boss", !!admin.token); } catch {}
+const keepToken = t => { admin.token = t; full.clear(); pics.clear(); for (const k in bossed) delete bossed[k]; document.documentElement.classList.toggle("boss", !!t); try { t ? sessionStorage.setItem(ADMIN, t) : sessionStorage.removeItem(ADMIN); } catch {} };   // 숨긴 글이 섞이지 않게 받아 둔 것도 비운다
+admin.rpc = async (name, form) => {
+  const t = admin.token; let d; try { d = await rpc(name, { p_token: t, ...form }, 30000, { twice: name !== "admin_do" }); } catch (e) { if (admin.token === t && /^관리자 시간/.test(e.info?.message || "")) keepToken(null); throw e; }
+  if (admin.token !== t) throw new Error("나간 뒤에 온 답"); return d;   // 나간 다음 숨긴 글이 다시 들어오지 않게
+};
 admin.act = (kind, id, act, text = "") => admin.rpc("admin_do", { p_kind: kind, p_id: id, p_act: act, p_text: text });
 admin.leave = () => { if (admin.token) rpc("admin_logout", { p_token: admin.token }).catch(() => {}); keepToken(null); };
 admin.ask = done => {
@@ -132,7 +162,8 @@ function openBoard(root, kind) {
   const top = () => { const s = root.closest("#palB") || root; s.scrollTop = 0; };
   const message = text => { const p = make("p", "bd-empty", text); return p; };
   const fresh = () => { if (shelf) shelf.at = 0; list(page); };
-  const banner = () => { if (!admin.token) return []; const e = make("div", "bd-admin"); e.append(make("b", "", "관리자 모드"), make("span", "", "글을 누르면 공지, 답변, 숨기기, 삭제를 할 수 있습니다."), button("bd-small", "나가기", () => { admin.leave(); fresh(); })); return [e]; };
+  // 2027-01-02 사용자 "글을 처음 들어왔을 땐 나가기 말고 뒤로가기 해서 목록으로 가게 해주고, 목록에선 나가기로 해서 완전히 나갈 수 있도록"
+  const banner = inPost => { if (!admin.token) return []; const e = make("div", "bd-admin"); e.append(make("b", "", "관리자 모드"), make("span", "", inPost ? "이 글을 공지, 답변, 숨기기, 삭제할 수 있습니다." : "글을 누르면 공지, 답변, 숨기기, 삭제를 할 수 있습니다."), inPost ? button("bd-small", "뒤로가기", () => list()) : button("bd-small", "나가기", () => { admin.leave(); fresh(); })); return [e]; };
   admin.knock = () => admin.ask(fresh);
 
   // ───── 목록 ─────
@@ -161,8 +192,9 @@ function openBoard(root, kind) {
       const ids = [...new Set([...top5, ...part].map(p => p.id))].filter(id => !full.has(id)); if (ids.length && !admin.token) details(ids).catch(() => {});   // 누르기 전에 미리
     }
     const fail = e => { if (mine !== turn || rows.sig) return; count.textContent = ""; const li = make("li"); li.append(message(why(e))); rows.replaceChildren(li); };
-    if (admin.token) {                                                 // 숨긴 글까지 모두
-      admin.rpc("admin_list", { p_board: kind }).then(d => { if (mine === turn) show(q ? d.filter(p => String(p[find.by]).toLowerCase().includes(w.toLowerCase())) : d, false); }).catch(e => { if (mine === turn && !admin.token) fresh(); else fail(e); }); return;
+    if (admin.token) {                                                 // 숨긴 글까지 모두. 받아 둔 것을(처음이면 방문자 목록이라도) 먼저 보여 주고 뒤에서 새것으로
+      showing = () => { const d = bossed[kind] || (shelf && !q ? ofBoard(kind) : null); if (mine === turn && d) show(q ? d.filter(p => String(p[find.by]).toLowerCase().includes(w.toLowerCase())) : d, false); };
+      showing(); if (mine === turn) bossList(kind).then(() => { if (mine === turn) showing(); }).catch(e => { if (mine === turn && !admin.token) fresh(); else fail(e); }); return;
     }
     if (q) { call(`posts?board=eq.${kind}&${COLS}&order=id.desc${q}&limit=${MOST}`).then(d => { if (mine === turn) show(d, d.length === MOST); }).catch(fail); return; }
     showing = () => { if (mine === turn) show(ofBoard(kind), shelf.more); }; if (shelf) showing();
@@ -170,15 +202,15 @@ function openBoard(root, kind) {
   }
   function row(p, no) {
     const li = make("li", (no === "공지" ? "notice" : "") + (p.hidden ? " off" : "")), b = button("bd-row", null, () => read(p.id)), t = make("span", "bd-title"); t.append(make("span", "t", p.title));
-    b.dataset.id = p.id; if (p.replies) { const n = make("span", "n", `[${p.replies}]`); n.setAttribute("aria-label", `댓글 ${p.replies}개`); t.append(n); } if (p.answer) t.append(make("span", "a", "답변")); if (p.hidden) t.append(make("span", "a", "숨김"));
+    b.dataset.id = p.id; b.onfocus = () => peek(p.id); let near; b.onpointerenter = e => { near = setTimeout(peek, e.pointerType === "mouse" ? 80 : 0, p.id); }; b.onpointerleave = () => clearTimeout(near); if (p.replies) { const n = make("span", "n", `[${p.replies}]`); n.setAttribute("aria-label", `댓글 ${p.replies}개`); t.append(n); } if (p.answer) t.append(make("span", "a", "답변")); if (p.hidden) t.append(make("span", "a", "숨김"));
     b.append(make("span", "bd-no", no), t, make("span", "bd-who", p.nickname), info("date", "날짜", day(p.created_at)), info("views", "조회", p.views)); li.append(b); return li;
   }
 
   // ───── 글 읽기 ─────
   async function read(id) {
-    const mine = ++turn; draft(); mark({ kind, page, id }); let shown = "";
+    const mine = ++turn; draft(); mark({ kind, page, id }); let shown = "", warn = "";
     const show = () => {                                              // 받아 둔 글이 있으면 바로, 그다음 새것이 다르면 다시
-      const p = full.get(id); if (!p) { full.delete(id); if (shelf) stock(shelf.rows.filter(x => x.id !== id)); box.replaceChildren(message(SAID.gone), back()); return; }
+      const p = full.get(id); if (!p) { drop(id); box.replaceChildren(message(SAID.gone), back()); return; }
       const sig = JSON.stringify([p.title, p.body, p.answer, p.edited_at, p.nickname, p.hidden, p.notice]); if (sig !== shown) { shown = sig; page_(p); } else talk.fill?.();
     };
     let talk;
@@ -186,21 +218,25 @@ function openBoard(root, kind) {
       const art = make("article", "bd-post"), h = make("h3", "", p.title), meta = make("p", "bd-meta"); h.tabIndex = -1;
       meta.append(make("b", "", p.nickname), info("date", "날짜", time(p.created_at)), info("views", "조회", p.views + (seen.has(id) ? 0 : 1))); if (p.edited_at) meta.append(make("span", "", "수정됨")); if (p.hidden) meta.append(make("b", "", "숨긴 글"));
       art.append(h, meta, bodyOf(p)); if (p.answer) { const a = make("div", "bd-answer"); a.append(make("b", "", "오케이박 답변"), document.createTextNode(p.answer)); art.append(a); }
-      const tools = make("div", "bd-tools"), ask = make("div"), done = async go => { try { await go(); } catch (e) { ask.replaceChildren(make("p", "bd-say", why(e))); return; } wrote++; if (shelf) shelf.at = 0; full.delete(id); read(id); };
-      if (admin.token) tools.append(back(), button("bd-line", p.notice ? "공지 내리기" : "공지로 올리기", () => done(() => admin.act("post", id, p.notice ? "unnotice" : "notice"))), button("bd-line", p.answer ? "답변 고치기" : "답변 쓰기", () => answer(ask, p, done)), button("bd-line", p.hidden ? "다시 보이기" : "숨기기", () => done(() => admin.act("post", id, p.hidden ? "show" : "hide"))),
-        button("bd-line", "삭제", () => erase(ask, "글과 댓글이 모두 지워지고 되돌릴 수 없습니다.", () => admin.act("post", id, "delete"), () => { wrote++; full.delete(id); if (shelf) stock(shelf.rows.filter(x => x.id !== id)); list(); }, true)));
-      else tools.append(back(), button("bd-line", "수정", () => edit(full.get(id) || p)), button("bd-line", "삭제", () => erase(ask, "글과 댓글이 모두 지워지고 되돌릴 수 없습니다.", pw => rpc("delete_post", { p_id: id, p_password: pw }), () => { wrote++; full.delete(id); if (shelf) stock(shelf.rows.filter(x => x.id !== id)); list(); })));
-      const first = !talk; talk ||= make("section", "bd-talk"); box.replaceChildren(...banner(), art, tools, ask, talk); if (first) { h.focus({ preventScroll: true }); top(); comments(talk, id, mine); } else talk.fill();
+      const tools = make("div", "bd-tools"), ask = make("div"), act = (patch, a, text) => {   // 관리자: 화면을 먼저 바꾸고 서버에는 뒤에서 알린다. 안 되면 되돌린다
+        const old = full.get(id), undo = Object.fromEntries(Object.keys(patch).map(k => [k, old[k]])), put = x => { wrote++; if (full.has(id)) full.set(id, { ...full.get(id), ...x }); change(id, () => x); };
+        warn = ""; put(patch); show(); admin.act("post", id, a, text).then(() => { put(patch); if (shelf) shelf.at = 0; }, e => { if (!admin.token) { if (mine === turn) { list(); admin.knock(); } return; } put(undo); if (mine !== turn) { showing?.(); return; } warn = why(e); shown = ""; show(); });
+      };
+      if (warn) ask.append(make("p", "bd-say", warn));
+      if (admin.token) tools.append(back(), button("bd-line", p.notice ? "공지 내리기" : "공지로 올리기", () => act({ notice: !p.notice }, p.notice ? "unnotice" : "notice")), button("bd-line", p.answer ? "답변 고치기" : "답변 쓰기", () => answer(ask, p, act)), button("bd-line", p.hidden ? "다시 보이기" : "숨기기", () => act({ hidden: !p.hidden }, p.hidden ? "show" : "hide")),
+        button("bd-line", "삭제", () => erase(ask, "글과 댓글이 모두 지워지고 되돌릴 수 없습니다.", () => admin.act("post", id, "delete"), () => { wrote++; drop(id); list(); }, true)));
+      else tools.append(back(), button("bd-line", "수정", () => edit(full.get(id) || p)), button("bd-line", "삭제", () => erase(ask, "글과 댓글이 모두 지워지고 되돌릴 수 없습니다.", pw => rpc("delete_post", { p_id: id, p_password: pw }), () => { wrote++; drop(id); list(); })));
+      const first = !talk; talk ||= make("section", "bd-talk"); box.replaceChildren(...banner(true), art, tools, ask, talk); if (first) { h.focus({ preventScroll: true }); top(); comments(talk, id, mine); } else talk.fill();
     }
     const had = full.has(id); if (had) show(); else { box.replaceChildren(message("불러오는 중…")); top(); }
-    try { await details([id]); if (mine === turn) show(); } catch (e) { if (mine === turn && !had) box.replaceChildren(message(why(e)), back()); }
+    try { await details([id]); if (mine === turn) show(); } catch (e) { if (mine === turn && !had) box.replaceChildren(message(why(e)), back()); else if (mine === turn) { const w = talk?.querySelector(".bd-wait"); if (w) w.textContent = why(e); } }
     if (mine === turn && full.has(id) && !seen.has(id) && !admin.token) { seen.add(id); full.get(id).views++; change(id, p => ({ views: p.views + 1 })); rpc("view_post", { p_id: id }).catch(() => {}); }
   }
   const back = () => button("bd-line", "목록", () => list());
-  function answer(at, p, done) {                                      // 관리자: 오케이박 답변
+  function answer(at, p, act) {                                      // 관리자: 오케이박 답변
     if (at.firstChild) { at.replaceChildren(); return; }
     const f = make("form", "bd-ask"), [l, t] = field("textarea", "오케이박 답변", { cls: "wide", maxLength: 2000, rows: 5, value: p.answer || "", placeholder: "비워 두고 저장하면 답변이 지워집니다" }); f.append(l, make("button", "bd-main", "저장"), button("bd-line", "취소", () => at.replaceChildren()));
-    f.onsubmit = e => { e.preventDefault(); f.classList.add("busy"); done(() => admin.act("post", p.id, "answer", t.value)); }; at.replaceChildren(f); t.focus();
+    f.onsubmit = e => { e.preventDefault(); act({ answer: t.value.trim() || null }, "answer", t.value); }; at.replaceChildren(f); t.focus();
   }
 
   // ───── 댓글 ─────
@@ -213,7 +249,7 @@ function openBoard(root, kind) {
     const load = async () => { while (going.has(id)) await going.get(id).catch(() => {}); await details([id]); if (mine === turn && full.has(id)) at.fill(); };   // 댓글을 쓰거나 고친 다음: 먼저 떠난 요청은 옛 내용이라 기다렸다가 새로 묻는다
     let drawn = "";
     at.fill = () => {
-      const data = full.get(id)?.comments || [], sig = JSON.stringify(data); if (!admin.token) change(id, () => ({ replies: data.length })); if (sig === drawn || (drawn && ol.querySelector("form"))) return; drawn = sig;   // 댓글을 고치는 중이면 건드리지 않음
+      const data = full.get(id)?.comments; if (!data) { if (!drawn) ol.replaceChildren(make("li", "bd-wait", "불러오는 중…")); return; } const sig = JSON.stringify(data); change(id, () => ({ replies: data.filter(c => !c.hidden).length })); if (sig === drawn || (drawn && ol.querySelector("form"))) return; drawn = sig;   // 댓글을 고치는 중이면 건드리지 않음
       head.replaceChildren("댓글 ", make("b", "", data.length)); ol.replaceChildren(...data.map(c => {
         const li = make("li"), m = make("p", "bd-meta"), body = make("div", "bd-body", c.body), ask = make("div"); m.append(make("b", "", c.nickname), make("span", "", time(c.created_at))); if (c.edited_at) m.append(make("span", "", "수정됨"));
         const fix = () => {                                          // 고치기: 그 자리에서 바로
@@ -251,7 +287,11 @@ function openBoard(root, kind) {
   }
   const was = place?.kind === kind ? place : null; place = null; page = was?.page || 0; if (was?.id) read(was.id); else list();
 }
-openBoard.warm = () => { if (!shelf || Date.now() - shelf.at > 60000) refresh().catch(() => {}); };   // 미리 받기 (room.js가 부른다)
+// 미리 받기 (room.js가 부른다): 목록과 두 게시판 첫 쪽의 글·댓글까지. 사진은 커서 누를 때만 (무료 서버의 한 달 전송량 5GB)
+openBoard.warm = () => {
+  if (admin.token) { bossList("free").catch(() => {}); bossList("question").catch(() => {}); } if (shelf && Date.now() - shelf.at < 60000) return;
+  refresh().then(() => { if (admin.token) return; const ids = ["free", "question"].flatMap(k => ofBoard(k).slice(0, SIZE)).map(p => p.id).filter(id => !full.has(id)); if (ids.length) return details(ids); }).catch(() => {});
+};
 openBoard.tools = { call, rpc, make, button, field, passField, onSend, sayLine, erase, why, day, admin, oneLine };   // notebook.js와 paint.js가 같이 쓴다
 return openBoard;
 })();
